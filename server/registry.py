@@ -444,10 +444,11 @@ class Registry:
                 cid = (r["aerochip_id"] or "").strip()
                 boot = "" if r["boot_count"] is None else str(r["boot_count"])
                 seq = "" if r["seq"] is None else str(r["seq"])
-                if cid and boot != "" and seq != "":
+                m_at = (r["measured_at"] or "").strip()
+                if cid and m_at:
+                    keys.add((cid, boot, seq, m_at))
+                elif cid and boot != "" and seq != "":
                     keys.add((cid, boot, seq, ""))
-                elif cid and r["measured_at"]:
-                    keys.add((cid, "", "", r["measured_at"]))
         return keys
 
     def load_recent_measurements(self, limit: int = 500) -> list[dict]:

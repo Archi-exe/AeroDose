@@ -102,10 +102,10 @@ def make_dedup_key(row: dict) -> tuple[str, str, str, str] | None:
     boot = str(row.get("boot_count", "")).strip()
     seq = str(row.get("seq", "")).strip()
     measured_at = str(row.get("measured_at", "")).strip()
+    if cid and measured_at:
+        return (cid, boot, seq, measured_at)
     if cid and boot != "" and seq != "":
         return (cid, boot, seq, "")
-    if cid and measured_at:
-        return (cid, "", "", measured_at)
     return None
 
 

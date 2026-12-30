@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-30] — Include `measured_at` in dedup key so Wokwi restarts aren't skipped as duplicates
+
+### Changed
+- `server/server.py` (`make_dedup_key`) & `server/registry.py` (`load_all_dedup_keys`): changed deduplication key from `(aerochip_id, boot_count, seq, "")` to `(aerochip_id, boot_count, seq, measured_at)`.
+
+### Why
+- Wokwi resets emulated flash on every fresh simulator start, resetting `boot_count` to `1` and `seq` to `1`.
+- Without `measured_at` in the dedup key, restarting Wokwi caused new readings (`boot=1, seq=1..10`) to be silently skipped (`duplicates_skipped`) instead of updating the dashboard.
+- True retries/replays still share the exact same `measured_at` and remain deduplicated.
+
 ## [2026-12-30] — Auto-migrate legacy CSV headers in `init_state()`
 
 ### Changed
