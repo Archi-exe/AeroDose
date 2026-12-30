@@ -379,6 +379,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zm4 4h3v3h-3zm0-4h3m-7 7h3"/></svg>
         Registry &amp; QR
       </button>
+      <button class="nav-btn" data-page="profile" data-tip="Owner account details, color theme palettes, and appearance settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+        Profile &amp; Themes
+      </button>
 
       <div class="sb-section">Tools</div>
       <a class="sb-ext" href="/kitchen" target="_blank" data-tip="Open the browser-based Virtual Kitchen simulator in a new tab">
@@ -423,16 +427,7 @@
             <span class="conn-dot offline" id="connDot"></span>
             <span id="connText">Connecting</span>
           </span>
-          <div class="theme-bar">
-            <select class="theme-select" data-ad-theme-select data-tip="Choose your preferred color palette across Owner and Customer portals">
-              <option value="signature">Theme: AeroDose</option>
-              <option value="nord">Theme: Nord</option>
-              <option value="tokyonight">Theme: Tokyo Night</option>
-              <option value="gruvbox">Theme: Gruvbox</option>
-              <option value="catppuccin">Theme: Catppuccin</option>
-            </select>
-            <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
-          </div>
+          <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
           <select class="theme-select" id="tzSelect" data-tip="Switch timestamp display timezone across all charts and tables">
             <option value="Asia/Kolkata">IST (+05:30)</option>
             <option value="UTC">UTC</option>
@@ -741,6 +736,38 @@
             </div>
           </div>
         </div>
+
+        <!-- =================== TAB 5: PROFILE & THEMES =================== -->
+        <div class="page-view" id="view-profile">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Appearance &amp; Themes</h2>
+                <p class="panel-sub">Select your preferred palette for the Owner Console and Registry</p>
+              </div>
+              <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
+            </div>
+            <div data-ad-theme-swatches></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Owner Profile</h2>
+                <p class="panel-sub">Maker account with full fleet access</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <tbody>
+                  <tr><th>Role</th><td>Owner Admin</td></tr>
+                  <tr><th>Database</th><td class="mono" id="profDbPath">data/aerodose.db</td></tr>
+                  <tr><th>ML CSV Export</th><td class="mono" id="profCsvPath">data/aerodose_measurements.csv</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -813,6 +840,7 @@
       users: ["Users & Links", "Bidirectional mapping between AeroUsers and AeroDoses"],
       telemetry: ["Telemetry & Storage", "Compression efficiency, clock verification, and packet stream"],
       registry: ["Registry & QR", "Manage AeroChips, AeroUsers, tare weights, and pairing keys"],
+      profile: ["Profile & Themes", "Owner preferences, color palette, and system paths"],
     };
     function goPage(page) {
       state.page = page;
@@ -1133,6 +1161,8 @@
       $("stDup").textContent = st.duplicates_skipped || 0;
       $("stPaused").textContent = `${st.paused_skipped || 0} / ${st.invalid_rejected || 0}`;
       $("pathsLabel").textContent = `DB: ${data.db_file} | CSV: ${data.csv_file}`;
+      if ($("profDbPath")) $("profDbPath").textContent = data.db_file || "data/aerodose.db";
+      if ($("profCsvPath")) $("profCsvPath").textContent = data.csv_file || "data/aerodose_measurements.csv";
 
       $("eventsBody").innerHTML = (data.recent_events || []).map((r) => {
         const cls = r.source === "replayed" ? "row-replayed" : (r.quality === "STEP_CHANGE" ? "row-alert" : "");

@@ -444,14 +444,7 @@
        =================================================================== -->
   <div class="login-shell" id="loginView">
     <div class="login-theme-float">
-      <select class="theme-select" data-ad-theme-select data-tip="Preview AeroDose color palettes right on the login screen">
-        <option value="signature">Theme: AeroDose</option>
-        <option value="nord">Theme: Nord</option>
-        <option value="tokyonight">Theme: Tokyo Night</option>
-        <option value="gruvbox">Theme: Gruvbox</option>
-        <option value="catppuccin">Theme: Catppuccin</option>
-      </select>
-      <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
+      <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch to Dark mode"></button>
     </div>
 
     <div class="login-form-side">
@@ -569,7 +562,7 @@
       </div>
     </div>
 
-    <div class="login-art-side">
+    <div class="login-art-side" id="loginArtSide">
       <div class="art-orb orb-orange"></div>
       <div class="art-orb orb-cyan"></div>
       <img class="art-flame-float" src="/brand/media/cutout-flame.png" alt="" />
@@ -643,14 +636,7 @@
         </div>
         <div class="topbar-right">
           <span class="badge b-cyan b-plain" data-tip="Simulated prototype data — not certified for leak detection or shutoff">Simulated Prototype</span>
-          <select class="theme-select" data-ad-theme-select data-tip="Choose your preferred color theme across the portal">
-            <option value="signature">Theme: AeroDose</option>
-            <option value="nord">Theme: Nord</option>
-            <option value="tokyonight">Theme: Tokyo Night</option>
-            <option value="gruvbox">Theme: Gruvbox</option>
-            <option value="catppuccin">Theme: Catppuccin</option>
-          </select>
-          <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
+          <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
           <select class="theme-select" id="tzSelect" data-tip="Switch timezone for all charts, timestamps, and tables">
             <option value="Asia/Kolkata">IST (+05:30)</option>
             <option value="UTC">UTC</option>
@@ -961,6 +947,17 @@
               </form>
             </div>
           </div>
+
+          <div class="panel" style="margin-top:18px;">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Appearance &amp; Themes</h2>
+                <p class="panel-sub">Choose your portal color palette (synced across your dashboards)</p>
+              </div>
+              <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
+            </div>
+            <div data-ad-theme-swatches></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1029,7 +1026,14 @@
     };
 
     AeroDoseTheme.initControls("light");
+    AeroDoseTheme.lockSignature(true);
     $("tzSelect").value = state.tz;
+
+    function rotateLoginBg() {
+      const side = $("loginArtSide");
+      if (side) side.style.backgroundImage = `url("${AeroDoseTheme.nextLoginBanner()}")`;
+    }
+    rotateLoginBg();
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -1231,6 +1235,8 @@
       $("appShell").classList.remove("show");
       $("loginView").style.display = "grid";
       showAuthStep("authLogin");
+      AeroDoseTheme.lockSignature(true);
+      rotateLoginBg();
     });
 
     /* ---------------- Theme-Aware Charts ---------------- */
@@ -1646,9 +1652,15 @@
 
     async function loadData() {
       const resp = await fetch("/api/v1/portal/data", { cache: "no-store" });
-      if (resp.status === 401) { $("appShell").classList.remove("show"); $("loginView").style.display = "grid"; return; }
+      if (resp.status === 401) {
+        $("appShell").classList.remove("show");
+        $("loginView").style.display = "grid";
+        AeroDoseTheme.lockSignature(true);
+        return;
+      }
       const data = await resp.json();
       state.session = data.session; state.chips = data.chips || []; state.removedChips = data.removed_chips || [];
+      AeroDoseTheme.lockSignature(false);
       $("loginView").style.display = "none"; $("appShell").classList.add("show");
       renderAll();
     }

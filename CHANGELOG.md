@@ -4,6 +4,20 @@
 
 ---
 
+## [2026-12-30] — Locked login to AeroDose theme, icon mode toggle, Profile theme swatches & rotating login photos
+
+### Added
+- `docs/brand/media/banner-login-2.jpg`, `banner-login-3.jpg`, `banner-login-4.jpg`, `banner-login-5.jpg`: four additional portrait login backgrounds graded with AeroDose cyan/orange washes so every login visit rotates to a different photo (multi-burner stove, blue+orange burner tip, macro blue burner ring, moody LPG cylinder rack).
+- `server/static/aerodose-theme.js` & `server/static/aerodose-theme.css`: added `lockSignature()`, `renderThemeSwatches()` visual palette cards, `nextLoginBanner()` rotating image cycler, and compact Sun/Moon SVG icon button for `[data-ad-mode-toggle]`.
+
+### Changed
+- `server/static/portal.html`: removed theme dropdown from login and topbar; locked login screen to `AeroDose Signature` (restoring the user's saved theme upon sign-in); left only the Sun/Moon icon button on login; added **Appearance & Themes** swatch cards inside **Profile**; rotated the right-hand login photo on every load and logout.
+- `server/static/dashboard.html`: moved theme selection out of the topbar into a new **Profile & Themes** tab with visual swatch cards and icon-only Light/Dark button.
+- `server/static/registry.html`: switched topbar toggle to the compact Sun/Moon icon button and removed the redundant dropdown.
+
+### Why
+- User requested removing the theme picker from login, keeping login locked to the AeroDose brand theme with only a clean icon-based Light/Dark button, placing theme selection inside Profile, and rotating distinct background images on each login.
+
 ## [2026-12-30] — Deepened Dark Mode surfaces across all 5 palettes
 
 ### Changed

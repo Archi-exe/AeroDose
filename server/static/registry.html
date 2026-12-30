@@ -78,14 +78,7 @@
       </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-      <select class="theme-select" data-ad-theme-select data-tip="Choose color palette across Owner and Customer views">
-        <option value="signature">Theme: AeroDose</option>
-        <option value="nord">Theme: Nord</option>
-        <option value="tokyonight">Theme: Tokyo Night</option>
-        <option value="gruvbox">Theme: Gruvbox</option>
-        <option value="catppuccin">Theme: Catppuccin</option>
-      </select>
-      <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
+      <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
       <a class="btn btn-primary" href="/" data-tip="Return to the main Owner Console dashboard">&larr; Owner Console</a>
       <button class="btn" onclick="fetch('/api/v1/portal/logout',{method:'POST'}).then(()=>location.href='/')" data-tip="Sign out of owner session">Log Out</button>
     </div>

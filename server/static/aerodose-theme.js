@@ -1,8 +1,28 @@
-/* AeroDose Shared Theme, Mode & Editorial Tooltip Controller */
+/* AeroDose Shared Theme, Mode Icon Toggle, Login Lock & Editorial Tooltips */
 (function () {
   const THEME_KEY = "ad_theme";
   const MODE_KEY = "ad_mode";
+  const LOGIN_BG_KEY = "ad_login_bg_idx";
   const VALID_THEMES = ["signature", "nord", "tokyonight", "gruvbox", "catppuccin"];
+  const LOGIN_BGS = [
+    "/brand/media/banner-login.jpg",
+    "/brand/media/banner-login-2.jpg",
+    "/brand/media/banner-login-3.jpg",
+    "/brand/media/banner-login-4.jpg",
+    "/brand/media/banner-login-5.jpg",
+  ];
+  const THEME_META = [
+    { id: "signature", name: "AeroDose", dots: ["#06080c", "#00a8f3", "#ff7a2f"] },
+    { id: "nord", name: "Nord", dots: ["#12161d", "#88c0d0", "#d08770"] },
+    { id: "tokyonight", name: "Tokyo Night", dots: ["#0c0e15", "#7aa2f7", "#ff9e64"] },
+    { id: "gruvbox", name: "Gruvbox", dots: ["#121110", "#83a598", "#fe8019"] },
+    { id: "catppuccin", name: "Catppuccin", dots: ["#0b0b12", "#89dceb", "#fab387"] },
+  ];
+
+  const SUN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`;
+  const MOON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+  let signatureLocked = false;
 
   function getSavedTheme() {
     const t = localStorage.getItem(THEME_KEY) || "signature";
@@ -13,40 +33,72 @@
     return (m === "light" || m === "dark") ? m : (fallback || "light");
   }
 
-  function applyTheme(theme, mode) {
+  function applyTheme(theme, mode, skipSaveTheme) {
+    const effectiveTheme = signatureLocked ? "signature" : theme;
     const root = document.documentElement;
-    root.setAttribute("data-theme", theme);
+    root.setAttribute("data-theme", effectiveTheme);
     root.setAttribute("data-mode", mode);
-    localStorage.setItem(THEME_KEY, theme);
+    if (!skipSaveTheme && !signatureLocked) localStorage.setItem(THEME_KEY, theme);
     localStorage.setItem(MODE_KEY, mode);
-    document.querySelectorAll("[data-ad-theme-select]").forEach((sel) => { sel.value = theme; });
-    document.querySelectorAll("[data-ad-mode-toggle]").forEach((btn) => {
-      btn.textContent = mode === "dark" ? "Light Mode" : "Dark Mode";
-      btn.setAttribute("data-tip", mode === "dark"
-        ? "Switch interface to Light mode while keeping your chosen palette"
-        : "Switch interface to Dark mode using calibrated dark palette colors");
+
+    document.querySelectorAll("[data-ad-theme-select]").forEach((sel) => { sel.value = getSavedTheme(); });
+    document.querySelectorAll(".theme-swatch-card[data-theme-id]").forEach((card) => {
+      card.classList.toggle("active", card.dataset.themeId === getSavedTheme());
     });
-    window.dispatchEvent(new CustomEvent("ad-theme-change", { detail: { theme, mode } }));
+    document.querySelectorAll("[data-ad-mode-toggle]").forEach((btn) => {
+      btn.innerHTML = mode === "dark" ? SUN_SVG : MOON_SVG;
+      btn.setAttribute("aria-label", mode === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      btn.setAttribute("data-tip", mode === "dark"
+        ? "Switch to Light mode"
+        : "Switch to Dark mode");
+    });
+    window.dispatchEvent(new CustomEvent("ad-theme-change", { detail: { theme: effectiveTheme, mode } }));
+  }
+
+  function lockSignature(lock) {
+    signatureLocked = !!lock;
+    applyTheme(getSavedTheme(), getSavedMode("light"), true);
+  }
+
+  function renderThemeSwatches(container) {
+    if (!container) return;
+    const current = getSavedTheme();
+    container.classList.add("theme-swatches");
+    container.innerHTML = THEME_META.map((t) => `
+      <button type="button" class="theme-swatch-card ${t.id === current ? "active" : ""}" data-theme-id="${t.id}" data-tip="Switch portal palette to ${t.name}">
+        <span class="sw-dots">${t.dots.map((c) => `<span class="sw-dot" style="background:${c}"></span>`).join("")}</span>
+        <span>${t.name}</span>
+      </button>`).join("");
+    container.querySelectorAll(".theme-swatch-card").forEach((card) => {
+      card.addEventListener("click", () => applyTheme(card.dataset.themeId, getSavedMode("light"), false));
+    });
+  }
+
+  function nextLoginBanner() {
+    const prev = parseInt(localStorage.getItem(LOGIN_BG_KEY) || "-1", 10);
+    const next = Number.isNaN(prev) ? 0 : (prev + 1) % LOGIN_BGS.length;
+    localStorage.setItem(LOGIN_BG_KEY, String(next));
+    return LOGIN_BGS[next];
   }
 
   function initControls(defaultMode) {
-    applyTheme(getSavedTheme(), getSavedMode(defaultMode));
+    applyTheme(getSavedTheme(), getSavedMode(defaultMode), true);
     document.querySelectorAll("[data-ad-theme-select]").forEach((sel) => {
-      sel.addEventListener("change", () => applyTheme(sel.value, getSavedMode(defaultMode)));
+      sel.addEventListener("change", () => applyTheme(sel.value, getSavedMode(defaultMode), false));
     });
     document.querySelectorAll("[data-ad-mode-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const next = getSavedMode(defaultMode) === "dark" ? "light" : "dark";
-        applyTheme(getSavedTheme(), next);
+        applyTheme(getSavedTheme(), next, true);
       });
     });
+    document.querySelectorAll("[data-ad-theme-swatches]").forEach((el) => renderThemeSwatches(el));
   }
 
   function cssVar(name, fallback) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback || "";
   }
 
-  // Global floating tooltip in Courier Prime matching the editorial font system
   function initTooltips() {
     let tip = document.getElementById("floatTip");
     if (!tip) {
@@ -74,13 +126,21 @@
     });
   }
 
-  // Apply immediately before first paint to prevent flash
   document.documentElement.setAttribute("data-theme", getSavedTheme());
   document.documentElement.setAttribute("data-mode", getSavedMode("light"));
 
-  window.AeroDoseTheme = { initControls, applyTheme, getTheme: getSavedTheme, getMode: () => getSavedMode("light"), cssVar };
+  window.AeroDoseTheme = {
+    initControls,
+    applyTheme,
+    lockSignature,
+    renderThemeSwatches,
+    nextLoginBanner,
+    getTheme: getSavedTheme,
+    getMode: () => getSavedMode("light"),
+    cssVar,
+  };
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => initTooltips());
+    document.addEventListener("DOMContentLoaded", initTooltips);
   } else {
     initTooltips();
   }
