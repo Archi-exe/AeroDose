@@ -488,7 +488,7 @@ def kitchen_setup():
         ("fryer-02", "Fryer Station", "19kg Fryer Cyl B", 19.0, "FRYER-02-SIM"),
         ("reserve-03", "Reserve Rack", "14.2kg Backup Cyl", 15.2, "RESERVE-03-SIM"),
     ]
-    owner = "kitchen@aerodose.local"
+    owner = "vk@aerodose.local"
     for cid, cname, cyl, tare, key in presets:
         existing = REGISTRY.get_chip(cid)
         if not existing:
@@ -506,6 +506,7 @@ def kitchen_setup():
                 "chip_name": cname,
                 "cylinder_name": cyl,
                 "tare_weight_kg": tare,
+                "owner_email": owner,
             })
     return jsonify({"ok": True, "stations": [p[0] for p in presets]}), 200
 

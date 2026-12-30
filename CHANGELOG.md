@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-30] — Assigned Virtual Kitchen simulator stations to dedicated `VK` customer
+
+### Changed
+- `server/server.py` (`/api/v1/kitchen/setup`): assigns `tandoor-01`, `fryer-02`, and `reserve-03` to `vk@aerodose.local` (`VK` Virtual Kitchen customer) so `CU` stays isolated on `meow00`.
+
+### Why
+- Lets you demo a 3-station restaurant customer (`VK`) separately from the single-chip Wokwi customer (`CU`) and the Owner Console (`AK`).
+
 ## [2026-12-30] — Added interactive Virtual Kitchen Simulator website (`/kitchen`)
 
 ### Added
