@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="/static/aerodose-theme.css?v=6" />
   <script src="/static/aerodose-theme.js?v=6" defer></script>
   <style>
@@ -282,12 +282,48 @@
     }
     /* Flame cutout removed completely per user request */
     .art-copy { position: relative; z-index: 2; max-width: 440px; }
-    .login-wordmark-img {
-      display: block;
-      width: clamp(270px, 31vw, 430px);
-      max-width: 100%;
-      height: auto;
-      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.14)) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.90));
+    /* Crisp vector recreation matching uploaded AeroDose wordmark font & sampled gradient */
+    .login-wordmark-vec {
+      font-family: "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: clamp(62px, 6.2vw, 90px);
+      font-weight: 700;
+      line-height: 1.0;
+      letter-spacing: -0.025em;
+      margin: 0;
+      color: #ffffff;
+      text-rendering: geometricPrecision;
+      -webkit-font-smoothing: antialiased;
+      filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.85));
+    }
+    /* Exact pixel-sampled gradient from uploaded Dose artwork, with widened pitch-black left start */
+    .login-wordmark-vec .dose-grad {
+      display: inline-block;
+      background: linear-gradient(
+        90deg,
+        #010101 0%,
+        #010102 15%,
+        #020922 21%,
+        #032260 27%,
+        #0360a3 33%,
+        #05caeb 39%,
+        #03a3d4 44%,
+        #035fb0 50%,
+        #042baa 56%,
+        #131b4d 62%,
+        #341c34 67%,
+        #762b1f 72%,
+        #c04611 76%,
+        #da6929 81%,
+        #cc4e04 86%,
+        #6e2905 91%,
+        #220d02 95%,
+        #030302 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      /* Subtle crisp rim so pitch-black D start and e tail read cleanly over dark imagery */
+      -webkit-text-stroke: 0.35px rgba(255, 255, 255, 0.14);
     }
     .brand-rule {
       height: 2px;
@@ -618,7 +654,7 @@
       <div class="art-orb orb-cyan"></div>
       <div></div>
       <div class="art-copy">
-        <img class="login-wordmark-img" src="/brand/media/wordmark-dose.webp" alt="AeroDose" decoding="async" />
+        <h1 class="login-wordmark-vec">Aero<span class="dose-grad">Dose</span></h1>
         <div class="brand-rule"></div>
         <p>Know what’s left in every cylinder, before service slows down.</p>
       </div>

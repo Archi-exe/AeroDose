@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-30] — Recreated crisp vector AeroDose wordmark using exact sampled Dose RGB gradient
+
+### Changed
+- `server/static/portal.html`: replaced raster `wordmark-dose.webp` image on the login screen with razor-sharp vector text (`.login-wordmark-vec`, `Plus Jakarta Sans` bold geometric sans matching the uploaded brand typography) filled with an exact 18-stop pixel-sampled RGB gradient from the user's reference (`#010101 → #020922 → #032260 → #0360a3 → #05caeb → #035fb0 → #042baa → #131b4d → #341c34 → #762b1f → #c04611 → #da6929 → #cc4e04 → #220d02 → #030302`), with the **pitch-black left start widened (`0% → 15%`)** for seamless balance.
+
+### Why
+- Raster extraction of JPEG letters looked rough at display size; recreating the wordmark as true vector text with mathematically sampled gradient stops delivers infinite sharpness and smooth color transitions.
+
 ## [2026-12-30] — Removed GitHub Pages gradient eyebrow labels & added gray divider bar under section headings
 
 ### Changed
