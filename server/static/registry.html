@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AeroDose — Registry &amp; QR Login</title>
-  <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
+  <link rel="icon" type="image/webp" href="/brand/aerodose-icon.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/aerodose-theme.css" />
-  <script src="/static/aerodose-theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=3" />
+  <script src="/static/aerodose-theme.js?v=3" defer></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: var(--font-ui); background: var(--canvas); color: var(--ink); min-height: 100vh; }
@@ -19,7 +20,7 @@
     h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; }
     code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
     label, th, .badge { font-family: var(--font-ui); }
-    body { background: var(--dash-bg); background-attachment: fixed; }
+    body { background: var(--dash-bg); }
     .wrap { max-width: 1340px; margin: 0 auto; padding: 20px 24px 48px; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
@@ -70,7 +71,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
+      <div class="logo"><img src="/brand/aerodose-icon.webp" alt="AeroDose" decoding="async" /></div>
       <div>
         <h1 style="font-size:18px;margin:0;">AeroDose Registry</h1>
         <div style="font-size:12px;color:var(--muted);">Simple credentials and QR pairing stored in <code>data/aerodose.db</code></div>
@@ -193,7 +194,7 @@
   <script>
     const $ = (id) => document.getElementById(id);
     let chips = [], users = [];
-    AeroDoseTheme.initControls("light");
+    window.addEventListener("DOMContentLoaded", () => { AeroDoseTheme.initControls("light"); });
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const ownerOpts = (sel) => `<option value="">Unassigned</option>` + users.map((u) => `<option value="${esc(u.email)}" ${u.email === sel ? "selected" : ""}>${esc(u.name)} (${esc(u.initials)})</option>`).join("");
 

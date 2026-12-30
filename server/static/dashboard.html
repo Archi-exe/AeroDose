@@ -4,12 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AeroDose — Owner Console</title>
-  <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
+  <link rel="icon" type="image/webp" href="/brand/aerodose-icon.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/aerodose-theme.css" />
-  <script src="/static/aerodose-theme.js"></script>
+  <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=3" />
+  <script src="/static/aerodose-theme.js?v=3" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -357,7 +359,7 @@
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="sb-head" data-tip="AeroDose Owner Console — full fleet telemetry, user linkage, and registry controls">
-        <div class="sb-logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
+        <div class="sb-logo"><img src="/brand/aerodose-icon.webp" alt="AeroDose" decoding="async" /></div>
         <div>
           <div class="sb-brand">AeroDose</div>
           <div class="sb-sub">Owner Console</div>
@@ -811,7 +813,12 @@
       timer: null,
     };
 
-    AeroDoseTheme.initControls("light");
+    window.addEventListener("DOMContentLoaded", () => {
+      AeroDoseTheme.initControls("light");
+      poll();
+      state.timer = setInterval(() => { if (state.autoRefresh && !document.hidden) poll(); }, 3000);
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && state.autoRefresh) poll(); });
     $("tzSelect").value = state.tz;
 
     function esc(s) {
@@ -1313,8 +1320,7 @@
       e.target.reset(); poll();
     });
 
-    poll();
-    state.timer = setInterval(() => { if (state.autoRefresh) poll(); }, 2500);
+    /* Polling starts inside DOMContentLoaded above */
   </script>
 </body>
 </html>

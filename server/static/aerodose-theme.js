@@ -6,11 +6,11 @@
   const SB_KEY = "ad_sb_collapsed";
   const VALID_THEMES = ["signature", "nord", "tokyonight", "gruvbox", "catppuccin"];
   const LOGIN_BGS = [
-    "/brand/media/banner-login.jpg",
-    "/brand/media/banner-login-2.jpg",
-    "/brand/media/banner-login-3.jpg",
-    "/brand/media/banner-login-4.jpg",
-    "/brand/media/banner-login-5.jpg",
+    "/brand/media/banner-login.webp",
+    "/brand/media/banner-login-2.webp",
+    "/brand/media/banner-login-3.webp",
+    "/brand/media/banner-login-4.webp",
+    "/brand/media/banner-login-5.webp",
   ];
   const THEME_META = [
     { id: "signature", name: "AeroDose", dots: ["#06080c", "#00a8f3", "#ff7a2f"] },
@@ -104,6 +104,11 @@
     const prev = parseInt(localStorage.getItem(LOGIN_BG_KEY) || "-1", 10);
     const next = Number.isNaN(prev) ? 0 : (prev + 1) % LOGIN_BGS.length;
     localStorage.setItem(LOGIN_BG_KEY, String(next));
+    // Preload the following banner during idle time so next login is instant
+    const after = LOGIN_BGS[(next + 1) % LOGIN_BGS.length];
+    const preload = () => { const img = new Image(); img.decoding = "async"; img.src = after; };
+    if (window.requestIdleCallback) requestIdleCallback(preload);
+    else setTimeout(preload, 1200);
     return LOGIN_BGS[next];
   }
 

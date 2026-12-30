@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — Full performance pass: WebP (-82%), gzip (-76%), HTTP caching/ETag, non-blocking fonts & API TTL cache
+
+### Added
+- `docs/brand/media/*.webp` & `docs/brand/aerodose-icon.webp`: converted all banners and transparent cutouts to WebP using C-backed `libwebp`/Pillow (`1,839 KB → 330 KB`, **-82%** total media weight; e.g., `cutout-cylinders` `823 KB → 105 KB`, `cutout-flame` `141 KB → 30 KB`, `banner-login` `57 KB → 14 KB`).
+
+### Changed
+- `server/server.py`: added stdlib `gzip` compression (`/` `91.8 KB → 22.4 KB`, **-76%**; `/kitchen` `22.4 KB → 6.8 KB`, **-70%**; CSS `5.0 KB`, JS `2.6 KB`), 7-day `immutable` `Cache-Control` + conditional `ETag`/`304` for `/brand/` and `/static/`, and a `1.5 s` TTL in-memory cache for `GET /api/v1/dashboard` (invalidated immediately on writes).
+- `server/static/aerodose-theme.css` & `aerodose-theme.js`: switched all banner/login references to `.webp`, removed `background-attachment: fixed` and topbar `backdrop-filter: blur(12px)` repaint traps, and added idle-time preloading (`requestIdleCallback`) for the next rotating login background so transitions never stall.
+- `server/static/portal.html`, `dashboard.html`, `registry.html`, `kitchen.html`: switched Google Fonts to non-render-blocking (`media="print" onload="this.media='all'"` + `<noscript>`), deferred `aerodose-theme.js?v=3`, added `decoding="async"` + icon preloads, replaced heavy `filter: blur(60px)` animated login orbs with zero-blur radial gradients, and added `document.visibilityState` smart polling so background tabs stop hammering Flask/SQLite.
+
+### Why
+- User reported slow page loads and possible stalled transition images; audit revealed uncompressed responses (`no-cache`, zero gzip), oversized PNG cutouts, render-blocking external fonts, and GPU repaint traps. Verified CSS brace balance and zero broken asset URLs across all pages.
+
 ## [2026-12-30] — Minimal login hero, editorial card geometry, gradual dark dashboard fade & fixed typography
 
 ### Changed

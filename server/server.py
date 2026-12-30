@@ -25,6 +25,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 import base64
 import csv
+import gzip
 import hashlib
 import hmac
 import json
@@ -36,8 +37,54 @@ from flask import Flask, jsonify, make_response, redirect, request, send_file, s
 from registry import Registry
 
 app = Flask(__name__)
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 604800
 SESSION_SECRET = os.environ.get("AERODOSE_SESSION_SECRET", secrets.token_hex(32)).encode("utf-8")
 SESSION_COOKIE = "aerodose_session"
+
+COMPRESSIBLE_TYPES = (
+    "text/html", "text/css", "application/javascript",
+    "text/javascript", "application/json", "image/svg+xml", "text/plain",
+)
+_DASH_CACHE: dict[str, tuple[float, dict]] = {}
+_DASH_CACHE_TTL = 1.5
+
+
+def invalidate_dash_cache() -> None:
+    _DASH_CACHE.clear()
+
+
+@app.after_request
+def optimize_http_response(resp):
+    """Apply aggressive static caching, ETag support, and stdlib gzip compression."""
+    path = request.path or ""
+    if resp.status_code == 200:
+        if path.startswith("/brand/"):
+            resp.headers["Cache-Control"] = "public, max-age=604800, immutable"
+        elif path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "public, max-age=604800, stale-while-revalidate=86400"
+        elif path.startswith("/api/"):
+            resp.headers.setdefault("Cache-Control", "no-store")
+        else:
+            resp.headers.setdefault("Cache-Control", "private, max-age=0, must-revalidate")
+
+        accept = request.headers.get("Accept-Encoding", "")
+        mime = (resp.mimetype or "").lower()
+        if (
+            "gzip" in accept
+            and mime in COMPRESSIBLE_TYPES
+            and "Content-Encoding" not in resp.headers
+        ):
+            resp.direct_passthrough = False
+            raw = resp.get_data()
+            if len(raw) >= 512:
+                comp = gzip.compress(raw, compresslevel=5)
+                resp.set_data(comp)
+                resp.headers["Content-Encoding"] = "gzip"
+                resp.headers["Content-Length"] = str(len(comp))
+                vary = resp.headers.get("Vary", "")
+                if "Accept-Encoding" not in vary:
+                    resp.headers["Vary"] = f"{vary}, Accept-Encoding".strip(", ")
+    return resp
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_FILE = os.path.join(BASE_DIR, "static", "dashboard.html")
@@ -368,6 +415,7 @@ def ingest_records(records: list[dict], aerochip_id: str, presented_key: str | N
             STATS["rows_written"] += 1
 
         if rows_to_write:
+            invalidate_dash_cache()
             with open(CSV_FILE, "a", newline="", encoding="utf-8") as f:
                 csv.DictWriter(f, fieldnames=CSV_COLUMNS).writerows(rows_to_write)
 
@@ -1073,7 +1121,7 @@ def portal_swap_cylinder(aerochip_id: str):
 
 @app.route("/brand/<path:filename>", methods=["GET"])
 def brand_asset(filename: str):
-    return send_from_directory(BRAND_DIR, filename)
+    return send_from_directory(BRAND_DIR, filename, conditional=True, max_age=604800)
 
 
 # ============================================================ Registry API (Owner only)
@@ -1100,6 +1148,7 @@ def create_aerochip():
             tare_weight_kg=tare,
             logging_enabled=bool(p.get("logging_enabled", True)),
         )
+        invalidate_dash_cache()
         return jsonify(chip), 201
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
@@ -1111,7 +1160,9 @@ def update_aerochip(aerochip_id: str):
     if err: return err
     p = request.get_json(silent=True) or {}
     try:
-        return jsonify(REGISTRY.update_chip(aerochip_id, p)), 200
+        updated = REGISTRY.update_chip(aerochip_id, p)
+        invalidate_dash_cache()
+        return jsonify(updated), 200
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
@@ -1124,6 +1175,7 @@ def toggle_logging(aerochip_id: str):
     if not chip:
         return jsonify({"error": f"Unknown AeroChip '{aerochip_id}'"}), 404
     updated = REGISTRY.update_chip(aerochip_id, {"logging_enabled": not chip["logging_enabled"]})
+    invalidate_dash_cache()
     print(f"[LOGGING] {aerochip_id} -> {'ON' if updated['logging_enabled'] else 'PAUSED'}", flush=True)
     return jsonify(updated), 200
 
@@ -1136,6 +1188,7 @@ def delete_aerochip(aerochip_id: str):
         REGISTRY.delete_chip(aerochip_id)
         with CSV_LOCK:
             CHIP_LAST_SEEN.pop(aerochip_id, None)
+        invalidate_dash_cache()
         return jsonify({"deleted": aerochip_id}), 200
     except ValueError as e:
         return jsonify({"error": str(e)}), 404
@@ -1186,6 +1239,11 @@ def dashboard_data():
         limit = 120
 
     now_epoch = time.time()
+    cache_key = f"{chip_filter}|{limit}"
+    cached = _DASH_CACHE.get(cache_key)
+    if cached and (now_epoch - cached[0]) < _DASH_CACHE_TTL:
+        return jsonify(cached[1]), 200
+
     all_chips = {c["aerochip_id"]: c for c in REGISTRY.list_chips()}
     all_users = REGISTRY.list_users()
     users_by_email = {u["email"].lower(): u for u in all_users}
@@ -1371,7 +1429,7 @@ def dashboard_data():
                 "detail": "No unassigned chips, missing tare weights, or clock drift warnings detected.",
             })
 
-        return jsonify({
+        payload = {
             "csv_file": CSV_FILE,
             "db_file": DB_FILE,
             "stats": dict(STATS),
@@ -1382,7 +1440,9 @@ def dashboard_data():
             "insights": insights,
             "series": series,
             "recent_events": recent_events,
-        }), 200
+        }
+        _DASH_CACHE[cache_key] = (now_epoch, payload)
+        return jsonify(payload), 200
 
 
 @app.route("/api/v1/status", methods=["GET"])
