@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-30] — Changed license from MIT to Proprietary (All Rights Reserved)
+
+### Changed
+- `LICENSE`: replaced MIT License with Proprietary — All Rights Reserved terms prohibiting copying, modification, distribution, or use without written permission.
+- `README.md`: updated badge, file tree comment, and License section to match.
+
+### Why
+- AeroDose is a proprietary product; user requested preventing others from using or redistributing the code.
+
 ## [2026-12-30] — Removed unused brand media & dead banner CSS variables
 
 ### Removed

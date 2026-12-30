@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Archi-exe/AeroDose/actions/workflows/ci.yml"><img src="https://github.com/Archi-exe/AeroDose/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-All%20Rights%20Reserved-red.svg" alt="License: Proprietary — All Rights Reserved" /></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/platform-ESP32%20%7C%20Wokwi-orange" alt="ESP32 | Wokwi" />
 </p>
@@ -70,7 +70,7 @@ AeroDose/
 ├── CODE_OF_CONDUCT.md              # Community guidelines (Contributor Covenant v2.1)
 ├── CONTRIBUTING.md                 # Setup, coding conventions & PR checklist
 ├── GEMINI.md                       # Project-wide engineering & honesty rules
-├── LICENSE                         # MIT License
+├── LICENSE                         # Proprietary — All Rights Reserved
 ├── SECURITY.md                     # Private vulnerability disclosure & prod checklist
 ├── README.md                       # Project overview (this file)
 ├── docs/
@@ -189,4 +189,4 @@ Read [`SECURITY.md`](SECURITY.md) before exposing the server beyond localhost. K
 
 ## 8. License
 
-Released under the [MIT License](LICENSE).
+Proprietary software — **All Rights Reserved**. See [`LICENSE`](LICENSE). No copying, modification, redistribution, or use is permitted without prior written permission.
