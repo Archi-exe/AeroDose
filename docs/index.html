@@ -124,11 +124,29 @@
 
     /* Transparent hero lockup — zero white JPEG box in dark or light mode */
     .hero-lockup {
+      position: relative;
+      isolation: isolate;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 16px;
       margin: 0 auto 24px;
+    }
+    /* Subtle blue gradient orb anchored behind the "Dose" portion */
+    .hero-lockup::before {
+      content: "";
+      position: absolute;
+      right: -24%;
+      top: 50%;
+      width: 300px;
+      height: 240px;
+      transform: translateY(-50%);
+      background: radial-gradient(ellipse at center, rgba(0, 168, 243, 0.28) 0%, rgba(3, 56, 98, 0.16) 24%, rgba(2, 16, 30, 0.05) 46%, transparent 68%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    [data-pages-mode="light"] .hero-lockup::before {
+      background: radial-gradient(ellipse at center, rgba(0, 168, 243, 0.14) 0%, rgba(0, 120, 180, 0.05) 28%, transparent 62%);
     }
     .hero-lockup img {
       width: 62px;
@@ -150,10 +168,10 @@
       display: inline-block;
       background: linear-gradient(
         90deg,
-        #010101 0%,
-        #010102 15%,
-        #020922 21%,
-        #032260 27%,
+        #2b313a 0%,
+        #323945 15%,
+        #162238 21%,
+        #0c2a63 27%,
         #0360a3 33%,
         #05caeb 39%,
         #03a3d4 44%,
@@ -166,8 +184,8 @@
         #da6929 81%,
         #cc4e04 86%,
         #6e2905 91%,
-        #220d02 95%,
-        #030302 100%
+        #3a251c 95%,
+        #2b313a 100%
       );
       -webkit-background-clip: text;
       background-clip: text;
@@ -947,6 +965,13 @@
     function openAeroDosePortal() {
       const target = (urlInput.value || "").trim().replace(/\/+$/, "");
       if (!target) return;
+      // Only allow http(s) URLs so untrusted localStorage values cannot trigger javascript: URLs
+      try {
+        const parsed = new URL(target);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+      } catch (_) {
+        return;
+      }
       localStorage.setItem("aerodose_server_url", target);
       window.open(target + "/", "_blank", "noopener");
     }
@@ -962,7 +987,7 @@
         btn.innerHTML = mode === "dark" ? SUN : MOON;
         btn.title = mode === "dark" ? "Switch to Light mode" : "Switch to Dark mode";
       }
-      apply(localStorage.getItem(KEY) === "light" ? "light" : "dark");
+      apply(localStorage.getItem(KEY) === "dark" ? "dark" : "light");
       btn.addEventListener("click", () => {
         apply(document.documentElement.getAttribute("data-pages-mode") === "dark" ? "light" : "dark");
       });

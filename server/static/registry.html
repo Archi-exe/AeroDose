@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=9" />
-  <script src="/static/aerodose-theme.js?v=10" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=10" />
+  <script src="/static/aerodose-theme.js?v=11" defer></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: var(--font-ui); background: var(--canvas); color: var(--ink); min-height: 100vh; }
@@ -209,7 +209,7 @@
           <td class="mono"><strong>${esc(c.aerochip_id)}</strong></td>
           <td>${esc(c.chip_name)}</td>
           <td>${esc(c.cylinder_name)}</td>
-          <td class="mono">${c.tare_weight_kg !== null ? c.tare_weight_kg.toFixed(2) : "—"}</td>
+          <td class="mono">${c.tare_weight_kg != null ? c.tare_weight_kg.toFixed(2) : "—"}</td>
           <td>${esc(c.owner_email || "Unassigned")}</td>
           <td class="mono">${esc(c.chip_key)}</td>
           <td class="mono" style="font-size:11px;">${esc(c.qr_uri)}</td>

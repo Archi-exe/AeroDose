@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a reproducible bug in AeroDose firmware, server, simulator, or UI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting a bug! Please remove any real Wi-Fi passwords, chip keys, or private tokens before submitting.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Backend Server (server/)
+        - Firmware (firmware/aerochip/)
+        - Customer / Owner Web Portal
+        - Mobile App PWA (/app)
+        - Virtual Restaurant Simulator
+        - GitHub Pages (docs/)
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior vs. what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start server with ...
+        2. Send / click ...
+        3. Observe error ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or serial output
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: OS, Python version, browser, PlatformIO / Wokwi / ESP32 board

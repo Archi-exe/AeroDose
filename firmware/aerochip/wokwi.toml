@@ -1,3 +1,4 @@
+# Wokwi for VS Code simulator entrypoint (built by PlatformIO)
 [wokwi]
 version = 1
 firmware = '.pio/build/esp32dev/firmware.merged.bin'

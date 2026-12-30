@@ -22,6 +22,7 @@ Usage:
 import argparse
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 import math
 import os
 import random
@@ -33,6 +34,14 @@ import urllib.parse
 import urllib.request
 
 IST_TZ = timezone(timedelta(hours=5, minutes=30))
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)-7s | sim | %(message)s",
+    datefmt="%H:%M:%S",
+    stream=sys.stdout,
+)
+logger = logging.getLogger("aerodose.sim")
 
 
 class VirtualStation:
@@ -121,7 +130,7 @@ def post_json(url: str, body: dict) -> dict | None:
         with urllib.request.urlopen(req, timeout=8) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError) as e:
-        print(f"[SIM] Server unreachable ({e}) — retrying next tick...", flush=True)
+        logger.warning("Server unreachable (%s) — retrying next tick", e)
         return None
 
 
@@ -135,7 +144,7 @@ def get_json(url: str) -> dict | None:
         with urllib.request.urlopen(req, timeout=8) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError) as e:
-        print(f"[SIM] Ping failed ({e})", flush=True)
+        logger.warning("Ping failed (%s)", e)
         return None
 
 
@@ -179,7 +188,7 @@ def seed_local_registry(db_path: str, stations: list[VirtualStation], owner_emai
                     (st.chip_name, st.cylinder_name, st.tare_kg, st.aerochip_id),
                 )
         conn.commit()
-        print(f"[SIM] Synced {len(stations)} station labels & tare weights into {db_path}", flush=True)
+        logger.info("Synced %d station labels & tare weights into %s", len(stations), db_path)
     finally:
         conn.close()
 
@@ -208,7 +217,7 @@ def main() -> None:
 
     base = args.server.rstrip("/")
     stations = build_stations()
-    print(f"AeroDose Virtual Restaurant starting -> {base}", flush=True)
+    logger.info("AeroDose Virtual Restaurant starting -> %s", base)
 
     if not args.no_seed_db:
         seed_local_registry(args.db, stations, args.owner.strip().lower())
@@ -227,7 +236,10 @@ def main() -> None:
             res = post_json(f"{base}/api/v1/measurements/batch", {"aerochip_id": st.aerochip_id, "records": batch})
             if res:
                 st.logging_enabled = bool(res.get("logging_enabled", True))
-                print(f"[BACKFILL] {st.aerochip_id}: {len(batch)} pts -> saved={res.get('saved')} dup={res.get('duplicates')} status={res.get('status')}", flush=True)
+                logger.info(
+                    "BACKFILL %s: %d pts -> saved=%s dup=%s status=%s",
+                    st.aerochip_id, len(batch), res.get("saved"), res.get("duplicates"), res.get("status"),
+                )
 
     # 2) Live streaming loop
     try:
@@ -238,7 +250,7 @@ def main() -> None:
                     ping = get_json(f"{base}/api/v1/ping?aerochip_id={urllib.parse.quote(st.aerochip_id)}")
                     if ping:
                         st.logging_enabled = bool(ping.get("logging_enabled", True))
-                        print(f"[SIM] {st.aerochip_id} -> {'RESUMED' if st.logging_enabled else 'PAUSED (ping)'}", flush=True)
+                        logger.info("%s -> %s", st.aerochip_id, "RESUMED" if st.logging_enabled else "PAUSED (ping)")
                     continue
 
                 pkt = st.step(now_ist, args.interval, source="live")
@@ -246,12 +258,12 @@ def main() -> None:
                 if res:
                     st.logging_enabled = bool(res.get("logging_enabled", True))
                     status = "PAUSED" if not st.logging_enabled else f"{pkt['gross_mass_kg']:.2f} kg ({pkt['quality']})"
-                    print(f"[SIM] {st.aerochip_id} #{pkt['seq']} -> {status}", flush=True)
+                    logger.info("%s #%d -> %s", st.aerochip_id, pkt["seq"], status)
             if args.once:
                 break
             time.sleep(args.interval)
     except KeyboardInterrupt:
-        print("\nVirtual restaurant stopped.", flush=True)
+        logger.info("Virtual restaurant stopped.")
 
 
 if __name__ == "__main__":

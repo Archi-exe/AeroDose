@@ -3,135 +3,190 @@
 </p>
 
 <p align="center">
-  <strong>Non-invasive LPG inventory monitoring &amp; telemetry prototype</strong><br />
-  ESP32 <strong>AeroChip</strong> &bull; 10-Byte Bit-Packed Flash Ring Buffer &bull; Live Dashboard &amp; ML-Ready CSV
+  <strong>Non-invasive LPG inventory monitoring &amp; adaptive consumption forecasting prototype</strong><br />
+  ESP32 <strong>AeroChip</strong> &middot; 10-Byte Flash Ring Buffer &middot; Modular Flask API &middot; Owner, Customer &amp; Mobile PWA Portals
+</p>
+
+<p align="center">
+  <a href="https://github.com/Archi-exe/AeroDose/actions/workflows/ci.yml"><img src="https://github.com/Archi-exe/AeroDose/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/platform-ESP32%20%7C%20Wokwi-orange" alt="ESP32 | Wokwi" />
 </p>
 
 <p align="center">
   <a href="https://archi-exe.github.io/AeroDose/"><strong>Live Project Page &rarr;</strong></a>
   &nbsp;&bull;&nbsp;
+  <a href="docs/HLD.md">HLD</a>
+  &nbsp;&bull;&nbsp;
+  <a href="docs/LLD.md">LLD</a>
+  &nbsp;&bull;&nbsp;
   <a href="docs/AeroDose_Project_Dossier.txt">Project Dossier</a>
+  &nbsp;&bull;&nbsp;
+  <a href="CONTRIBUTING.md">Contributing</a>
   &nbsp;&bull;&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
 
-## 1. Current Implementation Status
+## 1. Prototype Scope & Honesty Note
+
+AeroDose is an **active engineering prototype** built for simulation, bench testing, and commercial kitchen evaluation. All simulator and Wokwi readings are explicitly tagged `is_simulated: true`. Remaining LPG mass and depletion forecasts are **only** computed when an explicit cylinder tare weight (`tare_weight_kg`) is configured. AeroDose does **not** currently claim gas-leak detection, valve shutoff control, or safety certification.
+
+---
+
+## 2. Current Implementation Status
 
 | Component | Status | Location |
 |---|---|---|
-| **1. Wi-Fi upload** (HTTPS/HTTP JSON, single + batch replay, exponential backoff) | **Implemented** | `firmware/aerochip/src/transport_wifi.cpp` |
-| **2. BLE fallback** (AeroChip → phone → server) | **Clean stub / interface** | `firmware/aerochip/src/transport_ble.cpp` (Wokwi does **not** simulate BLE) |
-| **3. Local ROM/flash storage** (10-byte bit-packed ring buffer + CRC-8 + atomic header) | **Implemented** | `firmware/aerochip/src/storage_pack.cpp`, `storage_queue.cpp` |
-| **ML-ready CSV server** (dedup/idempotency, UTC + calendar features, live vs replayed, legacy `/data`) | **Implemented** | `server/server.py` |
+| **ESP32 AeroChip firmware** (HX711 median burst, NTP/IST, Wi-Fi backoff, two-way pause/rename, 10-byte LittleFS ring buffer + CRC-8) | **Implemented** | `firmware/aerochip/` |
+| **BLE phone-bridge fallback** | **Interface stub** | `firmware/aerochip/src/transport_ble.cpp` (Wokwi does not simulate BLE) |
+| **Modular Flask API & persistence** (SQLite WAL + ML-ready CSV, idempotent dedup, gzip + ETag caching, structured logging) | **Implemented** | `server/` |
+| **Adaptive probabilistic depletion engine** (refill segmentation, split-half regime homogeneity, P10/P50/P90 ETA) | **Implemented** | `server/prediction.py` |
+| **Owner Console** (fleet overview, bidirectional user↔chip links, telemetry health, font themes, CSV export) | **Implemented** | `server/static/dashboard.html`, `registry.html` |
+| **Customer Portal** (initials/email + QR login, forgot-password flow, soft-remove with 7-day undo, orange activity calendar) | **Implemented** | `server/static/portal.html` |
+| **Installable Mobile App (PWA)** (5 tabs, live camera QR scanner, offline shell, auto-redirect for Android) | **Implemented** | `server/static/app.html`, `manifest.json`, `sw.js` |
+| **Virtual Restaurant Simulator** (CLI + interactive browser kitchen simulator) | **Implemented** | `simulator/virtual_restaurant.py`, `server/static/kitchen.html` |
+| **Automated Test Suite & GitHub Actions CI** (unit tests, API integration tests, JS syntax checks, secret leak guard) | **Implemented** | `tests/`, `.github/workflows/ci.yml` |
+| **ML-assisted demand forecasting** | **Frontend placeholder** | Planned Phase 2 |
 
-Fallback chain on every reading:
-`Wi-Fi (single POST)` → *(if down/failed)* → `BLE Phone Bridge (stub in Wokwi)` → *(if disabled/unavailable)* → `10-byte Bit-Packed LittleFS Ring Buffer` → *(when Wi-Fi returns)* → `Batch Replay POST`
+Fallback chain on every AeroChip reading:
+
+`Wi-Fi (single POST)` &rarr; *(if failed)* &rarr; `BLE Phone Bridge (stub in Wokwi)` &rarr; *(if unavailable)* &rarr; `10-Byte LittleFS Ring Buffer` &rarr; *(when Wi-Fi returns)* &rarr; `Idempotent Batch Replay POST`
 
 ---
 
-## 2. Project Layout
+## 3. Repository Structure
 
 ```text
 AeroDose/
-├── README.md                         # This guide
-├── CHANGELOG.md                      # Running log of every change & rationale
-├── .gitignore                        # Keeps venvs/pycache out of Git
+├── .github/
+│   ├── ISSUE_TEMPLATE/             # Structured Bug Report & Feature Request forms
+│   ├── workflows/ci.yml            # CI: Python compile, unittest, JS syntax, secret guard
+│   └── pull_request_template.md    # Standard PR verification checklist
+├── .env.example                    # Documented server environment variables
+├── CHANGELOG.md                    # Mandatory newest-first change log & rationale
+├── CODE_OF_CONDUCT.md              # Community guidelines (Contributor Covenant v2.1)
+├── CONTRIBUTING.md                 # Setup, coding conventions & PR checklist
+├── GEMINI.md                       # Project-wide engineering & honesty rules
+├── LICENSE                         # MIT License
+├── SECURITY.md                     # Private vulnerability disclosure & prod checklist
+├── README.md                       # Project overview (this file)
 ├── docs/
-│   └── AeroDose_Project_Dossier.txt  # Master project dossier & roadmap
+│   ├── index.html                  # GitHub Pages showcase site
+│   ├── AeroDose_Project_Dossier.txt# Master technical dossier & roadmap
+│   └── brand/                      # Logos, PWA icons & optimized WebP banners
 ├── firmware/
-│   └── aerochip/                     # PlatformIO + Wokwi project (also flashes real ESP32)
-│       ├── platformio.ini            # ESP32 board, LittleFS, HX711 lib_deps
-│       ├── wokwi.toml                # Points Wokwi for VS Code at .pio/build/esp32dev/
-│       ├── diagram.json              # Fixed circuit (HX711 + LED on D2 + Outage btn on D25)
-│       ├── partitions.csv            # 4 MB ESP32 table (1.375 MB spiffs/LittleFS partition)
-│       ├── include/                  # config.h, types.h, sensor_hx711.h, time_sync.h, storage_*, transport_*
-│       └── src/                      # main.cpp + modular .cpp implementations
+│   └── aerochip/                   # PlatformIO + Wokwi ESP32 project
+│       ├── platformio.ini          # ESP32 DevKit V1, LittleFS, HX711 config
+│       ├── wokwi.toml              # Wokwi for VS Code simulator entrypoint
+│       ├── diagram.json            # HX711 (GPIO4/18), LED (GPIO2), Outage btn (GPIO25)
+│       ├── partitions.csv          # 4 MB layout (1.375 MB LittleFS ring partition)
+│       ├── include/                # Modular headers + secrets.example.h
+│       └── src/                    # main.cpp + hardware, storage, time & Wi-Fi modules
 ├── server/
-│   ├── server.py                     # Flask server (/data, /api/v1/measurements, /batch, /status, /csv)
-│   ├── requirements.txt              # flask>=3.0.0
-│   └── test_client.py                # Zero-dependency stdlib smoke test
-├── data/
-│   ├── aerodose_measurements.csv     # Created automatically when server.py starts
-│   └── legacy/
-│       └── weights_log.csv           # Original header-only CSV from v0
-└── archive/
-    ├── server_legacy.py              # Original 28-line Flask server (reference)
-    └── wokwi_original/               # Original Wokwi export from Aerodose67 (reference)
+│   ├── config.py                   # Env config, paths, CSV schema & rotating logging
+│   ├── registry.py                 # SQLite WAL persistence (users, chips, measurements)
+│   ├── prediction.py               # Pure adaptive-timeframe OLS probabilistic engine
+│   ├── auth.py                     # HMAC-SHA256 cookies, RBAC & Android detection
+│   ├── telemetry.py                # Thread-safe ingest, dedup, CSV log & TTL cache
+│   ├── dashboard_service.py        # Owner console aggregation & operational insights
+│   ├── server.py                   # Flask app factory (create_app) & HTTP routes
+│   ├── requirements.txt            # Python dependencies (flask>=3.0.0)
+│   ├── test_client.py              # Zero-dependency live smoke test script
+│   └── static/                     # Owner, Customer, Registry, Kitchen & PWA UIs
+├── simulator/
+│   └── virtual_restaurant.py       # 3-station meal-curve telemetry simulator
+├── tests/
+│   ├── test_prediction.py          # Probabilistic forecast unit tests
+│   ├── test_registry.py            # SQLite registry & validation unit tests
+│   └── test_api.py                 # Flask API integration & security tests
+├── data/                           # Local runtime SQLite DB & CSV (gitignored)
+└── archive/                        # Original v0 server & browser Wokwi export (reference)
 ```
 
 ---
 
-## 3. Why Bit-Packing? (10 Bytes vs CSV vs JSON)
+## 4. Quick Start
 
-| Format | Example / Size per reading | Readings in 600 KB | Offline time @ 5 s | Offline time @ 30 s |
-|---|---|---|---|---|
-| **Rich JSON** | `~310 B` | ~1,980 | ~2.7 hrs | ~16.5 hrs |
-| **Minimal CSV** | `32 B` (`2026-12-30T10:15:30+05:30,24.82\n`) | ~19,200 | ~1.1 days | ~6.7 days |
-| **PackedRecord** | **`10 B`** | **`60,000`** | **`3.47 days`** | **`20.8 days`** |
-
-Bit layout (`firmware/aerochip-wokwi/storage_pack.cpp` — explicit shifts/masks, **never** C++ bitfields):
-- **Bytes 0–3 (`uint32`):** `[29:0]` seconds since `2026-01-01T00:00:00Z` (~34 yrs) or uptime | `[30]` `time_synced` | `[31]` `is_simulated`
-- **Bytes 4–6 (24 bits):** `[13:0]` gross mass fixed-point (`-5.00` to `+158.83 kg`, `0.01 kg` step) | `[16:14]` `quality` (3 bits) | `[23:17]` `rssi_enc` (`0` = offline, `1..127` = `-dBm`)
-- **Bytes 7–8 (`uint16`):** low 16 bits of monotonic `seq` (safe reconstruction because `RING_MAX_RECORDS = 60000 < 65536`)
-- **Byte 9 (`uint8`):** `CRC-8/SMBUS` (`poly 0x07`) over bytes `0..8`
-
-**Next learning upgrade later:** **Delta + varint (or Gorilla) compression** — since LPG mass changes slowly between samples, delta-encoding `(dt, dm)` shrinks records further to ~2–4 bytes/reading.
-
----
-
-## 4. How to Run Right Now
-
-### A. Start the Flask Server + ngrok
+### A. Backend Server
 ```bash
-cd /home/archy/Code-Projs/AeroDose/server
+# bash / zsh
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python3 server.py
+pip install -r server/requirements.txt
+python3 server/server.py
 ```
-`server.py` writes directly to `AeroDose/data/aerodose_measurements.csv` regardless of which directory you launch it from (override via `AERODOSE_CSV` env var if desired).
-
-In another terminal:
-```bash
-ngrok http 5000
+```fish
+# fish (using an existing venv such as molten)
+/home/archy/.venvs/molten/bin/python server/server.py
 ```
-Copy the **`https://...`** ngrok URL into `SERVER_BASE_URL` inside `firmware/aerochip-wokwi/config.h`.
 
-Quick smoke test (in a third terminal, no extra packages needed):
-```bash
-python3 /home/archy/Code-Projs/AeroDose/server/test_client.py
+Open:
+- **Login / Portal:** `http://127.0.0.1:5000/` (Owner login routes to the Owner Console; Customer routes to the Kitchen Portal; Android browsers auto-redirect to `/app`)
+- **Mobile App PWA:** `http://127.0.0.1:5000/app` (`?desktop=1` forces desktop view)
+- **Virtual Kitchen UI:** `http://127.0.0.1:5000/kitchen`
+- **Status JSON:** `http://127.0.0.1:5000/api/v1/status`
+
+See [`.env.example`](.env.example) for `AERODOSE_SESSION_SECRET`, `AERODOSE_COOKIE_SECURE`, `AERODOSE_ALLOW_DEMO_RESET`, and `AERODOSE_LOG_FILE`.
+
+### B. Virtual Restaurant Simulator (CLI)
+```fish
+python3 simulator/virtual_restaurant.py --backfill-hours 2 --interval 5
 ```
-Inspect `http://127.0.0.1:5000/api/v1/status` or download `http://127.0.0.1:5000/api/v1/csv`.
 
-### B. Build & Simulate in VS Code (PlatformIO + Wokwi)
-1. Open the firmware folder directly in VS Code:
-   ```fish
-   code /home/archy/Code-Projs/AeroDose/firmware/aerochip
-   ```
-2. Verify `SERVER_BASE_URL` in `include/config.h` matches your live `https://...` ngrok URL.
-3. Click the **PlatformIO Build (`✓`)** icon in the bottom status bar (first build downloads the ESP32 toolchain + `HX711` library).
-4. Press `F1` → **`Wokwi: Start Simulator`** (opens the interactive diagram + Serial Monitor right inside VS Code!).
+### C. ESP32 Firmware (PlatformIO + Wokwi for VS Code)
+1. Copy `firmware/aerochip/include/secrets.example.h` &rarr; `firmware/aerochip/include/secrets.h`.
+2. Open `firmware/aerochip/` in VS Code with **PlatformIO IDE** and **Wokwi Simulator**.
+3. Verify `SERVER_BASE_URL` in `include/config.h` (`http://host.wokwi.internal:5000` for local Wokwi Private Gateway, or your `https://` tunnel URL for public/hardware testing).
+4. Build with PlatformIO (`✓`), then press `F1` &rarr; **`Wokwi: Start Simulator`**.
 
-### C. Interactive Tests (Serial Monitor)
-- `s` — status + compression stats
-- `o` (or click red **Outage** button on GPIO25) — toggle simulated Wi-Fi outage (forces 10-byte flash buffering)
-- `b` — pack & push a fake `24.82 kg` test record + print raw 10-byte hex dump
-- `d` — dump up to 10 records from `/ring.bin`
-- `o` again (or `f`) — restore Wi-Fi and watch **batch replay** land in `data/aerodose_measurements.csv` with `source=replayed` and zero duplicates
-- `r` — soft restart ESP32 (watch `boot_count` increment in NVS)
-- `t` — manual tare
-- `c` — clear queue
-- `h` — help menu
+**Serial Monitor commands (`115200` baud):** `s` status &bull; `i` identity/QR &bull; `o` toggle outage &bull; `b` pack &amp; buffer test record &bull; `d` dump ring buffer &bull; `f` flush now &bull; `t` tare &bull; `r` soft restart &bull; `c` clear queue &bull; `h` help.
 
-> **Wokwi flash caveat:** Within a single simulation session, `/ring.bin` and NVS survive soft resets (`ESP.restart()`). Stopping or reloading the browser tab wipes emulated flash back to empty. Real power-cut retention requires physical ESP32 hardware.
-
-> **Boot tare reminder:** `AUTO_TARE_ON_BOOT` is `1` for Wokwi convenience — set it to `0` on real hardware so a reboot with a cylinder seated on the scale doesn't zero out its weight.
+> **Hardware safety reminder:** `AUTO_TARE_ON_BOOT` is `1` for Wokwi convenience — set it to `0` on physical ESP32 hardware so rebooting with a cylinder seated on the scale does not zero out its mass.
 
 ---
 
-## 5. Tooling & Architecture Notes
+## 5. Verification & Tests
 
-1. **Tooling path:** Wokwi browser + Flask/ngrok (now) → **VS Code + PlatformIO + Wokwi for VS Code** (next upgrade for real folders/Git/flashing) → **Physical ESP32 DevKit V1** (required for BLE, Matter, real power cuts, HX711 calibration) → **Python virtual station simulator** (for scaling & ML data).
-2. **BLE fallback (real hardware):** Use `NimBLE-Arduino` sending the exact same 10-byte `PackedRecord` over a custom GATT Notify characteristic (fits inside a 20-byte BLE payload without MTU splitting) to a phone app that relays to `/api/v1/measurements/batch` with `transport: "ble_bridge"`.
-3. **Matter integration:** Classic ESP32 DevKit V1 supports Matter over **Wi-Fi** (not Thread — Thread needs ESP32-C6/H2) via **ESP-IDF + `esp-matter`**. BLE is used for QR commissioning rather than continuous cloud fallback, and Apple/Google Home lack a native "LPG cylinder kg" device type — so keep AeroChip → HTTPS/MQTT → AeroDose backend as the primary telemetry path, and add a Matter Bridge / Home Assistant bridge (or vendor cluster) later.
+```bash
+# Run full automated unit & API test suite (zero extra packages needed)
+python3 -m unittest discover -s tests -v
+
+# Check Python & JavaScript syntax
+python3 -m py_compile server/*.py simulator/*.py tests/*.py
+node --check server/static/aerodose-theme.js
+node --check server/static/aerodose-calendar.js
+node --check server/static/sw.js
+
+# Optional smoke test against a running local server
+python3 server/test_client.py
+```
+
+---
+
+## 6. Why 10-Byte Bit-Packing?
+
+| Format | Approx. Size / Reading | Readings in 600 KB | Offline @ 5 s | Offline @ 30 s |
+|---|---|---|---|---|
+| Rich JSON | `~310 B` | ~1,980 | ~2.7 hrs | ~16.5 hrs |
+| Minimal CSV | `32 B` | ~19,200 | ~1.1 days | ~6.7 days |
+| **`PackedRecord`** | **`10 B`** | **`60,000`** | **`3.47 days`** | **`20.8 days`** |
+
+Encoded with explicit portable bit shifts/masks and **CRC-8/SMBUS** (`poly 0x07`) in `firmware/aerochip/src/storage_pack.cpp`:
+- **Bytes 0–3 (`uint32`):** `[29:0]` seconds since `2026-01-01T00:00:00Z` (~34 yrs) or uptime | `[30]` `time_synced` | `[31]` `is_simulated`
+- **Bytes 4–6 (24 bits):** `[13:0]` gross mass (`-5.00` to `+158.83 kg`, `0.01 kg` step) | `[16:14]` `quality` | `[23:17]` `rssi_enc`
+- **Bytes 7–8 (`uint16`):** low 16 bits of monotonic `seq` (safe reconstruction because `60,000 < 65,536`)
+- **Byte 9 (`uint8`):** `CRC-8/SMBUS` over bytes `0..8`
+
+---
+
+## 7. Security & Production Notes
+
+Read [`SECURITY.md`](SECURITY.md) before exposing the server beyond localhost. Key requirements: set a persistent `AERODOSE_SESSION_SECRET`, set `AERODOSE_COOKIE_SECURE=1` behind HTTPS, set `AERODOSE_ALLOW_DEMO_RESET=0` once SMTP is attached, enable TLS Root CA pinning on the ESP32, and run behind a production WSGI server (`gunicorn`) rather than Flask's dev server.
+
+---
+
+## 8. License
+
+Released under the [MIT License](LICENSE).

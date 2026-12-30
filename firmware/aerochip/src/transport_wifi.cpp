@@ -1,3 +1,9 @@
+/**
+ * @file transport_wifi.cpp
+ * @brief Wi-Fi station manager with exponential backoff, HTTP/HTTPS JSON uploads,
+ *        two-way command parsing, and paused-mode /ping heartbeat.
+ */
+
 #include "transport_wifi.h"
 #include "config.h"
 #include "device_identity.h"
@@ -12,14 +18,36 @@ static bool          g_wasConnected  = false;
 static unsigned long g_lastRetryMs   = 0;
 static unsigned long g_backoffMs     = WIFI_RETRY_MIN_MS;
 
+// Escape control characters, quotes, and backslashes so dynamic strings cannot break JSON
+static String jsonEscape(const char* raw) {
+  if (!raw) return "";
+  String out;
+  out.reserve(strlen(raw) + 4);
+  for (const char* p = raw; *p; p++) {
+    switch (*p) {
+      case '\"': out += "\\\""; break;
+      case '\\': out += "\\\\"; break;
+      case '\b': out += "\\b";  break;
+      case '\f': out += "\\f";  break;
+      case '\n': out += "\\n";  break;
+      case '\r': out += "\\r";  break;
+      case '\t': out += "\\t";  break;
+      default:
+        if ((unsigned char)*p >= 0x20) out += *p;
+        break;
+    }
+  }
+  return out;
+}
+
 static String readingToJson(const Reading& r, uint32_t queueDepth, uint32_t droppedCount) {
   String s;
   s.reserve(320);
   s += "{";
   s += "\"schema_version\":3,";
-  s += "\"aerochip_id\":\"" + String(identityGetId()) + "\",";
-  s += "\"cylinder_name\":\"" + String(identityGetCylinderName()) + "\",";
-  s += "\"fw_version\":\"" + String(FW_VERSION) + "\",";
+  s += "\"aerochip_id\":\"" + jsonEscape(identityGetId()) + "\",";
+  s += "\"cylinder_name\":\"" + jsonEscape(identityGetCylinderName()) + "\",";
+  s += "\"fw_version\":\"" + jsonEscape(FW_VERSION) + "\",";
   s += "\"is_simulated\":" + String(r.is_simulated ? "true" : "false") + ",";
   s += "\"seq\":" + String(r.seq) + ",";
   s += "\"boot_count\":" + String(r.boot_count) + ",";
@@ -146,9 +174,11 @@ static bool postWithClient(const String& url, const String& body,
   }
   http.setTimeout(HTTP_TIMEOUT_MS);
   outCode = http.POST(body);
-  if (outCode == 301 || outCode == 302 || outCode == 307 || outCode == 308) {
+  if (outCode <= 0) {
+    Serial.println("[WIFI] HTTP error: " + http.errorToString(outCode) + " | url=" + url);
+  } else if (outCode == 301 || outCode == 302 || outCode == 307 || outCode == 308) {
     outRedirect = http.header("Location");
-  } else if (outCode > 0) {
+  } else {
     outResp = http.getString();
   }
   http.end();

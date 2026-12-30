@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=9" />
-  <script src="/static/aerodose-theme.js?v=10" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=10" />
+  <script src="/static/aerodose-theme.js?v=11" defer></script>
   <script src="/static/aerodose-calendar.js?v=1" defer></script>
   <style>
     * { box-sizing: border-box; }
@@ -759,11 +759,6 @@
         <div class="topbar-right">
           <span class="badge b-cyan b-plain" data-tip="Simulated prototype data — not certified for leak detection or shutoff">Simulated Prototype</span>
           <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
-          <select class="theme-select" id="tzSelect" data-tip="Switch timezone for all charts, timestamps, and tables">
-            <option value="Asia/Kolkata">IST (+05:30)</option>
-            <option value="UTC">UTC</option>
-            <option value="local">Browser Local</option>
-          </select>
         </div>
       </div>
 
@@ -1028,7 +1023,16 @@
                     <tr><th>Initials</th><td class="mono" id="profInitials">—</td></tr>
                     <tr><th>Account Role</th><td id="profRole">—</td></tr>
                     <tr><th>Linked AeroDoses</th><td class="mono" id="profChipCount">0</td></tr>
-                    <tr><th>Display Timezone</th><td id="profTz">IST (+05:30)</td></tr>
+                    <tr>
+                      <th>Display Timezone</th>
+                      <td>
+                        <select class="theme-select" id="tzSelect" data-tip="Switch timezone for all charts, timestamps, and tables">
+                          <option value="Asia/Kolkata">IST (+05:30)</option>
+                          <option value="UTC">UTC</option>
+                          <option value="local">Browser Local</option>
+                        </select>
+                      </td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -1511,7 +1515,7 @@
       const initials = s.mode === "user" ? (s.initials || s.name.slice(0, 2).toUpperCase()) : s.aerochip_id.slice(0, 2).toUpperCase();
       $("sbAvatar").textContent = initials;
       $("sbName").textContent = s.mode === "user" ? s.name : s.aerochip_id;
-      $("sbRole").textContent = s.mode === "user" ? "Customer Account" : "Single-Chip Session";
+      $("sbRole").textContent = s.mode === "user" ? (s.role === "owner" ? "Owner Account" : "Customer Account") : "Single-Chip Session";
 
       const lpgChips = chips.filter((c) => c.est_lpg_kg !== null);
       const totalLpg = lpgChips.reduce((a, c) => a + c.est_lpg_kg, 0);
@@ -1699,9 +1703,9 @@
       $("profName").textContent = s.mode === "user" ? s.name : `AeroChip ${s.aerochip_id}`;
       $("profEmail").textContent = s.mode === "user" ? s.email : "Direct device login (no user account)";
       $("profInitials").textContent = initials;
-      $("profRole").textContent = s.mode === "user" ? "Customer Account" : "Single-Chip Session";
+      $("profRole").textContent = s.mode === "user" ? (s.role === "owner" ? "Owner Account" : "Customer Account") : "Single-Chip Session";
       $("profChipCount").textContent = chips.length;
-      $("profTz").textContent = state.tz === "Asia/Kolkata" ? "IST (+05:30)" : state.tz === "UTC" ? "UTC" : "Browser Local";
+      $("tzSelect").value = state.tz;
       $("pwPanel").style.display = isUser ? "block" : "none";
     }
 
@@ -1796,6 +1800,10 @@
         return;
       }
       const data = await resp.json();
+      if (data.session && data.session.role === "owner") {
+        window.location.replace("/");
+        return;
+      }
       state.session = data.session; state.chips = data.chips || []; state.removedChips = data.removed_chips || [];
       AeroDoseTheme.lockSignature(false);
       $("loginView").style.display = "none"; $("appShell").classList.add("show");

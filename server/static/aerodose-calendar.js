@@ -1,4 +1,10 @@
-/* AeroDose Orange Heatmap Calendar Date Picker (GitHub / LeetCode style) */
+/**
+ * AeroDose Orange Heatmap Calendar Date Picker (`window.AeroDoseCalendar`).
+ *
+ * GitHub/LeetCode-style activity calendar backed by `/api/v1/calendar/days`
+ * and `/api/v1/calendar/readings`. Darker orange tiles indicate higher reading
+ * density for that local date; days without records remain disabled.
+ */
 (function () {
   const MONTHS = [
     "January", "February", "March", "April", "May", "June",

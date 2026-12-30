@@ -17,9 +17,11 @@ Design choices (kept deliberately simple & readable for prototyping):
     chip loses power/battery.
 """
 
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import math
 import os
 import re
 import secrets
@@ -32,7 +34,24 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
+def _validate_tare_kg(val) -> float | None:
+    """Validate optional cylinder tare mass (finite, non-negative, <= 250 kg)."""
+    if val in (None, ""):
+        return None
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        raise ValueError("tare_weight_kg must be a number")
+    if not math.isfinite(num) or num < 0 or num > 250:
+        raise ValueError("tare_weight_kg must be between 0 and 250 kg")
+    return num
+
+
 def utc_now_iso() -> str:
+    """Return current server timestamp formatted in IST (+05:30).
+
+    Retains the legacy function name for compatibility with older callers.
+    """
     return datetime.now(IST_TZ).strftime("%Y-%m-%dT%H:%M:%S+05:30")
 
 
@@ -65,14 +84,27 @@ class Registry:
         self._lock = threading.Lock()
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self):
+        """Yield a tuned WAL-mode SQLite connection and always commit/rollback + close it."""
         conn = sqlite3.connect(self.db_path, timeout=10)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
-        return conn
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA temp_store=MEMORY;")
+        conn.execute("PRAGMA cache_size=-8000;")
+        conn.execute("PRAGMA busy_timeout=10000;")
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def _init_schema(self) -> None:
         with self._lock, self._connect() as conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS users (
@@ -164,6 +196,22 @@ class Registry:
                 conn.execute("ALTER TABLE measurements ADD COLUMN clock_drift_s INTEGER")
             if "clock_status" not in meas_cols:
                 conn.execute("ALTER TABLE measurements ADD COLUMN clock_status TEXT DEFAULT 'unknown'")
+
+            # LLD optimization: secondary indexes eliminate full table scans on hot paths
+            conn.executescript(
+                """
+                CREATE INDEX IF NOT EXISTS idx_meas_chip_ts
+                    ON measurements(aerochip_id, unix_ts DESC, id DESC);
+                CREATE INDEX IF NOT EXISTS idx_meas_unix_ts
+                    ON measurements(unix_ts);
+                CREATE INDEX IF NOT EXISTS idx_meas_source
+                    ON measurements(source);
+                CREATE INDEX IF NOT EXISTS idx_chips_owner
+                    ON aerochips(lower(owner_email), removed_at);
+                CREATE INDEX IF NOT EXISTS idx_reset_email_active
+                    ON password_reset_tokens(lower(email), used, expires_at);
+                """
+            )
 
     # ------------------------------------------------------------------ Users
     def create_user(self, name: str, email: str, password: str, initials: str = "", role: str = "customer") -> dict:
@@ -257,6 +305,7 @@ class Registry:
         chip_key = (chip_key or "").strip() or secrets.token_hex(4).upper()
         owner_email = (owner_email or "").strip().lower()
         cylinder_name = (cylinder_name or "Unassigned Cylinder").strip()[:64]
+        tare_weight_kg = _validate_tare_kg(tare_weight_kg)
         now = utc_now_iso()
 
         with self._lock, self._connect() as conn:
@@ -509,38 +558,41 @@ class Registry:
             return {r["aerochip_id"]: int(r["cnt"]) for r in rows}
 
     def get_activity_calendar(self, aerochip_ids: list[str] | None, tz_offset_min: int = 330) -> dict:
-        """Bucket measurement counts per local YYYY-MM-DD date for GitHub/LeetCode-style heatmap."""
-        tz = timezone(timedelta(minutes=int(tz_offset_min)))
+        """Bucket measurement counts per local YYYY-MM-DD date inside SQLite via GROUP BY."""
         if aerochip_ids is not None and not aerochip_ids:
             return {"days": {}, "years": [], "max_count": 0, "total": 0, "min_date": None, "max_date": None}
 
-        sql = "SELECT unix_ts, measured_at FROM measurements"
-        params: list = []
+        tz_offset_sec = int(tz_offset_min) * 60
+        where_clause = ""
+        params: list = [tz_offset_sec]
         if aerochip_ids is not None:
             placeholders = ",".join("?" for _ in aerochip_ids)
-            sql += f" WHERE aerochip_id IN ({placeholders})"
+            where_clause = f"WHERE aerochip_id IN ({placeholders})"
             params.extend(aerochip_ids)
 
-        days: dict[str, int] = {}
+        sql = f"""
+            SELECT COALESCE(
+                       CASE WHEN unix_ts IS NOT NULL AND unix_ts > 0
+                            THEN strftime('%Y-%m-%d', unix_ts + ?, 'unixepoch')
+                       END,
+                       CASE WHEN length(measured_at) >= 10
+                                 AND substr(measured_at, 5, 1) = '-'
+                                 AND substr(measured_at, 8, 1) = '-'
+                            THEN substr(measured_at, 1, 10)
+                       END
+                   ) AS day_str,
+                   COUNT(*) AS cnt
+            FROM measurements
+            {where_clause}
+            GROUP BY day_str
+            HAVING day_str IS NOT NULL
+            ORDER BY day_str ASC
+        """
         with self._lock, self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
 
-        for r in rows:
-            d_str = None
-            ut = r["unix_ts"]
-            if ut:
-                try:
-                    d_str = datetime.fromtimestamp(int(ut), tz=tz).strftime("%Y-%m-%d")
-                except (ValueError, OSError, TypeError):
-                    d_str = None
-            if not d_str:
-                m_at = str(r["measured_at"] or "").strip()
-                if len(m_at) >= 10 and m_at[4] == "-" and m_at[7] == "-":
-                    d_str = m_at[:10]
-            if d_str:
-                days[d_str] = days.get(d_str, 0) + 1
-
-        sorted_dates = sorted(days.keys())
+        days: dict[str, int] = {r["day_str"]: int(r["cnt"]) for r in rows}
+        sorted_dates = list(days.keys())
         years = sorted({int(d[:4]) for d in sorted_dates})
         max_count = max(days.values()) if days else 0
         return {
@@ -592,6 +644,7 @@ class Registry:
         return [dict(r) for r in rows]
 
     def get_recent_measurements(self, aerochip_id: str, limit: int = 80) -> list[dict]:
+        """Fetch latest readings for one chip using `idx_meas_chip_ts` (no temp sort)."""
         with self._lock, self._connect() as conn:
             rows = conn.execute(
                 """
@@ -599,7 +652,7 @@ class Registry:
                        gross_mass_kg, tare_weight_kg, est_lpg_kg, quality, source
                 FROM measurements
                 WHERE aerochip_id = ?
-                ORDER BY COALESCE(unix_ts, 0) DESC, id DESC
+                ORDER BY unix_ts DESC, id DESC
                 LIMIT ?
                 """,
                 (aerochip_id, limit),
@@ -608,6 +661,35 @@ class Registry:
             # Guarantee strictly chronological order when synced timestamps exist
             out.sort(key=lambda r: (0 if r.get("unix_ts") else 1, int(r["unix_ts"] or 0)))
             return out
+
+    def get_recent_measurements_batch(
+        self, aerochip_ids: list[str], limit_per_chip: int = 80
+    ) -> dict[str, list[dict]]:
+        """Fetch latest readings for multiple chips on one connection using `idx_meas_chip_ts`.
+
+        Uses N indexed `LIMIT ?` seeks rather than `ROW_NUMBER() OVER (...)` because SQLite
+        short-circuits each indexed seek at `limit_per_chip` rows — O(chips * limit) instead
+        of scanning all historical rows per partition.
+        """
+        result: dict[str, list[dict]] = {cid: [] for cid in aerochip_ids}
+        if not aerochip_ids:
+            return result
+        sql = """
+            SELECT measured_at, unix_ts, time_synced, aerochip_id, cylinder_name,
+                   gross_mass_kg, tare_weight_kg, est_lpg_kg, quality, source
+            FROM measurements
+            WHERE aerochip_id = ?
+            ORDER BY unix_ts DESC, id DESC
+            LIMIT ?
+        """
+        lim = int(limit_per_chip)
+        with self._lock, self._connect() as conn:
+            for cid in aerochip_ids:
+                rows = conn.execute(sql, (cid, lim)).fetchall()
+                items = [dict(r) for r in reversed(rows)]
+                items.sort(key=lambda r: (0 if r.get("unix_ts") else 1, int(r["unix_ts"] or 0)))
+                result[cid] = items
+        return result
 
     def update_chip(self, aerochip_id: str, fields: dict) -> dict:
         allowed = {}
@@ -620,8 +702,7 @@ class Registry:
         if "cylinder_name" in fields:
             allowed["cylinder_name"] = str(fields["cylinder_name"]).strip()[:64] or "Unassigned Cylinder"
         if "tare_weight_kg" in fields:
-            val = fields["tare_weight_kg"]
-            allowed["tare_weight_kg"] = None if val in (None, "") else float(val)
+            allowed["tare_weight_kg"] = _validate_tare_kg(fields["tare_weight_kg"])
         if "logging_enabled" in fields:
             allowed["logging_enabled"] = 1 if bool(fields["logging_enabled"]) else 0
         if "removed_at" in fields:

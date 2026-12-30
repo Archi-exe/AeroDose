@@ -21,8 +21,6 @@
   --dash-bg: linear-gradient(125deg, #f3f5f8 0%, #eef2f6 48%, #e9eef4 78%, #f2eee9 100%);
   --rail-grad: linear-gradient(125deg, #13161c 0%, #181d26 65%, #1e2530 100%);
 
-  --hero-banner: url("/brand/media/banner-hero-light.webp");
-  --cyl-banner: url("/brand/media/banner-cylinders-dark.webp");
 }
 
 /* ---------- 1. AeroDose Signature (Logo: Charcoal + Cyan + Orange) ---------- */
@@ -41,8 +39,6 @@
   --link: #00689d; --link-visited: #47627d; --link-hover: #d95d18;
   --chart-grid: #e8ecf2; --track-bg: #e7edf5;
   --grad: linear-gradient(90deg, #00a8f3, #29c1cc 48%, #ff7a2f);
-  --hero-banner: url("/brand/media/banner-hero-light.webp");
-  --hero-ink: #181c23; --hero-sub: #424d5f;
 }
 
 [data-theme="signature"][data-mode="dark"] {
@@ -59,8 +55,6 @@
   --link: #58c7fa; --link-visited: #9cb8e8; --link-hover: #ff9c66;
   --chart-grid: #181f29; --track-bg: #151b24;
   --grad: linear-gradient(90deg, #29b8f5, #32d2d8 48%, #ff8a4c);
-  --hero-banner: url("/brand/media/banner-hero-dark.webp");
-  --hero-ink: #f4f8fc; --hero-sub: #a8b6c7;
 }
 
 /* ---------- 2. Nord (Arctic Frost & Aurora) ---------- */
@@ -78,8 +72,6 @@
   --link: #4c72a0; --link-visited: #6e6a86; --link-hover: #b3664f;
   --chart-grid: #d8dee9; --track-bg: #dce2ec;
   --grad: linear-gradient(90deg, #5e81ac, #88c0d0 50%, #d08770);
-  --hero-banner: url("/brand/media/banner-hero-light.webp");
-  --hero-ink: #2e3440; --hero-sub: #4c566a;
 }
 
 [data-theme="nord"][data-mode="dark"] {
@@ -96,8 +88,6 @@
   --link: #88c0d0; --link-visited: #b48ead; --link-hover: #e5a58d;
   --chart-grid: #272f3c; --track-bg: #1e242e;
   --grad: linear-gradient(90deg, #81a1c1, #88c0d0 50%, #d08770);
-  --hero-banner: url("/brand/media/banner-hero-dark.webp");
-  --hero-ink: #eceff4; --hero-sub: #c0cadb;
 }
 
 /* ---------- 3. Tokyo Night ---------- */
@@ -115,8 +105,6 @@
   --link: #2465c2; --link-visited: #7847bd; --link-hover: #c55814;
   --chart-grid: #d4d7e2; --track-bg: #d9dce5;
   --grad: linear-gradient(90deg, #2e7de9, #007197 50%, #d6681c);
-  --hero-banner: url("/brand/media/banner-hero-light.webp");
-  --hero-ink: #1f2335; --hero-sub: #414868;
 }
 
 [data-theme="tokyonight"][data-mode="dark"] {
@@ -133,8 +121,6 @@
   --link: #7dcfff; --link-visited: #bb9af7; --link-hover: #ff9e64;
   --chart-grid: #212639; --track-bg: #171a28;
   --grad: linear-gradient(90deg, #7aa2f7, #7dcfff 50%, #ff9e64);
-  --hero-banner: url("/brand/media/banner-hero-dark.webp");
-  --hero-ink: #e8edff; --hero-sub: #a0a9d0;
 }
 
 /* ---------- 4. Gruvbox (Warm Retro Editorial) ---------- */
@@ -152,8 +138,6 @@
   --link: #076678; --link-visited: #8f3f71; --link-hover: #af3a03;
   --chart-grid: #dfd0ac; --track-bg: #e2d4b0;
   --grad: linear-gradient(90deg, #076678, #427b58 50%, #d65d0e);
-  --hero-banner: url("/brand/media/banner-hero-light.webp");
-  --hero-ink: #282828; --hero-sub: #504945;
 }
 
 [data-theme="gruvbox"][data-mode="dark"] {
@@ -170,8 +154,6 @@
   --link: #8ec07c; --link-visited: #d3869b; --link-hover: #fe8019;
   --chart-grid: #2d2926; --track-bg: #201d1b;
   --grad: linear-gradient(90deg, #83a598, #8ec07c 50%, #fe8019);
-  --hero-banner: url("/brand/media/banner-hero-dark.webp");
-  --hero-ink: #fbf1c7; --hero-sub: #c9b998;
 }
 
 /* ---------- 5. Catppuccin (Latte / Mocha) ---------- */
@@ -189,8 +171,6 @@
   --link: #1e66f5; --link-visited: #8839ef; --link-hover: #d14e04;
   --chart-grid: #d8dce6; --track-bg: #dce0e8;
   --grad: linear-gradient(90deg, #04a5e5, #179299 50%, #fe640b);
-  --hero-banner: url("/brand/media/banner-hero-light.webp");
-  --hero-ink: #2c2f44; --hero-sub: #5c5f77;
 }
 
 [data-theme="catppuccin"][data-mode="dark"] {
@@ -207,8 +187,6 @@
   --link: #89b4fa; --link-visited: #cba6f7; --link-hover: #fab387;
   --chart-grid: #232338; --track-bg: #171726;
   --grad: linear-gradient(90deg, #89dceb, #94e2d5 50%, #fab387);
-  --hero-banner: url("/brand/media/banner-hero-dark.webp");
-  --hero-ink: #edf1ff; --hero-sub: #b0b7d4;
 }
 
 [data-mode="dark"] {
@@ -369,10 +347,28 @@
   max-width: 280px;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.13s ease, transform 0.13s ease;
+  transform: translateY(6px) scale(0.96);
+  transform-origin: top left;
+  /* Fast exit (100ms) when dismissed */
+  transition: opacity 100ms ease-out, transform 100ms ease-out;
+  will-change: opacity, transform;
 }
-#floatTip.show { opacity: 1; transform: translateY(0); }
+#floatTip.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  /* Snappy ease-out entrance (160ms) matching modern editor/design-system tooltips */
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#floatTip.instant {
+  transition-duration: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  #floatTip, #floatTip.show {
+    transition: none;
+    transform: none;
+  }
+}
 
 /* ---------- Unified Atmospheric Background, Apple Glass & Emerging Sidebar ---------- */
 .app-shell {

@@ -1,3 +1,8 @@
+/**
+ * @file storage_queue.cpp
+ * @brief LittleFS circular ring buffer (/ring.bin) with CRC-8 header and NVS seq blocks.
+ */
+
 #include "storage_queue.h"
 #include "config.h"
 #include <LittleFS.h>
@@ -192,7 +197,9 @@ bool queuePush(const Reading& r) {
     g_hdr.count++;
   }
 
-  saveHeaderAtomic();
+  if (!saveHeaderAtomic()) {
+    Serial.println("[QUEUE] WARN: failed to persist updated ring header!");
+  }
 
   Serial.println("[QUEUE] Buffered 10B record #" + String(r.seq) +
                  " (depth=" + String(g_hdr.count) + "/" + String(g_hdr.capacity) + ")");
@@ -216,9 +223,9 @@ uint32_t queuePeekBatch(Reading* outBatch, uint8_t maxItems, uint32_t& outSlotsC
 
     uint8_t buf[PACKED_RECORD_SIZE];
     if (f.read(buf, PACKED_RECORD_SIZE) != PACKED_RECORD_SIZE) {
+      Serial.println("[QUEUE] WARN: short read at slot " + String(idx) + ", skipping.");
       outSlotsConsumed++;
       idx = (idx + 1) % g_hdr.capacity;
-      Serial.println("[QUEUE] WARN: short read at slot " + String(idx) + ", skipping.");
       continue;
     }
 

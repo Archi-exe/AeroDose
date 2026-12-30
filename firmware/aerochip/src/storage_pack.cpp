@@ -1,3 +1,10 @@
+/**
+ * @file storage_pack.cpp
+ * @brief Explicit bit-packed 10-byte record codec with CRC-8/SMBUS integrity checking.
+ *
+ * Uses portable bit shifts and masks (never compiler-dependent C++ bitfields).
+ */
+
 #include "storage_pack.h"
 #include "time_sync.h"
 #include <math.h>
@@ -34,8 +41,15 @@ void packRecord(const Reading& in, uint8_t out[PACKED_RECORD_SIZE]) {
   out[3] = (uint8_t)((word0 >> 24) & 0xFF);
 
   // ---- Word 1 (bytes 4..6): mass_enc[13:0] | quality[16:14] | rssi_enc[23:17]
-  long scaled = lroundf((in.gross_mass_kg + MASS_OFFSET_KG) * MASS_SCALE);
   uint8_t qual = (uint8_t)in.quality & 0x07;
+  long scaled = 0;
+  if (!isfinite(in.gross_mass_kg)) {
+    // Never pass NaN/Inf into lroundf (undefined behavior)
+    scaled = 0;
+    qual = QUALITY_OUT_OF_RANGE;
+  } else {
+    scaled = lroundf((in.gross_mass_kg + MASS_OFFSET_KG) * MASS_SCALE);
+  }
 
   if (scaled < 0) {
     scaled = 0;

@@ -4,6 +4,113 @@
 
 ---
 
+## [2026-12-30] — Removed unused brand media & dead banner CSS variables
+
+### Removed
+- Deleted 21 unreferenced/superseded assets under `docs/brand/` and `docs/brand/media/` (`2.5 MB → 284 KB`, **-89%**), preserving all actively rendered icons, PWA icons, README lockup, and 5 WebP login banners.
+- Removed 22 unused `--hero-banner`, `--cyl-banner`, `--hero-ink`, and `--hero-sub` declarations from `server/static/aerodose-theme.css`.
+
+### Why
+- Eliminate dead assets and redundant CSS variables identified during the repository audit before pushing to `origin main`.
+
+## [2026-12-30] — Added HLD/LLD engineering docs and verified SQLite/HTTP optimizations
+
+### Added
+- `docs/HLD.md`: system architecture flowchart, two-way telemetry/outage/pause sequence diagram, deployment topologies, FMEA failure matrix, and capacity estimates.
+- `docs/LLD.md`: backend module graph, lock-ordering invariant, SQLite ER diagram + index spec, 10-byte `PackedRecord` binary layout, prediction engine math, REST API contract, security LLD, and measured optimization benchmarks.
+- `server/registry.py` (`get_recent_measurements_batch`): single-connection indexed `LIMIT` batch fetch (benchmarked **1.95× faster** than both `N+1` connections and `ROW_NUMBER()` window scans on SQLite 3.51.2).
+
+### Changed
+- `server/registry.py`: added 5 secondary indexes (`idx_meas_chip_ts`, `idx_meas_unix_ts`, `idx_meas_source`, `idx_chips_owner`, `idx_reset_email_active`), WAL performance pragmas (`synchronous=NORMAL`, `temp_store=MEMORY`, `cache_size=-8000`, `busy_timeout=10000`), index-friendly `ORDER BY unix_ts DESC, id DESC`, and pushed `get_activity_calendar()` bucketing into SQL `GROUP BY` (**4.17 ms → 1.18 ms**, **3.53× faster**).
+- `server/dashboard_service.py` & `server/server.py` (`portal_data`): switched to `get_recent_measurements_batch()`.
+- `server/server.py` (`optimize_http_response`): added `blake2b` `ETag` / `If-None-Match` → `304 Not Modified` negotiation on polled JSON endpoints (`/api/v1/dashboard`, `/api/v1/portal/data`, `/api/v1/calendar/days`, `/api/v1/settings/font-theme`).
+- `tests/test_registry.py` & `tests/test_api.py`: added tests for `get_recent_measurements_batch()` and `ETag`/`304` handling.
+- `README.md`: linked `docs/HLD.md` and `docs/LLD.md` in top navigation.
+
+### Why
+- User requested formal HLD and LLD designs plus engineering optimizations backed by real measurements.
+
+## [2026-12-30] — Full repository audit, GitHub standards, backend modularization, tests & bug fixes
+
+### Added
+- GitHub community & CI hygiene: `LICENSE` (MIT), `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.env.example`, `.github/ISSUE_TEMPLATE/{bug_report.yml,feature_request.yml,config.yml}`, `.github/pull_request_template.md`, `.github/workflows/ci.yml`.
+- Modular backend packages (`server/`):
+  - `server/config.py`: centralized env configuration, paths, constants, CSV schema, and rotating `logging` setup.
+  - `server/prediction.py`: pure, zero-I/O adaptive-timeframe OLS probabilistic forecast module.
+  - `server/auth.py`: HMAC-SHA256 session cookies (`AERODOSE_COOKIE_SECURE` support), RBAC guards, Android detection.
+  - `server/telemetry.py`: `TelemetryStore` encapsulating thread-safe ingest, deduplication, CSV migration/append, and TTL cache.
+  - `server/dashboard_service.py`: lock-safe owner dashboard aggregation (fetches SQLite outside `store.lock`) and honest operational insights.
+- Automated test suite (`tests/` — stdlib `unittest`, zero extra dependencies): `test_prediction.py` (9 tests), `test_registry.py` (6 tests), `test_api.py` (5 tests).
+
+### Changed
+- `server/server.py`: refactored from 1,627-line monolith into a clean 781-line Flask `create_app()` factory preserving all endpoints and module-level compatibility aliases; added `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `AERODOSE_ALLOW_DEMO_RESET` gate, and startup security notices.
+- `server/registry.py`: converted `_connect()` to a `@contextmanager` that always commits/rolls back and closes SQLite connections (fixed Python 3.14 `ResourceWarning` connection leaks); added `_validate_tare_kg()` (`NaN`/`inf`/range guard).
+- `simulator/virtual_restaurant.py`: replaced bare `print()` calls with structured `logging`.
+- `firmware/aerochip/`:
+  - `src/time_sync.cpp`: fixed `(time_t)-1` unsigned cast bug falsely marking unsynced clocks as year 2106; reused `TIMEZONE_SUFFIX` from `config.h`; added file header comments.
+  - `src/sensor_hx711.cpp`: guarded `CALIBRATION_FACTOR == 0` and single-sample timeouts (`got < 2` -> `QUALITY_OK_NOISY`); added file header comments.
+  - `src/storage_pack.cpp`: guarded `isfinite(gross_mass_kg)` before `lroundf()`; added file header comments.
+  - `src/storage_queue.cpp`: checked `saveHeaderAtomic()` return value and fixed short-read log off-by-one slot index; added file header comments.
+  - `src/main.cpp`: fixed `millis()` rollover-safe LED timer, checked `queueInit()`/`queuePush()` return values, and removed redundant `timeSyncPoll()`.
+  - `src/transport_wifi.cpp`: added `jsonEscape()` helper to prevent malformed JSON from dynamic strings and added plain-HTTP `errorToString()` diagnostics; added file header comments.
+  - `include/config.h`, `platformio.ini`, `wokwi.toml`: fixed stale comments and added header documentation.
+- Frontend & PWA:
+  - `server/static/sw.js`: bumped to `aerodose-app-v3`, synced precache URLs (`?v=10`/`?v=11`), switched `/app` to network-first, purged cached auth API snapshots on logout, and added offline JSON fallback.
+  - `server/static/manifest.json`: split `"any"` and `"maskable"` icon entries per W3C spec.
+  - `server/static/kitchen.html`: added `esc()` helper to prevent raw HTML injection in `log()` and `renderStations()`.
+  - `server/static/app.html`: removed `user-scalable=no` for pinch-to-zoom accessibility.
+  - `server/static/registry.html`: changed `!== null` to `!= null` for safe `undefined` handling.
+  - `docs/index.html`: validated `http:`/`https:` scheme before `window.open()` on stored portal URL.
+  - `server/static/aerodose-theme.js`, `aerodose-calendar.js`: added JSDoc module headers.
+- `README.md`: rewritten accurately to match current modular architecture, PWA, Virtual Kitchen, CI badge, test suite, and honest prototype scope.
+
+### Why
+- User requested a full codebase audit, verification checklist, GitHub etiquette/standards alignment, proper logging, code comments, and modular file structure.
+
+## [2026-12-30] — Moved Display Timezone selector from topbar into Profile tab
+
+### Changed
+- `server/static/dashboard.html`: moved `#tzSelect` from `.topbar-right` into the **Owner Profile** table (`Display Timezone` row).
+- `server/static/portal.html`: moved `#tzSelect` from `.topbar-right` into the **Profile** table (`Display Timezone` row) replacing the static `#profTz` text cell, and updated the profile render line to sync `$("tzSelect").value = state.tz`.
+
+### Why
+- User asked to shift the timezone selector into the Profile tab to keep the topbar cleaner (matching the mobile app layout).
+
+## [2026-12-30] — Fixed hardcoded `"Customer Account"` labels & added owner redirect guard in `portal.html`
+
+### Changed
+- `server/static/portal.html`:
+  - Updated `sbRole` and `profRole` to render `"Owner Account"` when `session.role === "owner"` instead of hardcoding `"Customer Account"`.
+  - Added a defensive redirect to `/` inside `loadData()` if an authenticated `owner` session ever loads `portal.html` (e.g. from cache).
+
+### Why
+- User asked why `Archi` appeared as a customer account; verified in `data/aerodose.db` that `Archi` (`AK`, `archi@aerodose.local`) already has `role = 'owner'`, while `archie` (spelled with an `e`) does not match any account (`401`). Fixed the misleading fallback labels in `portal.html`.
+
+## [2026-12-30] — Added VS Code-style 300ms hover tooltip delay, warm chaining & entrance/exit animation
+
+### Changed
+- `server/static/aerodose-theme.js` (`initTooltips`):
+  - Added `300 ms` hover intent delay (`HOVER_DELAY_MS = 300`, matching VS Code's default `editor.hover.delay`).
+  - Added `300 ms` warm-page chaining (`WARM_WINDOW_MS = 300`) so moving between adjacent `[data-tip]` elements opens immediately without sluggish waiting.
+  - Tracked pointer position while waiting, ignored internal child-node `mouseout` flicker, and dismissed cleanly on `mousedown`, `scroll`, and `Escape`.
+- `server/static/aerodose-theme.css` (`#floatTip`):
+  - Upgraded tooltip motion to a `160 ms` `cubic-bezier(0.22, 1, 0.36, 1)` ease-out entrance (`opacity: 0 → 1`, `translateY(6px) scale(0.96) → translateY(0) scale(1)`), faster `100 ms` exit, `0 ms` `.instant` override for warm chaining, and `prefers-reduced-motion` support.
+- `server/static/app.html`, `dashboard.html`, `portal.html`, `registry.html`: bumped cache-busters to `aerodose-theme.css?v=10` and `aerodose-theme.js?v=11`.
+
+### Why
+- User noted hover description popups appeared immediately and requested the standard code-editor hover delay plus a smooth researched animation.
+
+## [2026-12-30] — Auto-detect Android requests and redirect to Mobile App (`/app`)
+
+### Changed
+- `server/server.py`:
+  - Added `is_android_request()` checking both `Sec-CH-UA-Platform` and `User-Agent` for Android.
+  - Updated `GET /` (`root_page`) to automatically redirect Android browsers to `/app` (preserving query strings such as pairing params).
+  - Added `?desktop=1` (sets `ad_prefer_desktop=1` cookie for 30 days) and `?mobile=1` (clears cookie and redirects to `/app`) overrides so users can switch views manually anytime.
+
+### Why
+- User requested auto-detecting Android devices and switching them straight to the Android/mobile web app (`/app`).
+
 ## [2026-12-30] — Fixed 3 real bugs in Probabilistic Prediction Engine & tightened live App↔Website sync
 
 ### Fixed

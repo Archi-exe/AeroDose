@@ -1,4 +1,11 @@
-/* AeroDose Shared Theme, Mode Icon Toggle, Login Lock & Editorial Tooltips */
+/**
+ * AeroDose Shared Theme, Mode Icon Toggle, Font Theme, Loading, Tooltip & Cross-Tab Sync.
+ *
+ * Exposes `window.AeroDoseTheme` across Owner Dashboard, Customer Portal,
+ * Registry Console, and Mobile App PWA (`/app`). Persists palette (`ad_theme`),
+ * light/dark mode (`ad_mode`), sidebar state (`ad_sb_collapsed`), and owner-selected
+ * global font theme (`ad_font_theme`) with live cross-tab `storage` event sync.
+ */
 (function () {
   const THEME_KEY = "ad_theme";
   const MODE_KEY = "ad_mode";
@@ -233,23 +240,84 @@
       tip.id = "floatTip";
       document.body.appendChild(tip);
     }
+
+    // Matches VS Code's default editor.hover.delay (300ms) + warm-window chaining (300ms)
+    const HOVER_DELAY_MS = 300;
+    const WARM_WINDOW_MS = 300;
+    let showTimer = null;
+    let activeTarget = null;
+    let lastClosedAt = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    function positionTip(x, y) {
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      let left = x + 14, top = y + 14;
+      if (left + w > window.innerWidth - 10) left = x - w - 14;
+      if (top + h > window.innerHeight - 10) top = y - h - 12;
+      tip.style.left = Math.max(6, left) + "px";
+      tip.style.top = Math.max(6, top) + "px";
+    }
+
+    function openTip(target, instant) {
+      tip.textContent = target.dataset.tip;
+      tip.classList.toggle("instant", !!instant);
+      positionTip(lastX, lastY);
+      tip.classList.add("show");
+    }
+
+    function closeTip() {
+      clearTimeout(showTimer);
+      showTimer = null;
+      if (tip.classList.contains("show")) {
+        lastClosedAt = Date.now();
+        tip.classList.remove("show");
+      }
+      activeTarget = null;
+    }
+
     document.addEventListener("mouseover", (e) => {
       const target = e.target.closest("[data-tip]");
-      if (!target || !target.dataset.tip) return;
-      tip.textContent = target.dataset.tip;
-      tip.classList.add("show");
+      if (!target || !target.dataset.tip) {
+        closeTip();
+        return;
+      }
+      if (target === activeTarget) return; // Moving across child nodes inside same trigger
+      clearTimeout(showTimer);
+      activeTarget = target;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      const isWarm = tip.classList.contains("show") || (Date.now() - lastClosedAt) < WARM_WINDOW_MS;
+      if (isWarm) {
+        openTip(target, true);
+      } else {
+        showTimer = setTimeout(() => {
+          if (activeTarget === target) openTip(target, false);
+        }, HOVER_DELAY_MS);
+      }
     });
+
     document.addEventListener("mousemove", (e) => {
-      if (!tip.classList.contains("show")) return;
-      const w = tip.offsetWidth, h = tip.offsetHeight;
-      let x = e.clientX + 14, y = e.clientY + 14;
-      if (x + w > window.innerWidth - 10) x = e.clientX - w - 14;
-      if (y + h > window.innerHeight - 10) y = e.clientY - h - 12;
-      tip.style.left = Math.max(6, x) + "px";
-      tip.style.top = Math.max(6, y) + "px";
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (tip.classList.contains("show")) {
+        positionTip(e.clientX, e.clientY);
+      }
     });
+
     document.addEventListener("mouseout", (e) => {
-      if (e.target.closest("[data-tip]")) tip.classList.remove("show");
+      const from = e.target.closest("[data-tip]");
+      if (!from) return;
+      const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest("[data-tip]") : null;
+      if (to === from) return;
+      closeTip();
+    });
+
+    document.addEventListener("mousedown", closeTip, { passive: true });
+    document.addEventListener("scroll", closeTip, { passive: true, capture: true });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeTip();
     });
   }
 

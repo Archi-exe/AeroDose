@@ -31,7 +31,7 @@ static const float PLATFORM_MIN_KG    = -2.0f;   // Below this -> OUT_OF_RANGE f
 static const float PLATFORM_MAX_KG    = 150.0f;  // Above this -> OUT_OF_RANGE flag
 static const float NOISY_SPREAD_KG    = 0.25f;   // Max-min burst spread -> OK_NOISY
 static const float STEP_CHANGE_KG     = 2.50f;   // Jump vs previous sample -> STEP_CHANGE
-static const uint8_t STUCK_LIMIT      = 12;      // Identical rounded readings -> STUCK_READING
+static const uint8_t STUCK_LIMIT      = 12;      // Consecutive unchanged repeats after initial read -> STUCK_READING
 
 // ---- Timing (milliseconds) -------------------------------------------------
 static const unsigned long SAMPLE_INTERVAL_MS   = 5000;   // 5s for live Wokwi testing (30s-60s in field)
@@ -56,7 +56,7 @@ static const char* ENDPOINT_BATCH    = "/api/v1/measurements/batch";
 static const char* ENDPOINT_PING     = "/api/v1/ping";
 static const bool  TLS_SKIP_VERIFY   = true; // OK for bench/ngrok dev; use Root CA in production!
 
-// ---- NTP Time Settings (stored as unix_ts, formatted with TIMEZONE_OFFSET_S) --
+// ---- NTP Time Settings (stored as UTC unix_ts, formatted with IST_OFFSET_S) -
 static const char* NTP_SERVER_1      = "pool.ntp.org";
 static const char* NTP_SERVER_2      = "time.google.com";
 static const long  IST_OFFSET_S      = 19800;    // UTC + 5:30 (IST)

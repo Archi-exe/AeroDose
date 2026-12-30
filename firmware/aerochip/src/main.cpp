@@ -139,9 +139,14 @@ static void publishReading(Reading& r) {
   // Fallback 3: 10-byte bit-packed ring buffer in flash!
   uint8_t preview[PACKED_RECORD_SIZE];
   packRecord(r, preview);
-  queuePush(r);
-  printPackedDebug(preview, r);
-  g_ledMode = 1;
+  if (queuePush(r)) {
+    printPackedDebug(preview, r);
+    g_ledMode = 1;
+  } else {
+    Serial.println("[QUEUE] ERROR: flash buffering failed for seq=" + String(r.seq));
+    g_ledMode = 2;
+    g_ledBlinkUntil = millis() + 600;
+  }
 }
 
 static void toggleOutage(const char* via) {
@@ -190,8 +195,11 @@ static void handleSerial() {
 
       uint8_t buf[PACKED_RECORD_SIZE];
       packRecord(testR, buf);
-      queuePush(testR);
-      printPackedDebug(buf, testR);
+      if (queuePush(testR)) {
+        printPackedDebug(buf, testR);
+      } else {
+        Serial.println("[QUEUE] ERROR: failed to buffer test record.");
+      }
       break;
     }
     case 'd': queueDumpSample(10); break;
@@ -214,9 +222,11 @@ static void handleSerial() {
 
 static void updateLed() {
   unsigned long now = millis();
-  if (g_ledMode == 2 && now < g_ledBlinkUntil) {
+  // Signed delta comparison stays safe across the 49.7-day millis() wrap
+  bool blinkActive = ((int32_t)(g_ledBlinkUntil - now) > 0);
+  if (g_ledMode == 2 && blinkActive) {
     digitalWrite(PIN_STATUS_LED, ((now / 80) % 2) == 0 ? HIGH : LOW);
-  } else if (now < g_ledBlinkUntil) {
+  } else if (blinkActive) {
     digitalWrite(PIN_STATUS_LED, HIGH);
   } else if (g_simOutage || !wifiIsConnected()) {
     // Slow pulse when offline / buffering to flash
@@ -235,7 +245,9 @@ void setup() {
   pinMode(PIN_OUTAGE_BUTTON, INPUT_PULLUP);
   digitalWrite(PIN_STATUS_LED, LOW);
 
-  queueInit(g_bootCount);
+  if (!queueInit(g_bootCount)) {
+    Serial.println("[SYS] WARN: Offline flash queue unavailable; continuing in live-only mode.");
+  }
   identityInit();
   sensorInit();
   timeSyncInit();
@@ -269,7 +281,6 @@ void loop() {
     }
 
     // Check clock status automatically right before every reading (non-blocking)
-    timeSyncPoll(wifiIsConnected());
     SensorSample s = sensorRead();
     bool synced = false;
 

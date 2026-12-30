@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=9" />
-  <script src="/static/aerodose-theme.js?v=10" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=10" />
+  <script src="/static/aerodose-theme.js?v=11" defer></script>
   <script src="/static/aerodose-calendar.js?v=1" defer></script>
   <style>
     * { box-sizing: border-box; }
@@ -443,11 +443,6 @@
             <span id="connText">Connecting</span>
           </span>
           <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
-          <select class="theme-select" id="tzSelect" data-tip="Switch timestamp display timezone across all charts and tables">
-            <option value="Asia/Kolkata">IST (+05:30)</option>
-            <option value="UTC">UTC</option>
-            <option value="local">Browser Local</option>
-          </select>
           <button class="btn btn-sm" id="toggleAutoBtn" data-tip="Toggle automatic 2.5-second live polling">Auto: ON</button>
         </div>
       </div>
@@ -791,6 +786,16 @@
               <table>
                 <tbody>
                   <tr><th>Role</th><td>Owner Admin</td></tr>
+                  <tr>
+                    <th>Display Timezone</th>
+                    <td>
+                      <select class="theme-select" id="tzSelect" data-tip="Switch timestamp display timezone across all charts and tables">
+                        <option value="Asia/Kolkata">IST (+05:30)</option>
+                        <option value="UTC">UTC</option>
+                        <option value="local">Browser Local</option>
+                      </select>
+                    </td>
+                  </tr>
                   <tr><th>Database</th><td class="mono" id="profDbPath">data/aerodose.db</td></tr>
                   <tr><th>ML CSV Export</th><td class="mono" id="profCsvPath">data/aerodose_measurements.csv</td></tr>
                 </tbody>

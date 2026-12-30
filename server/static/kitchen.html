@@ -259,11 +259,15 @@
       return "Closed / Overnight";
     }
 
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
     function log(msg, cls = "") {
       const box = $("logBox");
       const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
       const line = document.createElement("div");
-      line.innerHTML = `<span class="ts">[${ts}]</span> <span class="${cls}">${msg}</span>`;
+      line.innerHTML = `<span class="ts">[${esc(ts)}]</span> <span class="${esc(cls)}">${esc(msg)}</span>`;
       box.prepend(line);
       while (box.children.length > 80) box.removeChild(box.lastChild);
     }
@@ -282,8 +286,8 @@
           <div class="st-card ${s.cls}">
             <div class="st-head">
               <div>
-                <h3 class="st-title">${s.name}</h3>
-                <div class="st-sub">${s.id} (${s.cyl})</div>
+                <h3 class="st-title">${esc(s.name)}</h3>
+                <div class="st-sub">${esc(s.id)} (${esc(s.cyl)})</div>
               </div>
               <span class="badge ${s.paused ? "b-warn" : (pct < 20 ? "b-bad" : "b-ok")}">${s.paused ? "SERVER PAUSED" : (pct < 20 ? "LOW GAS" : "ACTIVE")}</span>
             </div>

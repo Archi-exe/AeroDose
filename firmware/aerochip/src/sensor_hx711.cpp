@@ -1,3 +1,8 @@
+/**
+ * @file sensor_hx711.cpp
+ * @brief HX711 load-cell acquisition with 5-sample median filtering and quality flags.
+ */
+
 #include "sensor_hx711.h"
 #include "config.h"
 #include <HX711.h>
@@ -23,7 +28,12 @@ static void insertionSort(float* arr, uint8_t n) {
 
 void sensorInit() {
   g_scale.begin(PIN_HX711_DOUT, PIN_HX711_SCK);
-  g_scale.set_scale(CALIBRATION_FACTOR);
+  if (CALIBRATION_FACTOR == 0.0f) {
+    Serial.println("[SENSOR] WARN: CALIBRATION_FACTOR is 0; defaulting to 1.0f to avoid div-by-zero.");
+    g_scale.set_scale(1.0f);
+  } else {
+    g_scale.set_scale(CALIBRATION_FACTOR);
+  }
 
 #if AUTO_TARE_ON_BOOT
   Serial.println("[SENSOR] AUTO_TARE_ON_BOOT=1 -> taring (Wokwi mode).");
@@ -100,7 +110,8 @@ SensorSample sensorRead() {
     out.quality = QUALITY_STEP_CHANGE;
   } else if (g_stuckCount >= STUCK_LIMIT) {
     out.quality = QUALITY_STUCK_READING;
-  } else if (spread >= NOISY_SPREAD_KG) {
+  } else if (got < 2 || spread >= NOISY_SPREAD_KG) {
+    // A single timed-out sample has zero spread — never mark it OK_STABLE
     out.quality = QUALITY_OK_NOISY;
   } else {
     out.quality = QUALITY_OK_STABLE;

@@ -1,3 +1,11 @@
+/**
+ * @file time_sync.cpp
+ * @brief Non-blocking NTP clock sync (UTC internal) and ISO-8601 UTC/IST formatters.
+ *
+ * All timestamps stored internally on the AeroChip remain UTC epoch seconds;
+ * IST (+05:30) formatting is strictly for readable payloads and Serial logs.
+ */
+
 #include "time_sync.h"
 #include "config.h"
 #include "storage_pack.h"
@@ -28,7 +36,8 @@ void timeSyncPoll(bool wifiConnected) {
   }
 
   time_t now = time(nullptr);
-  bool valid = ((uint32_t)now >= EPOCH_2026_UTC);
+  // Guard against (time_t)-1 cast wrapping to 0xFFFFFFFF >= EPOCH_2026_UTC
+  bool valid = (now >= (time_t)EPOCH_2026_UTC);
   if (valid && !g_synced) {
     g_synced = true;
     g_lastSyncMs = nowMs;
@@ -39,13 +48,13 @@ void timeSyncPoll(bool wifiConnected) {
 
 bool timeIsSynced() {
   time_t now = time(nullptr);
-  g_synced = ((uint32_t)now >= EPOCH_2026_UTC);
+  g_synced = (now >= (time_t)EPOCH_2026_UTC);
   return g_synced;
 }
 
 uint32_t timeGetTimestamp(bool& outSynced) {
   time_t now = time(nullptr);
-  if ((uint32_t)now >= EPOCH_2026_UTC) {
+  if (now >= (time_t)EPOCH_2026_UTC) {
     outSynced = true;
     return (uint32_t)now;
   }
@@ -74,6 +83,6 @@ String timeFormatIsoIst(uint32_t ts, bool synced) {
   struct tm istTm;
   gmtime_r(&ist, &istTm);
   char buf[30];
-  strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%S+05:30", &istTm);
-  return String(buf);
+  strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%S", &istTm);
+  return String(buf) + String(TIMEZONE_SUFFIX);
 }
