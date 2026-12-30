@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
   <style>
     /* =====================================================================
        AeroDose Design System
@@ -47,8 +47,13 @@
       --danger-soft: #fef2f2;
 
       --grad: linear-gradient(90deg, var(--cyan), #29c1cc 48%, var(--orange));
-      --font-ui: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --link: #00689d;
+      --link-hover: #d95d18;
+      --link-visited: #47627d;
+      --font-serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
+      --font-ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-type: "Courier Prime", "Courier New", Courier, monospace;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
       --shadow-sm: 0 1px 2px rgba(24, 28, 35, 0.04);
       --shadow-md: 0 8px 24px rgba(24, 28, 35, 0.07);
@@ -63,6 +68,18 @@
       background: var(--canvas);
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--link); text-underline-offset: 3px; transition: color 0.14s; }
+    a:visited { color: var(--link-visited); }
+    a:hover { color: var(--link-hover); }
+    h1, h2, .login-hero-copy h1, .login-panel h2, .topbar-left h1, .sb-brand {
+      font-family: var(--font-serif);
+      font-weight: 700;
+    }
+    code, pre, .mono { font-family: var(--font-mono); }
+    .sb-sub, .sb-section, .kpi-label, .sb-sum-title, label.field-label, th, .badge {
+      font-family: var(--font-type);
     }
 
     /* ---------------- Floating Hover Tooltip (Ref 2 inspired) ---------------- */
@@ -1211,7 +1228,7 @@
       ctx.clearRect(0, 0, w, h);
 
       if (!rows || !rows.length) {
-        ctx.fillStyle = "#6b7688"; ctx.font = "13px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillStyle = "#6b7688"; ctx.font = "13px 'Helvetica Neue', Helvetica, Arial, sans-serif";
         ctx.textAlign = "center"; ctx.fillText("Waiting for telemetry readings…", w / 2, h / 2);
         return;
       }
@@ -1229,7 +1246,7 @@
 
       // Subtle dashed grid
       ctx.strokeStyle = "#e8ecf2"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-      ctx.fillStyle = "#6b7688"; ctx.font = "11px 'IBM Plex Mono', monospace";
+      ctx.fillStyle = "#6b7688"; ctx.font = "11px 'JetBrains Mono', monospace";
       ctx.textAlign = "right"; ctx.textBaseline = "middle";
       for (let g = 0; g <= 4; g++) {
         const v = minV + (g / 4) * (maxV - minV), y = yAt(v);
@@ -1315,7 +1332,7 @@
       if (!withLpg.length || total <= 0) {
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.strokeStyle = "#e5e9f0"; ctx.lineWidth = lw; ctx.stroke();
-        ctx.fillStyle = "#6b7688"; ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillStyle = "#6b7688"; ctx.font = "600 13px 'Helvetica Neue', Helvetica, Arial, sans-serif";
         ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Set tare", cx, cy);
         $("donutLegend").innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;">Add cylinder tare weights to see stock share.</div>`;
         return;
@@ -1329,9 +1346,9 @@
         angle += slice;
       });
 
-      ctx.fillStyle = "#181c23"; ctx.font = "700 22px 'IBM Plex Mono', monospace";
+      ctx.fillStyle = "#181c23"; ctx.font = "700 22px 'JetBrains Mono', monospace";
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(`${total.toFixed(1)}`, cx, cy - 7);
-      ctx.fillStyle = "#6b7688"; ctx.font = "600 11px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = "#6b7688"; ctx.font = "600 11px 'Helvetica Neue', Helvetica, Arial, sans-serif";
       ctx.fillText("kg LPG total", cx, cy + 14);
 
       $("donutLegend").innerHTML = withLpg.map((c, i) => {

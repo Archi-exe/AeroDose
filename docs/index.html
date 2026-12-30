@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AeroDose — Non-Invasive LPG Inventory Monitoring &amp; Analytics</title>
   <link rel="icon" type="image/png" href="brand/aerodose-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #ffffff;
@@ -15,9 +18,15 @@
       --cyan: #00a8f3;
       --cyan-dark: #0082c8;
       --orange: #ff7a2f;
+      --link: #00689d;
+      --link-hover: #d95d18;
+      --link-visited: #47627d;
       --grad: linear-gradient(90deg, var(--cyan), #22c5d4 45%, var(--orange));
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
+      --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-type: "Courier Prime", "Courier New", Courier, monospace;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: var(--font-sans);
     }
 
     * { box-sizing: border-box; }
@@ -25,12 +34,24 @@
 
     body {
       margin: 0;
-      font-family: var(--sans);
+      font-family: var(--font-sans);
       color: var(--ink);
       background: var(--bg);
-      line-height: 1.6;
+      line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
+
+    a {
+      color: var(--link);
+      text-underline-offset: 3px;
+      transition: color 0.15s;
+    }
+    a:visited { color: var(--link-visited); }
+    a:hover { color: var(--link-hover); }
+
+    h1, h2 { font-family: var(--font-serif); font-weight: 700; }
+    code, pre, .formula-box { font-family: var(--mono); }
+    .eyebrow, .status-pill, .pipe-num, .phase-tag, .tag { font-family: var(--font-type); }
 
     .container {
       max-width: 1120px;
@@ -88,11 +109,15 @@
     }
 
     .nav-links a {
-      color: var(--muted);
+      color: var(--link);
       text-decoration: none;
+      font-weight: 600;
       transition: color 0.15s;
     }
-    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:visited { color: var(--link-visited); }
+    .nav-links a:hover { color: var(--link-hover); text-decoration: underline; }
+    .nav-links a.btn-dark, .nav-links a.btn-dark:visited { color: #fff; text-decoration: none; }
+    .nav-links a.btn-dark:hover { color: #fff; background: #2a313d; }
 
     @media (max-width: 720px) {
       .nav-links { display: none; }

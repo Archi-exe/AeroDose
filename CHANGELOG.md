@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — Switched all web pages to editorial typography & themed link shades
+
+### Changed
+- Updated `docs/index.html`, `server/static/portal.html`, `server/static/kitchen.html`, `server/static/dashboard.html`, and `server/static/registry.html`:
+  - **Headings / Titles:** `Libre Baskerville` (fallback: `Times New Roman`, `Times`, `Georgia`, serif).
+  - **Body / UI:** `Helvetica Neue`, `Helvetica`, `Arial`, sans-serif.
+  - **Technical Labels / Badges / Eyebrows / Table Headers:** `Courier Prime` (typewriter, fallback `Courier New`).
+  - **Code / Commands / Formulas / Tabular Readouts:** `JetBrains Mono`.
+  - **Links:** distinct shades for default, visited, and hover states (deep teal-blue `#00689d` → slate `#47627d` → warm orange `#d95d18` on light pages; cyan `#38bdf8` → `#93c5fd` → `#fb923c` on dark pages).
+
+### Why
+- User requested replacing generic AI fonts with chic, bold editorial typography (`Libre Baskerville` / `Times New Roman` + `Helvetica` + typewriter + `JetBrains Mono` for code) and clearly differentiated link colors across the website.
+
 ## [2026-12-30] — Assigned Virtual Kitchen simulator stations to dedicated `VK` customer
 
 ### Changed

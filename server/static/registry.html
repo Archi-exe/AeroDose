@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AeroDose — Registry &amp; QR Login</title>
   <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #0b0f17;
@@ -17,8 +20,13 @@
       --ok: #34d399;
       --warn: #f59e0b;
       --danger: #f87171;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
+      --type: "Courier Prime", "Courier New", Courier, monospace;
+      --link: #38bdf8;
+      --link-hover: #fb923c;
+      --link-visited: #93c5fd;
     }
 
     * { box-sizing: border-box; }
@@ -29,6 +37,12 @@
       color: var(--text);
       min-height: 100vh;
     }
+    a { color: var(--link); text-underline-offset: 3px; }
+    a:visited { color: var(--link-visited); }
+    a:hover { color: var(--link-hover); }
+    h1, h2 { font-family: var(--serif); font-weight: 700; }
+    code, pre { font-family: var(--mono); }
+    label, th, .badge { font-family: var(--type); }
     .accent-bar { height: 3px; background: linear-gradient(90deg, #00a8f3, #22d3ee 45%, #ff7a2f); }
     .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 24px 44px; }
 

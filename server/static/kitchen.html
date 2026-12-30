@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
   <style>
     :root {
       --rail: #181c23;
@@ -29,12 +29,21 @@
       --danger: #dc2626;
       --danger-soft: #fef2f2;
       --grad: linear-gradient(90deg, var(--cyan), #29c1cc 48%, var(--orange));
-      --font-ui: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --link: #00689d;
+      --link-hover: #d95d18;
+      --font-serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
+      --font-ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-type: "Courier Prime", "Courier New", Courier, monospace;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     * { box-sizing: border-box; }
     body { margin: 0; font-family: var(--font-ui); background: var(--canvas); color: var(--ink); }
+    a { color: var(--link); text-underline-offset: 3px; }
+    a:hover { color: var(--link-hover); }
+    h1, h2, .st-title { font-family: var(--font-serif); font-weight: 700; }
+    code, pre, .mono, .log-box { font-family: var(--font-mono); }
+    .clock-tag, .badge { font-family: var(--font-type); }
     .accent-bar { height: 4px; background: var(--grad); }
 
     header {
