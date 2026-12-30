@@ -226,8 +226,8 @@ def _register_telemetry_routes(app: Flask, registry: Registry, store: TelemetryS
         return jsonify(res), code
 
 
-def _register_page_routes(app: Flask, registry: Registry) -> None:
-    """Register HTML portal pages, PWA assets, brand media, and virtual kitchen setup."""
+def _register_page_routes(app: Flask, registry: Registry, store: TelemetryStore) -> None:
+    """Register HTML portal pages, PWA assets, brand media, and virtual kitchen setup/reset."""
 
     @app.route("/", methods=["GET"])
     def root_page():
@@ -317,6 +317,50 @@ def _register_page_routes(app: Flask, registry: Registry) -> None:
                     "owner_email": owner,
                 })
         return jsonify({"ok": True, "stations": [p[0] for p in presets]}), 200
+
+    @app.route("/api/v1/kitchen/reset", methods=["POST"])
+    def kitchen_reset():
+        """Delete ONLY virtual kitchen telemetry (tandoor-01, fryer-02, reserve-03) and rebuild cache."""
+        import csv as _csv
+        vk_ids = ("tandoor-01", "fryer-02", "reserve-03")
+        placeholders = ",".join("?" for _ in vk_ids)
+
+        with registry._lock, registry._connect() as conn:
+            cur = conn.execute(f"DELETE FROM measurements WHERE aerochip_id IN ({placeholders})", vk_ids)
+            deleted_db = cur.rowcount
+            conn.execute(f"UPDATE aerochips SET last_seen_at = NULL WHERE aerochip_id IN ({placeholders})", vk_ids)
+
+        removed_csv = 0
+        with store.lock:
+            if os.path.exists(store.csv_file):
+                with open(store.csv_file, "r", newline="", encoding="utf-8") as f:
+                    reader = _csv.DictReader(f)
+                    fields = reader.fieldnames or config.CSV_COLUMNS
+                    kept = []
+                    for row in reader:
+                        if (row.get("aerochip_id") or "") in vk_ids:
+                            removed_csv += 1
+                        else:
+                            kept.append(row)
+                with open(store.csv_file, "w", newline="", encoding="utf-8") as f:
+                    writer = _csv.DictWriter(f, fieldnames=fields)
+                    writer.writeheader()
+                    writer.writerows(kept)
+
+            for cid in vk_ids:
+                store.chip_last_seen.pop(cid, None)
+            store.seen_keys.clear()
+            store.recent_rows.clear()
+            store.init_state()
+            store.invalidate_dash_cache()
+
+        logger.info("KITCHEN RESET: deleted %d DB rows, %d CSV rows", deleted_db, removed_csv)
+        return jsonify({
+            "ok": True,
+            "stations_reset": list(vk_ids),
+            "deleted_db_rows": deleted_db,
+            "deleted_csv_rows": removed_csv,
+        }), 200
 
 
 def _register_portal_routes(app: Flask, registry: Registry, store: TelemetryStore) -> None:
@@ -898,7 +942,7 @@ def create_app(
 
     _register_response_hooks(flask_app)
     _register_telemetry_routes(flask_app, reg, st)
-    _register_page_routes(flask_app, reg)
+    _register_page_routes(flask_app, reg, st)
     _register_portal_routes(flask_app, reg, st)
     _register_owner_routes(flask_app, reg, st)
     _register_ml_routes(flask_app, reg, st, ml)

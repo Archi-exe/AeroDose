@@ -4,6 +4,22 @@
 
 ---
 
+## [2026-12-30] — Virtual kitchen data reset, live clock sync & timezone picker
+
+### Added
+- `server/server.py`: added `POST /api/v1/kitchen/reset` to delete only virtual kitchen telemetry (`tandoor-01`, `fryer-02`, `reserve-03`) from SQLite & CSV and rebuild in-memory caches while preserving `meow00` and station metadata.
+- `server/static/kitchen.html`:
+  - Added timezone selector (`#kitchenTz`) defaulting to **IST (`Asia/Kolkata`, `+05:30`)** with UTC, London, New York, Los Angeles, Dubai, Singapore, Tokyo, and Browser Local options, synced cross-tab via `localStorage["ad_tz"]`.
+  - Always displays an IST reference line whenever viewing another timezone.
+  - Added **Sync Clock** button and **Reset Kitchen Data** button wired to `/api/v1/kitchen/reset`.
+
+### Changed
+- `server/static/kitchen.html`: changed default simulation speed from `60×` to **`1×` (real-time wall clock)**, added a live 1-second clock ticker (updates even while streaming is paused), locked `simEpochSec` to real time at `1×`, and showed minute drift when fast-forwarding.
+- Local runtime cleanup: deleted 2,175 virtual kitchen rows from `data/aerodose.db` and `data/aerodose_measurements.csv` (preserving `meow00`: 87 DB rows) and removed the stale `data/models/aerodose_ml.pkl`.
+
+### Why
+- User requested resetting virtual kitchen data, syncing the simulator to the real clock, and showing IST with selectable timezone options.
+
 ## [2026-12-30] — Implemented ML-assisted LPG consumption forecasting backend & live UI
 
 ### Added

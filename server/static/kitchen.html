@@ -160,10 +160,29 @@
       <div class="control-bar">
         <div class="clock-box">
           <div>
-            <div class="clock-tag" id="mealTag">Afternoon</div>
+            <div class="clock-tag" id="mealTag">Live Clock</div>
             <div class="clock-time" id="simClock">--:--:--</div>
           </div>
-          <div style="font-size:11px;color:#94a3b8;" class="mono">IST (+05:30)<br><span id="simStatusTxt">PAUSED</span></div>
+          <div style="font-size:11px;color:#94a3b8;line-height:1.45;" class="mono">
+            <span id="tzLabel">IST (+05:30)</span><br>
+            <span id="istSubClock" style="color:#cbd5e1;"></span>
+            <span id="simStatusTxt">LIVE</span>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <select id="kitchenTz" aria-label="Display timezone" title="Change display timezone (synced with Dashboard & Portal)" style="font-family:var(--font-ui);font-size:12px;font-weight:600;padding:7px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);cursor:pointer;">
+            <option value="Asia/Kolkata">IST (+05:30) — India</option>
+            <option value="UTC">UTC (+00:00)</option>
+            <option value="Europe/London">London (GMT/BST)</option>
+            <option value="America/New_York">New York (ET)</option>
+            <option value="America/Los_Angeles">Los Angeles (PT)</option>
+            <option value="Asia/Dubai">Dubai (GST)</option>
+            <option value="Asia/Singapore">Singapore (SGT)</option>
+            <option value="Asia/Tokyo">Tokyo (JST)</option>
+            <option value="local">Browser Local</option>
+          </select>
+          <button class="btn btn-sm" id="syncClockBtn" title="Snap simulation clock back to real current time">&#8635; Sync Clock</button>
         </div>
 
         <div class="btn-group">
@@ -174,9 +193,9 @@
 
         <div class="btn-group">
           <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">Speed:</span>
-          <button class="btn btn-sm speed-btn" data-speed="1">1&times;</button>
+          <button class="btn btn-sm speed-btn active-speed" data-speed="1">1&times;</button>
           <button class="btn btn-sm speed-btn" data-speed="10">10&times;</button>
-          <button class="btn btn-sm speed-btn active-speed" data-speed="60">60&times;</button>
+          <button class="btn btn-sm speed-btn" data-speed="60">60&times;</button>
           <button class="btn btn-sm speed-btn" data-speed="300">300&times;</button>
         </div>
       </div>
@@ -187,6 +206,7 @@
         <button class="btn btn-sm" id="btnIdleLull">Afternoon Lull (10%)</button>
         <button class="btn btn-sm btn-ok" id="btnRegimeDemo">Inject Regime Shift (2.5h idle &rarr; 30m burn)</button>
         <button class="btn btn-sm" id="btnResetAll">Refill All Cylinders</button>
+        <button class="btn btn-sm btn-danger" id="btnResetData" title="Delete virtual kitchen measurements from DB & CSV while keeping meow00 intact">Reset Kitchen Data</button>
         <span class="mono" style="margin-left:auto;font-size:11.5px;color:var(--muted);" id="bufCounter">Offline buffer: 0</span>
       </div>
     </div>
@@ -212,10 +232,12 @@
 
     const state = {
       running: false,
-      speed: 60,           // 60x => 1 real sec = 1 simulated min!
+      speed: 1,            // Default 1x => synced strictly to real wall clock!
       outage: false,
+      tz: localStorage.getItem("ad_tz") || "Asia/Kolkata",
       simEpochSec: Math.floor(Date.now() / 1000),
       timer: null,
+      clockTimer: null,
       buffer: [],          // Holds queued packets during simulated outage
       stations: [
         {
@@ -236,7 +258,23 @@
       ],
     };
 
-    function formatIst(epochSec) {
+    const TZ_LABELS = {
+      "Asia/Kolkata": "IST (+05:30)",
+      "UTC": "UTC (+00:00)",
+      "Europe/London": "London",
+      "America/New_York": "New York",
+      "America/Los_Angeles": "Los Angeles",
+      "Asia/Dubai": "Dubai (GST)",
+      "Asia/Singapore": "Singapore (SGT)",
+      "Asia/Tokyo": "Tokyo (JST)",
+      "local": "Local",
+    };
+
+    function resolvedTzOpt() {
+      return state.tz === "local" ? undefined : state.tz;
+    }
+
+    function formatIsoIst(epochSec) {
       const d = new Date(epochSec * 1000);
       const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
@@ -246,8 +284,32 @@
       return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}+05:30`;
     }
 
-    function istClockOnly(epochSec) {
-      return new Date(epochSec * 1000).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
+    function formatIst(epochSec) { return formatIsoIst(epochSec); }
+
+    function clockForTz(epochSec, tz) {
+      const opts = { hour12: false };
+      if (tz && tz !== "local") opts.timeZone = tz;
+      return new Date(epochSec * 1000).toLocaleTimeString("en-GB", opts);
+    }
+
+    function tzShortLabel(tz) {
+      return TZ_LABELS[tz] || tz;
+    }
+
+    function updateClockUI() {
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (state.speed === 1) state.simEpochSec = nowSec;
+      const driftSec = Math.round(state.simEpochSec - nowSec);
+      const isSynced = Math.abs(driftSec) <= 2;
+
+      $("simClock").textContent = clockForTz(state.simEpochSec, state.tz);
+      $("mealTag").textContent = mealLabel(state.simEpochSec);
+      $("tzLabel").textContent = tzShortLabel(state.tz) + (isSynced ? " · Synced" : ` · ${driftSec > 0 ? "+" : ""}${(driftSec / 60).toFixed(0)}m`);
+      // Always show IST reference line when viewing a non-IST timezone
+      $("istSubClock").innerHTML = state.tz === "Asia/Kolkata"
+        ? ""
+        : `IST ${clockForTz(state.simEpochSec, "Asia/Kolkata")}<br>`;
+      $("simStatusTxt").textContent = state.running ? `STREAMING ${state.speed}×` : "CLOCK LIVE · STREAM PAUSED";
     }
 
     function mealLabel(epochSec) {
@@ -265,7 +327,7 @@
 
     function log(msg, cls = "") {
       const box = $("logBox");
-      const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
+      const ts = clockForTz(Math.floor(Date.now() / 1000), state.tz);
       const line = document.createElement("div");
       line.innerHTML = `<span class="ts">[${esc(ts)}]</span> <span class="${esc(cls)}">${esc(msg)}</span>`;
       box.prepend(line);
@@ -273,9 +335,7 @@
     }
 
     function renderStations() {
-      $("simClock").textContent = istClockOnly(state.simEpochSec);
-      $("mealTag").textContent = mealLabel(state.simEpochSec);
-      $("simStatusTxt").textContent = state.running ? `RUNNING ${state.speed}×` : "PAUSED";
+      updateClockUI();
       $("bufCounter").textContent = `Offline buffer: ${state.buffer.length}`;
 
       $("stationGrid").innerHTML = state.stations.map((s, idx) => {
@@ -403,7 +463,11 @@
 
     async function stepTick() {
       const simDtSec = state.speed * 1.0; // called every 1 real second
-      state.simEpochSec += simDtSec;
+      if (state.speed === 1) {
+        state.simEpochSec = Math.floor(Date.now() / 1000);
+      } else {
+        state.simEpochSec += simDtSec;
+      }
       const dtHr = simDtSec / 3600.0;
 
       for (const s of state.stations) {
@@ -509,11 +573,59 @@
       renderStations();
     });
 
+    $("kitchenTz").addEventListener("change", () => {
+      state.tz = $("kitchenTz").value;
+      localStorage.setItem("ad_tz", state.tz);
+      updateClockUI();
+      log(`Display timezone switched to ${tzShortLabel(state.tz)}.`, "ok");
+    });
+
+    $("syncClockBtn").addEventListener("click", () => {
+      state.speed = 1;
+      state.simEpochSec = Math.floor(Date.now() / 1000);
+      document.querySelectorAll(".speed-btn").forEach((x) => x.classList.toggle("active-speed", x.dataset.speed === "1"));
+      updateClockUI();
+      log(`Clock synced to live ${tzShortLabel(state.tz)} (1× real-time).`, "ok");
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === "ad_tz" && e.newValue) {
+        state.tz = e.newValue;
+        $("kitchenTz").value = state.tz;
+        updateClockUI();
+      }
+    });
+
+    $("btnResetData").addEventListener("click", async () => {
+      if (!confirm("Delete all stored measurements for tandoor-01, fryer-02, and reserve-03? (meow00 stays untouched.)")) return;
+      try {
+        const resp = await fetch("/api/v1/kitchen/reset", { method: "POST" });
+        const d = await resp.json();
+        if (!resp.ok) { log(`Reset failed: ${d.error || resp.status}`, "err"); return; }
+        state.buffer = [];
+        state.stations.forEach((s) => { s.lpg = s.fill; s.seq = 1; });
+        state.simEpochSec = Math.floor(Date.now() / 1000);
+        log(`Reset virtual kitchen: removed ${d.deleted_db_rows} DB rows & ${d.deleted_csv_rows} CSV rows.`, "warn");
+        renderStations();
+      } catch (err) {
+        log(`Reset error: ${err.message}`, "err");
+      }
+    });
+
     // Seed metadata on server so friendly names & tare weights show up right away
     (async function init() {
+      const sel = $("kitchenTz");
+      if ([...sel.options].some((o) => o.value === state.tz)) {
+        sel.value = state.tz;
+      } else {
+        state.tz = "Asia/Kolkata";
+        sel.value = state.tz;
+      }
+      // Keep the displayed clock ticking every real second (even while stream is paused)
+      state.clockTimer = setInterval(updateClockUI, 1000);
       try {
         await fetch("/api/v1/kitchen/setup", { method: "POST" });
-        log("Connected to AeroDose server & synced virtual station tare weights.", "ok");
+        log("Connected to AeroDose server. Clock synced to live IST (+05:30).", "ok");
       } catch {
         log("Warning: could not reach /api/v1/kitchen/setup", "err");
       }
