@@ -22,6 +22,9 @@ const char* identityGetName();
 const char* identityGetCylinderName();
 const char* identityGetKey();
 bool        identityHasKey();
+bool        identityIsLoggingEnabled();
+void        identitySetLoggingEnabled(bool enabled);
+void        identitySetCylinderName(const String& name);
 String      identityGetQrUri();
 void        identityPrintInfo();
 

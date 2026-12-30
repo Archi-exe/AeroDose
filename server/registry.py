@@ -119,6 +119,11 @@ class Registry:
                     is_simulated INTEGER NOT NULL DEFAULT 1,
                     login_ok INTEGER NOT NULL DEFAULT 0
                 );
+
+                CREATE TABLE IF NOT EXISTS server_stats (
+                    key TEXT PRIMARY KEY,
+                    value INTEGER NOT NULL DEFAULT 0
+                );
                 """
             )
             # Safe migration for existing DBs created before initials existed
@@ -400,3 +405,75 @@ class Registry:
                     int(row.get("login_ok", 0)),
                 ),
             )
+
+    def inc_stat(self, key: str, delta: int = 1) -> None:
+        if delta == 0:
+            return
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO server_stats (key, value) VALUES (?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = server_stats.value + excluded.value
+                """,
+                (key, delta),
+            )
+
+    def get_persistent_stats(self) -> dict:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute("SELECT key, value FROM server_stats").fetchall()
+            stats_map = {r["key"]: int(r["value"]) for r in rows}
+            total = conn.execute("SELECT COUNT(*) AS c FROM measurements").fetchone()["c"]
+            replayed = conn.execute(
+                "SELECT COUNT(*) AS c FROM measurements WHERE source = 'replayed'"
+            ).fetchone()["c"]
+            return {
+                "rows_written": int(total),
+                "replayed_count": int(replayed),
+                "duplicates_skipped": stats_map.get("duplicates_skipped", 0),
+                "paused_skipped": stats_map.get("paused_skipped", 0),
+                "invalid_rejected": stats_map.get("invalid_rejected", 0),
+            }
+
+    def load_all_dedup_keys(self) -> set[tuple[str, str, str, str]]:
+        keys: set[tuple[str, str, str, str]] = set()
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT aerochip_id, boot_count, seq, measured_at FROM measurements"
+            ).fetchall()
+            for r in rows:
+                cid = (r["aerochip_id"] or "").strip()
+                boot = "" if r["boot_count"] is None else str(r["boot_count"])
+                seq = "" if r["seq"] is None else str(r["seq"])
+                if cid and boot != "" and seq != "":
+                    keys.add((cid, boot, seq, ""))
+                elif cid and r["measured_at"]:
+                    keys.add((cid, "", "", r["measured_at"]))
+        return keys
+
+    def load_recent_measurements(self, limit: int = 500) -> list[dict]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT received_at_utc, measured_at, unix_ts, time_synced,
+                       aerochip_id, cylinder_name, gross_mass_kg, tare_weight_kg,
+                       est_lpg_kg, sample_spread_kg, quality, source, transport,
+                       rssi_dbm, seq, boot_count, queue_depth, dropped_count,
+                       is_simulated, login_ok
+                FROM measurements
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+            out = []
+            for r in reversed(rows):
+                d = dict(r)
+                for k in ("unix_ts", "tare_weight_kg", "est_lpg_kg", "sample_spread_kg",
+                          "rssi_dbm", "seq", "boot_count", "queue_depth", "dropped_count"):
+                    d[k] = "" if d[k] is None else str(d[k])
+                d["gross_mass_kg"] = f"{float(d['gross_mass_kg']):.2f}"
+                d["time_synced"] = str(d["time_synced"])
+                d["is_simulated"] = str(d["is_simulated"])
+                d["login_ok"] = str(d["login_ok"])
+                out.append(d)
+            return out

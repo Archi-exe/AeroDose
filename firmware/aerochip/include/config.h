@@ -53,6 +53,7 @@ static const char* WIFI_PASSWORD = "";
 static const char* SERVER_BASE_URL   = "http://host.wokwi.internal:5000";
 static const char* ENDPOINT_SINGLE   = "/api/v1/measurements";
 static const char* ENDPOINT_BATCH    = "/api/v1/measurements/batch";
+static const char* ENDPOINT_PING     = "/api/v1/ping";
 static const bool  TLS_SKIP_VERIFY   = true; // OK for bench/ngrok dev; use Root CA in production!
 
 // ---- NTP Time Settings (stored internally as UTC, displayed as IST) --------
@@ -69,6 +70,6 @@ static const long  IST_OFFSET_S = 19800; // UTC + 5:30
 //   @ 60s sampling -> 60,000 * 60s = ~41.7 days offline
 static const uint32_t RING_MAX_RECORDS = 60000;
 static const uint8_t  FLUSH_BATCH_SIZE = 20;    // Upload 20 records per HTTP POST when flushing
-static const uint8_t  MAX_FLUSH_BATCHES_PER_TICK = 2; // Keep loop responsive!
+static const uint8_t  MAX_FLUSH_BATCHES_PER_TICK = 10; // Drain up to 200 records/tick after outage!
 
 #endif // CONFIG_H

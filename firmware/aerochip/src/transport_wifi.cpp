@@ -50,9 +50,34 @@ static String readingToJson(const Reading& r, uint32_t queueDepth, uint32_t drop
   return s;
 }
 
-static bool postWithClient(const String& url, const String& body, int& outCode, String& outRedirect) {
+// Parse lightweight two-way commands from the server's JSON response
+static void handleServerReply(const String& respBody) {
+  if (respBody.length() == 0) return;
+
+  if (respBody.indexOf("\"logging_enabled\":false") >= 0 ||
+      respBody.indexOf("\"logging_enabled\": false") >= 0) {
+    identitySetLoggingEnabled(false);
+  } else if (respBody.indexOf("\"logging_enabled\":true") >= 0 ||
+             respBody.indexOf("\"logging_enabled\": true") >= 0) {
+    identitySetLoggingEnabled(true);
+  }
+
+  int cIdx = respBody.indexOf("\"cylinder_name\":\"");
+  if (cIdx < 0) cIdx = respBody.indexOf("\"cylinder_name\": \"");
+  if (cIdx >= 0) {
+    int qStart = respBody.indexOf('"', cIdx + 16);
+    int qEnd   = (qStart >= 0) ? respBody.indexOf('"', qStart + 1) : -1;
+    if (qStart >= 0 && qEnd > qStart) {
+      identitySetCylinderName(respBody.substring(qStart + 1, qEnd));
+    }
+  }
+}
+
+static bool postWithClient(const String& url, const String& body,
+                           int& outCode, String& outRedirect, String& outResp) {
   outCode = -1;
   outRedirect = "";
+  outResp = "";
 
   const char* headers[] = {"Location"};
   bool isHttps = url.startsWith("https://");
@@ -83,6 +108,8 @@ static bool postWithClient(const String& url, const String& body, int& outCode, 
                      " | url=" + url);
     } else if (outCode == 301 || outCode == 302 || outCode == 307 || outCode == 308) {
       outRedirect = http.header("Location");
+    } else {
+      outResp = http.getString();
     }
     http.end();
     return true;
@@ -103,6 +130,8 @@ static bool postWithClient(const String& url, const String& body, int& outCode, 
   outCode = http.POST(body);
   if (outCode == 301 || outCode == 302 || outCode == 307 || outCode == 308) {
     outRedirect = http.header("Location");
+  } else if (outCode > 0) {
+    outResp = http.getString();
   }
   http.end();
   return true;
@@ -113,22 +142,22 @@ static TransportStatus postJson(const String& path, const String& body) {
 
   String url = String(SERVER_BASE_URL) + path;
   int code = -1;
-  String redirectUrl;
+  String redirectUrl, respBody;
 
-  if (!postWithClient(url, body, code, redirectUrl)) {
+  if (!postWithClient(url, body, code, redirectUrl, respBody)) {
     return TRANSPORT_FAILED;
   }
 
-  // Follow one redirect (e.g., if user sets http:// ngrok URL -> https://)
   if (redirectUrl.length() > 0) {
     Serial.println("[WIFI] Redirect " + String(code) + " -> " + redirectUrl);
-    String unused;
-    if (!postWithClient(redirectUrl, body, code, unused)) {
+    String unusedRedir;
+    if (!postWithClient(redirectUrl, body, code, unusedRedir, respBody)) {
       return TRANSPORT_FAILED;
     }
   }
 
   if (code >= 200 && code < 300) {
+    handleServerReply(respBody);
     return TRANSPORT_OK;
   }
 
@@ -218,4 +247,37 @@ TransportStatus wifiSendBatch(const Reading* batch, uint8_t count,
   }
   body += "]}";
   return postJson(ENDPOINT_BATCH, body);
+}
+
+TransportStatus wifiPingServer() {
+  if (!wifiIsConnected()) return TRANSPORT_UNAVAILABLE;
+  String url = String(SERVER_BASE_URL) + ENDPOINT_PING + "?aerochip_id=" + String(identityGetId());
+
+  HTTPClient http;
+  http.setReuse(false);
+  http.setTimeout(HTTP_TIMEOUT_MS);
+
+  bool begun = false;
+  WiFiClient plainClient;
+  WiFiClientSecure secClient;
+  if (url.startsWith("https://")) {
+    if (TLS_SKIP_VERIFY) secClient.setInsecure();
+    begun = http.begin(secClient, url);
+  } else {
+    begun = http.begin(plainClient, url);
+  }
+  if (!begun) return TRANSPORT_FAILED;
+
+  http.addHeader("ngrok-skip-browser-warning", "true");
+  if (identityHasKey()) http.addHeader("X-AeroChip-Key", identityGetKey());
+
+  int code = http.GET();
+  String resp = (code > 0) ? http.getString() : "";
+  http.end();
+
+  if (code >= 200 && code < 300) {
+    handleServerReply(resp);
+    return TRANSPORT_OK;
+  }
+  return TRANSPORT_FAILED;
 }

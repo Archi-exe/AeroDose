@@ -18,5 +18,6 @@ int8_t wifiGetRssi(); // Returns -1..-127 dBm when connected, else 0
 TransportStatus wifiSendSingle(const Reading& r, uint32_t queueDepth, uint32_t droppedCount);
 TransportStatus wifiSendBatch(const Reading* batch, uint8_t count,
                               uint32_t queueDepthAfter, uint32_t droppedCount);
+TransportStatus wifiPingServer(); // Lightweight two-way heartbeat while paused
 
 #endif // TRANSPORT_WIFI_H

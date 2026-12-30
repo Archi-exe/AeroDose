@@ -4,6 +4,20 @@
 
 ---
 
+## [2026-12-30] — Persisted server counters in SQLite & added two-way AeroChip sync
+
+### Changed
+- `server/registry.py`: added `server_stats` table (`inc_stat`, `get_persistent_stats`, `load_all_dedup_keys`, `load_recent_measurements`) so `rows_written`, `replayed_count`, `duplicates_skipped`, `paused_skipped`, `invalid_rejected`, dedup keys, and dashboard history survive server restarts.
+- `server/server.py`: replaced `init_csv()` with `init_state()` backed by SQLite, included two-way state (`logging_enabled`, `cylinder_name`, `server_unix_ts`) in every `POST` response, and added `GET /api/v1/ping` for paused AeroChip heartbeats.
+- `firmware/aerochip/`:
+  - `transport_wifi.h/.cpp`: parses server JSON replies (`logging_enabled`, `cylinder_name`) and adds `wifiPingServer()`.
+  - `device_identity.h/.cpp`: syncs `cylinder_name` changes to NVS and tracks `logging_enabled`.
+  - `config.h` & `main.cpp`: increased `MAX_FLUSH_BATCHES_PER_TICK` to `10` (200 records/tick) for fast recovery after server outages, and pauses sensor logging when `logging_enabled == false` while polling `/api/v1/ping`.
+
+### Why
+- Fixes server counters (`duplicates_skipped`, `paused_skipped`, etc.) resetting to 0 after server restarts.
+- Establishes true two-way communication: AeroChip buffers 10-byte records locally whenever the server goes down, batch-flushes them when the server returns, and receives live `Stop/Start Logging` and `cylinder_name` updates back from the server.
+
 ## [2026-12-30] — Unified `/` as single role-based login portal (Owner vs Customer)
 
 ### Changed

@@ -260,6 +260,14 @@ void loop() {
   if (now - g_lastSampleMs >= SAMPLE_INTERVAL_MS) {
     g_lastSampleMs = now;
 
+    // If the user paused logging on the website, just send a lightweight
+    // two-way heartbeat until they click Start Logging again!
+    if (!identityIsLoggingEnabled()) {
+      Serial.println("[PAUSED] Logging paused by user — pinging server...");
+      wifiPingServer();
+      return;
+    }
+
     SensorSample s = sensorRead();
     bool synced = false;
 

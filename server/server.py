@@ -132,30 +132,40 @@ def record_in_memory(row: dict, seen_epoch: float | None = None) -> None:
     }
 
 
-def init_csv() -> None:
+def init_state() -> None:
     os.makedirs(os.path.dirname(CSV_FILE), exist_ok=True)
     if not os.path.exists(CSV_FILE) or os.path.getsize(CSV_FILE) == 0:
         with open(CSV_FILE, "w", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=CSV_COLUMNS).writeheader()
-        return
+
+    # Load persistent counters, dedup keys, and recent chart history from SQLite
+    persisted = REGISTRY.get_persistent_stats()
+    STATS.update(persisted)
+    SEEN_KEYS.update(REGISTRY.load_all_dedup_keys())
+    for row in REGISTRY.load_recent_measurements(limit=500):
+        RECENT_ROWS.append(row)
+        cid = row.get("aerochip_id", "")
+        if cid:
+            try:
+                seen_ep = datetime.fromisoformat(row["received_at_utc"].replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                seen_ep = time.time()
+            prev = CHIP_LAST_SEEN.get(cid)
+            CHIP_LAST_SEEN[cid] = {
+                "row": row,
+                "last_seen_epoch": seen_ep,
+                "packet_count": (prev["packet_count"] + 1) if prev else 1,
+            }
 
     with open(CSV_FILE, "r", newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for existing in reader:
-            # Support reading older rows seamlessly
+        for existing in csv.DictReader(f):
             normalized = {
                 **existing,
                 "aerochip_id": existing.get("aerochip_id") or existing.get("station_id") or "",
-                "cylinder_name": existing.get("cylinder_name") or existing.get("cylinder_id") or "",
-                "tare_weight_kg": existing.get("tare_weight_kg") or existing.get("tare_mass_kg") or "",
-                "est_lpg_kg": existing.get("est_lpg_kg") or existing.get("est_lpg_mass_kg") or "",
-                "login_ok": existing.get("login_ok") or "0",
             }
-            STATS["rows_written"] += 1
             key = make_dedup_key(normalized)
             if key is not None:
                 SEEN_KEYS.add(key)
-            record_in_memory(normalized)
 
 
 def parse_ml_time_features(unix_ts, time_synced) -> tuple[str, str, str]:
@@ -245,13 +255,16 @@ def build_row(payload: dict, chip: dict, login_ok: bool) -> tuple[dict | None, s
 def ingest_records(records: list[dict], aerochip_id: str, presented_key: str | None) -> tuple[dict, int]:
     chip, login_ok = REGISTRY.ensure_chip_online(aerochip_id, presented_key)
 
-    # Always update last-seen time in memory even if logging is paused!
+    # Always update last-seen time even if logging is paused!
     if not chip["logging_enabled"]:
         STATS["paused_skipped"] += len(records)
+        REGISTRY.inc_stat("paused_skipped", len(records))
         return {
             "status": "paused",
             "aerochip_id": chip["aerochip_id"],
+            "cylinder_name": chip["cylinder_name"],
             "logging_enabled": False,
+            "server_unix_ts": int(time.time()),
             "saved": 0,
             "duplicates": 0,
             "errors": [],
@@ -267,18 +280,21 @@ def ingest_records(records: list[dict], aerochip_id: str, presented_key: str | N
             if not isinstance(rec, dict):
                 errors.append({"index": idx, "error": "record must be JSON object"})
                 STATS["invalid_rejected"] += 1
+                REGISTRY.inc_stat("invalid_rejected", 1)
                 continue
 
             row, err = build_row(rec, chip, login_ok)
             if err is not None:
                 errors.append({"index": idx, "error": err})
                 STATS["invalid_rejected"] += 1
+                REGISTRY.inc_stat("invalid_rejected", 1)
                 continue
 
             key = make_dedup_key(row)
             if key is not None and key in SEEN_KEYS:
                 duplicates += 1
                 STATS["duplicates_skipped"] += 1
+                REGISTRY.inc_stat("duplicates_skipped", 1)
                 continue
 
             if key is not None:
@@ -299,8 +315,10 @@ def ingest_records(records: list[dict], aerochip_id: str, presented_key: str | N
     return {
         "status": "ok",
         "aerochip_id": chip["aerochip_id"],
+        "cylinder_name": chip["cylinder_name"],
         "logging_enabled": True,
         "login_ok": login_ok,
+        "server_unix_ts": int(time.time()),
         "saved": saved,
         "duplicates": duplicates,
         "errors": errors,
@@ -308,6 +326,23 @@ def ingest_records(records: list[dict], aerochip_id: str, presented_key: str | N
 
 
 # ============================================================ Telemetry Ingest
+@app.route("/api/v1/ping", methods=["GET"])
+def chip_ping():
+    """Lightweight two-way heartbeat for paused AeroChips to check if logging resumed."""
+    cid = request.args.get("aerochip_id", "").strip()
+    if not cid:
+        return jsonify({"error": "aerochip_id required"}), 400
+    chip, login_ok = REGISTRY.ensure_chip_online(cid, request.headers.get("X-AeroChip-Key"))
+    return jsonify({
+        "status": "ok" if chip["logging_enabled"] else "paused",
+        "aerochip_id": chip["aerochip_id"],
+        "cylinder_name": chip["cylinder_name"],
+        "logging_enabled": chip["logging_enabled"],
+        "login_ok": login_ok,
+        "server_unix_ts": int(time.time()),
+    }), 200
+
+
 @app.route("/data", methods=["POST"])
 def receive_legacy():
     payload = request.get_json(silent=True) or {}
@@ -760,7 +795,7 @@ def download_csv():
     return send_file(CSV_FILE, mimetype="text/csv", as_attachment=True)
 
 
-init_csv()
+init_state()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
