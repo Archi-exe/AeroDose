@@ -137,6 +137,41 @@ def init_state() -> None:
     if not os.path.exists(CSV_FILE) or os.path.getsize(CSV_FILE) == 0:
         with open(CSV_FILE, "w", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=CSV_COLUMNS).writeheader()
+    else:
+        # If CSV has an older header (e.g. station_id -> aerochip_id), migrate cleanly
+        with open(CSV_FILE, "r", newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            existing_fields = reader.fieldnames or []
+            existing_rows = list(reader) if existing_fields != CSV_COLUMNS else []
+        if existing_fields != CSV_COLUMNS:
+            with open(CSV_FILE, "w", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
+                writer.writeheader()
+                for ex in existing_rows:
+                    writer.writerow({
+                        "received_at_utc": ex.get("received_at_utc", ""),
+                        "measured_at": ex.get("measured_at", ""),
+                        "unix_ts": ex.get("unix_ts", ""),
+                        "time_synced": ex.get("time_synced", "0"),
+                        "aerochip_id": ex.get("aerochip_id") or ex.get("station_id") or "",
+                        "cylinder_name": ex.get("cylinder_name") or ex.get("cylinder_id") or "",
+                        "gross_mass_kg": ex.get("gross_mass_kg", ""),
+                        "tare_weight_kg": ex.get("tare_weight_kg") or ex.get("tare_mass_kg") or "",
+                        "est_lpg_kg": ex.get("est_lpg_kg") or ex.get("est_lpg_mass_kg") or "",
+                        "sample_spread_kg": ex.get("sample_spread_kg", ""),
+                        "quality": ex.get("quality", ""),
+                        "source": ex.get("source", ""),
+                        "transport": ex.get("transport", ""),
+                        "rssi_dbm": ex.get("rssi_dbm", ""),
+                        "seq": ex.get("seq", ""),
+                        "boot_count": ex.get("boot_count", ""),
+                        "queue_depth": ex.get("queue_depth", ""),
+                        "dropped_count": ex.get("dropped_count", ""),
+                        "is_simulated": ex.get("is_simulated", "1"),
+                        "day_of_week": ex.get("day_of_week", ""),
+                        "hour_float": ex.get("hour_float", ""),
+                        "login_ok": ex.get("login_ok", "0"),
+                    })
 
     # Load persistent counters, dedup keys, and recent chart history from SQLite
     persisted = REGISTRY.get_persistent_stats()

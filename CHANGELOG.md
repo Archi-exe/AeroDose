@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-30] — Auto-migrate legacy CSV headers in `init_state()`
+
+### Changed
+- `server/server.py`: `init_state()` now checks `reader.fieldnames != CSV_COLUMNS` on startup and automatically migrates older `station_id`/`cylinder_id` CSVs to the current 22-column `aerochip_id`/`cylinder_name` schema.
+
+### Why
+- Live dashboard check caught that `data/aerodose_measurements.csv` still had the earlier `station_id` header, which would misalign columns on new writes.
+
 ## [2026-12-30] — Persisted server counters in SQLite & added two-way AeroChip sync
 
 ### Changed
