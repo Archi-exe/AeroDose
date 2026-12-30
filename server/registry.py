@@ -121,7 +121,9 @@ class Registry:
                     queue_depth INTEGER,
                     dropped_count INTEGER,
                     is_simulated INTEGER NOT NULL DEFAULT 1,
-                    login_ok INTEGER NOT NULL DEFAULT 0
+                    login_ok INTEGER NOT NULL DEFAULT 0,
+                    clock_drift_s INTEGER,
+                    clock_status TEXT DEFAULT 'unknown'
                 );
 
                 CREATE TABLE IF NOT EXISTS server_stats (
@@ -143,6 +145,11 @@ class Registry:
                 conn.execute("ALTER TABLE aerochips ADD COLUMN undo_until TEXT")
             if "previous_owner_email" not in chip_cols:
                 conn.execute("ALTER TABLE aerochips ADD COLUMN previous_owner_email TEXT DEFAULT ''")
+            meas_cols = {r["name"] for r in conn.execute("PRAGMA table_info(measurements)").fetchall()}
+            if "clock_drift_s" not in meas_cols:
+                conn.execute("ALTER TABLE measurements ADD COLUMN clock_drift_s INTEGER")
+            if "clock_status" not in meas_cols:
+                conn.execute("ALTER TABLE measurements ADD COLUMN clock_status TEXT DEFAULT 'unknown'")
 
     # ------------------------------------------------------------------ Users
     def create_user(self, name: str, email: str, password: str, initials: str = "", role: str = "customer") -> dict:
@@ -468,8 +475,8 @@ class Registry:
                     aerochip_id, cylinder_name, gross_mass_kg, tare_weight_kg,
                     est_lpg_kg, sample_spread_kg, quality, source, transport,
                     rssi_dbm, seq, boot_count, queue_depth, dropped_count,
-                    is_simulated, login_ok
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    is_simulated, login_ok, clock_drift_s, clock_status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     row["received_at_utc"],
@@ -492,6 +499,8 @@ class Registry:
                     int(row["dropped_count"]) if row.get("dropped_count") not in (None, "") else None,
                     int(row.get("is_simulated", 1)),
                     int(row.get("login_ok", 0)),
+                    int(row["clock_drift_s"]) if row.get("clock_drift_s") not in (None, "") else None,
+                    row.get("clock_status", "unknown"),
                 ),
             )
 
@@ -548,7 +557,7 @@ class Registry:
                        aerochip_id, cylinder_name, gross_mass_kg, tare_weight_kg,
                        est_lpg_kg, sample_spread_kg, quality, source, transport,
                        rssi_dbm, seq, boot_count, queue_depth, dropped_count,
-                       is_simulated, login_ok
+                       is_simulated, login_ok, clock_drift_s, clock_status
                 FROM measurements
                 ORDER BY id DESC
                 LIMIT ?
@@ -559,11 +568,12 @@ class Registry:
             for r in reversed(rows):
                 d = dict(r)
                 for k in ("unix_ts", "tare_weight_kg", "est_lpg_kg", "sample_spread_kg",
-                          "rssi_dbm", "seq", "boot_count", "queue_depth", "dropped_count"):
+                          "rssi_dbm", "seq", "boot_count", "queue_depth", "dropped_count", "clock_drift_s"):
                     d[k] = "" if d[k] is None else str(d[k])
                 d["gross_mass_kg"] = f"{float(d['gross_mass_kg']):.2f}"
                 d["time_synced"] = str(d["time_synced"])
                 d["is_simulated"] = str(d["is_simulated"])
                 d["login_ok"] = str(d["login_ok"])
+                d["clock_status"] = d.get("clock_status") or "unknown"
                 out.append(d)
             return out

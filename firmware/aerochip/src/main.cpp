@@ -268,6 +268,8 @@ void loop() {
       return;
     }
 
+    // Check clock status automatically right before every reading (non-blocking)
+    timeSyncPoll(wifiIsConnected());
     SensorSample s = sensorRead();
     bool synced = false;
 

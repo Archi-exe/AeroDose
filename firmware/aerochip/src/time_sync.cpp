@@ -18,11 +18,13 @@ void timeSyncPoll(bool wifiConnected) {
   if (!wifiConnected) return;
 
   unsigned long nowMs = millis();
-  if (!g_configured || (g_synced && (nowMs - g_lastSyncMs >= NTP_RESYNC_MS))) {
+  // While unsynced, retry NTP every 60 s. Once synced, resync hourly.
+  unsigned long interval = g_synced ? NTP_RESYNC_MS : 60000UL;
+  if (!g_configured || (nowMs - g_lastSyncMs >= interval)) {
     configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2);
     g_configured = true;
     g_lastSyncMs = nowMs;
-    Serial.println("[TIME] Requested NTP sync (UTC)...");
+    Serial.println("[TIME] Checking NTP sync (UTC internal, IST display)...");
   }
 
   time_t now = time(nullptr);
@@ -30,8 +32,8 @@ void timeSyncPoll(bool wifiConnected) {
   if (valid && !g_synced) {
     g_synced = true;
     g_lastSyncMs = nowMs;
-    Serial.println("[TIME] NTP synced! UTC=" + timeFormatIsoUtc((uint32_t)now, true) +
-                   " | IST=" + timeFormatIsoIst((uint32_t)now, true));
+    Serial.println("[TIME] NTP synced! IST=" + timeFormatIsoIst((uint32_t)now, true) +
+                   " | UTC=" + timeFormatIsoUtc((uint32_t)now, true));
   }
 }
 

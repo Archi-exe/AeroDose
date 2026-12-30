@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-30] — Added non-destructive two-sided clock verification (observe drift, don't force clock jumps)
+
+### Changed
+- `firmware/aerochip/src/time_sync.cpp` & `src/main.cpp`: automatically checks NTP sync right before every reading (retries every 60 s while unsynced, hourly once synced).
+- `firmware/aerochip/src/transport_wifi.cpp`: checks `server_unix_ts` in every reply and logs a warning if drift exceeds `±30 s`, without forcibly overwriting the ESP32 clock.
+- `server/registry.py` & `server/server.py`: added `clock_drift_s` (`received - measured`) and `clock_status` (`ok` / `delayed_replay` / `drift_warn` / `unsynced`) to SQLite (auto-migrated) and CSV (auto-migrated).
+
+### Why
+- Provides two-sided time verification between AeroChip and server while avoiding clock-jump bugs (negative `dt`, latency bias, overwriting timestamps on offline replays).
+
 ## [2026-12-30] — Redesigned Customer Web App (`/`) + Adaptive Probabilistic Forecast + 7-Day Undo + Profile
 
 ### Changed

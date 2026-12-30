@@ -71,6 +71,24 @@ static void handleServerReply(const String& respBody) {
       identitySetCylinderName(respBody.substring(qStart + 1, qEnd));
     }
   }
+
+  // Non-destructive two-sided clock check: compare server_unix_ts with local NTP
+  // WITHOUT forcibly overwriting the ESP32 clock (avoids jump artifacts).
+  int tIdx = respBody.indexOf("\"server_unix_ts\":");
+  if (tIdx >= 0) {
+    int numStart = tIdx + 17;
+    while (numStart < (int)respBody.length() && respBody[numStart] == ' ') numStart++;
+    uint32_t serverTs = (uint32_t)strtoul(respBody.c_str() + numStart, nullptr, 10);
+    bool synced = false;
+    uint32_t localTs = timeGetTimestamp(synced);
+    if (synced && serverTs > 0) {
+      long drift = (long)serverTs - (long)localTs;
+      if (labs(drift) > 30) {
+        Serial.println("[TIME] WARN: clock drift vs server = " + String(drift) +
+                       "s (observing only, not forcing clock jump)");
+      }
+    }
+  }
 }
 
 static bool postWithClient(const String& url, const String& body,

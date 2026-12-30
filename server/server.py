@@ -83,6 +83,8 @@ CSV_COLUMNS = [
     "day_of_week",
     "hour_float",
     "login_ok",
+    "clock_drift_s",
+    "clock_status",
 ]
 
 SEEN_KEYS: set[tuple[str, str, str, str]] = set()
@@ -171,6 +173,8 @@ def init_state() -> None:
                         "day_of_week": ex.get("day_of_week", ""),
                         "hour_float": ex.get("hour_float", ""),
                         "login_ok": ex.get("login_ok", "0"),
+                        "clock_drift_s": ex.get("clock_drift_s", ""),
+                        "clock_status": ex.get("clock_status", "unknown"),
                     })
 
     # Load persistent counters, dedup keys, and recent chart history from SQLite
@@ -265,6 +269,19 @@ def build_row(payload: dict, chip: dict, login_ok: bool) -> tuple[dict | None, s
             return ""
         return fmt.format(float(val)) if fmt else str(val)
 
+    source_str = str(payload.get("source", "live"))
+    clock_drift_str = ""
+    clock_status = "unsynced"
+    if time_synced and unix_ts_str != "":
+        drift_s = int(time.time()) - int(unix_ts_str)
+        clock_drift_str = str(drift_s)
+        if source_str == "replayed":
+            clock_status = "delayed_replay"
+        elif abs(drift_s) > 30:
+            clock_status = "drift_warn"
+        else:
+            clock_status = "ok"
+
     return {
         "received_at_utc": received_at,
         "measured_at": measured_at,
@@ -277,7 +294,7 @@ def build_row(payload: dict, chip: dict, login_ok: bool) -> tuple[dict | None, s
         "est_lpg_kg": est_lpg_str,
         "sample_spread_kg": opt_fmt(payload.get("sample_spread_kg"), "{:.3f}"),
         "quality": quality,
-        "source": str(payload.get("source", "live")),
+        "source": source_str,
         "transport": str(payload.get("transport", "wifi")),
         "rssi_dbm": opt_fmt(payload.get("rssi_dbm")),
         "seq": opt_fmt(payload.get("seq")),
@@ -288,6 +305,8 @@ def build_row(payload: dict, chip: dict, login_ok: bool) -> tuple[dict | None, s
         "day_of_week": dow_str,
         "hour_float": hour_str,
         "login_ok": "1" if login_ok else "0",
+        "clock_drift_s": clock_drift_str,
+        "clock_status": clock_status,
     }, None
 
 
