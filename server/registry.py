@@ -508,6 +508,89 @@ class Registry:
             ).fetchall()
             return {r["aerochip_id"]: int(r["cnt"]) for r in rows}
 
+    def get_activity_calendar(self, aerochip_ids: list[str] | None, tz_offset_min: int = 330) -> dict:
+        """Bucket measurement counts per local YYYY-MM-DD date for GitHub/LeetCode-style heatmap."""
+        tz = timezone(timedelta(minutes=int(tz_offset_min)))
+        if aerochip_ids is not None and not aerochip_ids:
+            return {"days": {}, "years": [], "max_count": 0, "total": 0, "min_date": None, "max_date": None}
+
+        sql = "SELECT unix_ts, measured_at FROM measurements"
+        params: list = []
+        if aerochip_ids is not None:
+            placeholders = ",".join("?" for _ in aerochip_ids)
+            sql += f" WHERE aerochip_id IN ({placeholders})"
+            params.extend(aerochip_ids)
+
+        days: dict[str, int] = {}
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(sql, params).fetchall()
+
+        for r in rows:
+            d_str = None
+            ut = r["unix_ts"]
+            if ut:
+                try:
+                    d_str = datetime.fromtimestamp(int(ut), tz=tz).strftime("%Y-%m-%d")
+                except (ValueError, OSError, TypeError):
+                    d_str = None
+            if not d_str:
+                m_at = str(r["measured_at"] or "").strip()
+                if len(m_at) >= 10 and m_at[4] == "-" and m_at[7] == "-":
+                    d_str = m_at[:10]
+            if d_str:
+                days[d_str] = days.get(d_str, 0) + 1
+
+        sorted_dates = sorted(days.keys())
+        years = sorted({int(d[:4]) for d in sorted_dates})
+        max_count = max(days.values()) if days else 0
+        return {
+            "days": days,
+            "years": years,
+            "max_count": max_count,
+            "total": sum(days.values()),
+            "min_date": sorted_dates[0] if sorted_dates else None,
+            "max_date": sorted_dates[-1] if sorted_dates else None,
+        }
+
+    def get_measurements_for_date(
+        self,
+        aerochip_ids: list[str] | None,
+        target_date: str,
+        tz_offset_min: int = 330,
+        limit: int = 600,
+    ) -> list[dict]:
+        """Return chronological readings strictly matching target_date (YYYY-MM-DD) in given tz offset."""
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", target_date or ""):
+            raise ValueError("date must be YYYY-MM-DD")
+        if aerochip_ids is not None and not aerochip_ids:
+            return []
+
+        tz = timezone(timedelta(minutes=int(tz_offset_min)))
+        dt_start = datetime.strptime(target_date, "%Y-%m-%d").replace(tzinfo=tz)
+        ts_start = int(dt_start.timestamp())
+        ts_end = ts_start + 86400
+
+        sql = """
+            SELECT received_at_utc, measured_at, unix_ts, time_synced,
+                   aerochip_id, cylinder_name, gross_mass_kg, tare_weight_kg,
+                   est_lpg_kg, sample_spread_kg, quality, source, transport,
+                   rssi_dbm, seq, boot_count, clock_drift_s, clock_status
+            FROM measurements
+            WHERE ((unix_ts IS NOT NULL AND unix_ts >= ? AND unix_ts < ?)
+                   OR (unix_ts IS NULL AND substr(measured_at, 1, 10) = ?))
+        """
+        params: list = [ts_start, ts_end, target_date]
+        if aerochip_ids is not None:
+            placeholders = ",".join("?" for _ in aerochip_ids)
+            sql += f" AND aerochip_id IN ({placeholders})"
+            params.extend(aerochip_ids)
+        sql += " ORDER BY COALESCE(unix_ts, 0) ASC, id ASC LIMIT ?"
+        params.append(int(limit))
+
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        return [dict(r) for r in rows]
+
     def get_recent_measurements(self, aerochip_id: str, limit: int = 80) -> list[dict]:
         with self._lock, self._connect() as conn:
             rows = conn.execute(

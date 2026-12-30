@@ -4,6 +4,30 @@
 
 ---
 
+## [2026-12-30] — Changed GitHub Pages default theme to light mode
+
+### Changed
+- `docs/index.html`: switched `initPagesMode()` default from `"dark"` to `"light"` (`localStorage.getItem(KEY) === "dark" ? "dark" : "light"`).
+
+### Why
+- User asked for the GitHub Pages site to default to light mode on first visit.
+
+## [2026-12-30] — Added blue radial gradient spot behind Dose on GitHub Pages hero
+
+### Changed
+- `docs/index.html`: added `position: relative; isolation: isolate;` and a `::before` radial blue/cyan glow orb behind the `Dose` side of `.hero-lockup` matching the background orbs' dark falloff (softer tint in light mode).
+
+### Why
+- User asked for a blue gradient spot behind the `Dose` portion of the GitHub Pages wordmark similar to the other gradient orbs.
+
+## [2026-12-30] — Lifted black stops of GitHub Pages Dose gradient to dark charcoal-grey
+
+### Changed
+- `docs/index.html`: lifted the black start/end stops of `.hero-wordmark .w-dose` from `#010101` / `#010102` / `#030302` to dark charcoal-grey (`#2b313a` / `#323945` / `#3a251c` / `#2b313a`) while keeping the cyan/blue/orange core stops unchanged.
+
+### Why
+- User asked for the black parts of the `Dose` gradient on the GitHub Pages hero wordmark to be slightly grey instead of pure black.
+
 ## [2026-12-30] — Added global loading animations (progress bar, slow-fetch pill, button spinners, boot ring & tab fade)
 
 ### Added

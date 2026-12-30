@@ -10,8 +10,9 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=8" />
-  <script src="/static/aerodose-theme.js?v=8" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=9" />
+  <script src="/static/aerodose-theme.js?v=9" defer></script>
+  <script src="/static/aerodose-calendar.js?v=1" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -498,7 +499,10 @@
                   <h2 class="panel-title">Live Mass Curve</h2>
                   <p class="panel-sub" id="chartSub">Filter to any AeroChip to inspect live and replayed readings</p>
                 </div>
-                <select class="theme-select" id="chartFilter" data-tip="Choose whether to plot all stations or one specific AeroChip"></select>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div id="ownerCalPicker"></div>
+                  <select class="theme-select" id="chartFilter" data-tip="Choose whether to plot all stations or one specific AeroChip"></select>
+                </div>
               </div>
               <div class="chart-box" id="chartBox">
                 <canvas id="massChart"></canvas>
@@ -828,10 +832,24 @@
       tz: localStorage.getItem("ad_tz") || "Asia/Kolkata",
       data: null,
       timer: null,
+      dateRows: null,
+      dateLabel: null,
     };
+    let ownerCal = null;
 
     window.addEventListener("DOMContentLoaded", () => {
       AeroDoseTheme.initControls("light");
+      if (window.AeroDoseCalendar) {
+        ownerCal = AeroDoseCalendar.mount($("ownerCalPicker"), {
+          getChipId: () => state.filterId,
+          getTz: () => state.tz,
+          onSelectDate: (d, rows) => {
+            state.dateLabel = d;
+            state.dateRows = rows;
+            if (state.data) renderAll(state.data);
+          },
+        });
+      }
       poll();
       state.timer = setInterval(() => { if (state.autoRefresh && !document.hidden) poll(); }, 3000);
     });
@@ -891,6 +909,7 @@
     });
     $("chartFilter").addEventListener("change", () => {
       state.filterId = $("chartFilter").value;
+      state.dateRows = null; state.dateLabel = null; if (ownerCal) ownerCal.clear();
       poll();
     });
     $("logoutBtn").addEventListener("click", () => {
@@ -1084,7 +1103,11 @@
         `<option value="${esc(s.aerochip_id)}" ${s.aerochip_id === state.filterId ? "selected" : ""}>${esc(s.chip_name)} (${esc(s.aerochip_id)})</option>`
       ).join("");
       if (state.page === "overview") {
-        drawChart(data.series || []);
+        const plotSeries = state.dateRows !== null ? state.dateRows : (data.series || []);
+        $("chartSub").textContent = state.dateLabel
+          ? `Showing ${plotSeries.length} recorded reading(s) for ${state.dateLabel}`
+          : "Filter to any AeroChip to inspect live and replayed readings";
+        drawChart(plotSeries);
         drawDonut(stations);
       }
 

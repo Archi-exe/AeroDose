@@ -10,8 +10,9 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=8" />
-  <script src="/static/aerodose-theme.js?v=8" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=9" />
+  <script src="/static/aerodose-theme.js?v=9" defer></script>
+  <script src="/static/aerodose-calendar.js?v=1" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -808,7 +809,10 @@
             <div class="panel">
               <div class="panel-head">
                 <h2 class="panel-title">Consumption Trend</h2>
-                <select class="theme-select" id="homeChartChip" data-tip="Filter the trend curve to a specific AeroChip"></select>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div id="homeCalPicker"></div>
+                  <select class="theme-select" id="homeChartChip" data-tip="Filter the trend curve to a specific AeroChip"></select>
+                </div>
               </div>
               <div class="chart-box" id="homeChartBox">
                 <canvas id="homeChart"></canvas>
@@ -845,7 +849,10 @@
                 <h2 class="panel-title" id="anTitle">Select an AeroChip</h2>
                 <p class="panel-sub" id="anSub">—</p>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;" id="anActions"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div id="anCalPicker"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;" id="anActions"></div>
+              </div>
             </div>
             <div class="chart-box" id="anChartBox" style="height:290px;">
               <canvas id="anChart"></canvas>
@@ -1122,12 +1129,37 @@
       mlHorizon: "6h",
       fpIdent: "",
       fpDemoCode: "",
+      homeDateRows: null,
+      homeDateLabel: null,
+      anDateRows: null,
+      anDateLabel: null,
     };
+    let homeCal = null, anCal = null;
 
     window.addEventListener("DOMContentLoaded", () => {
       AeroDoseTheme.initControls("light");
       AeroDoseTheme.lockSignature(true);
       rotateLoginBg();
+      if (window.AeroDoseCalendar) {
+        homeCal = AeroDoseCalendar.mount($("homeCalPicker"), {
+          getChipId: () => state.homeChipId,
+          getTz: () => state.tz,
+          onSelectDate: (d, rows) => {
+            state.homeDateLabel = d;
+            state.homeDateRows = rows;
+            renderAll();
+          },
+        });
+        anCal = AeroDoseCalendar.mount($("anCalPicker"), {
+          getChipId: () => state.selectedChipId,
+          getTz: () => state.tz,
+          onSelectDate: (d, rows) => {
+            state.anDateLabel = d;
+            state.anDateRows = rows;
+            renderAll();
+          },
+        });
+      }
     });
     $("tzSelect").value = state.tz;
 
@@ -1549,7 +1581,8 @@
         if (!state.homeChipId || !chips.some((c) => c.aerochip_id === state.homeChipId)) state.homeChipId = chips[0].aerochip_id;
         sel.innerHTML = chips.map((c) => `<option value="${esc(c.aerochip_id)}" ${c.aerochip_id === state.homeChipId ? "selected" : ""}>${esc(c.chip_name)}</option>`).join("");
         const hc = chips.find((c) => c.aerochip_id === state.homeChipId);
-        if (state.page === "home") drawSplineChart("homeChart", "homeChartBox", "homeChartTip", hc.history, true);
+        const hRows = state.homeDateRows !== null ? state.homeDateRows : hc.history;
+        if (state.page === "home") drawSplineChart("homeChart", "homeChartBox", "homeChartTip", hRows, true);
       } else {
         sel.innerHTML = `<option>No chips</option>`;
         if (state.page === "home") drawSplineChart("homeChart", "homeChartBox", "homeChartTip", [], true);
@@ -1594,7 +1627,8 @@
           <button class="btn btn-sm ${ac.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(ac.aerochip_id)}')" data-tip="Two-way command to pause or resume recording">${ac.logging_enabled ? "Pause Logging" : "Resume Logging"}</button>
           <button class="btn btn-sm" onclick="openSwap('${esc(ac.aerochip_id)}', '${esc(ac.cylinder_name)}', ${ac.tare_weight_kg === null ? "null" : ac.tare_weight_kg})" data-tip="Record a cylinder replacement and update tare weight">I Replaced Cylinder</button>
         `;
-        if (state.page === "analysis") drawSplineChart("anChart", "anChartBox", "anChartTip", ac.history, true);
+        const aRows = state.anDateRows !== null ? state.anDateRows : ac.history;
+        if (state.page === "analysis") drawSplineChart("anChart", "anChartBox", "anChartTip", aRows, true);
 
         const p = ac.probabilistic || {};
         $("prP10").textContent = p.eta_p10 || "—";
@@ -1671,8 +1705,8 @@
       $("pwPanel").style.display = isUser ? "block" : "none";
     }
 
-    function inspectChip(id) { state.selectedChipId = id; goPage("analysis"); }
-    function selectAnalysisChip(id) { state.selectedChipId = id; renderAll(); }
+    function inspectChip(id) { state.selectedChipId = id; state.anDateRows = null; state.anDateLabel = null; if (anCal) anCal.clear(); goPage("analysis"); }
+    function selectAnalysisChip(id) { state.selectedChipId = id; state.anDateRows = null; state.anDateLabel = null; if (anCal) anCal.clear(); renderAll(); }
     async function toggleLog(id) { await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" }); loadData(); }
 
     function openSwap(id, cylName, tare) {
@@ -1743,7 +1777,11 @@
       const m = $("mlModelSelect").selectedOptions[0].textContent;
       $("mlPreviewTitle").textContent = `Forecast Horizon: Next ${state.mlHorizon} (${m})`;
     }
-    $("homeChartChip").addEventListener("change", () => { state.homeChipId = $("homeChartChip").value; renderAll(); });
+    $("homeChartChip").addEventListener("change", () => {
+      state.homeChipId = $("homeChartChip").value;
+      state.homeDateRows = null; state.homeDateLabel = null; if (homeCal) homeCal.clear();
+      renderAll();
+    });
     $("tzSelect").addEventListener("change", () => { state.tz = $("tzSelect").value; localStorage.setItem("ad_tz", state.tz); renderAll(); });
     window.addEventListener("ad-theme-change", renderAll);
     window.addEventListener("resize", renderAll);

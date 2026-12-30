@@ -1468,6 +1468,63 @@ def set_font_theme():
     return jsonify({"ok": True, "font_theme": val}), 200
 
 
+@app.route("/api/v1/calendar/days", methods=["GET"])
+def calendar_days():
+    """Return per-date reading counts (GitHub/LeetCode-style heatmap) for authorized chips."""
+    sess = read_session()
+    if not sess:
+        return jsonify({"error": "Not logged in"}), 401
+    chip_id = request.args.get("aerochip_id", "").strip()
+    try:
+        tz_offset = max(-720, min(840, int(request.args.get("tz_offset", "330"))))
+    except ValueError:
+        tz_offset = 330
+
+    if sess.get("role") == "owner":
+        ids = [chip_id] if chip_id else None
+    else:
+        allowed = [c["aerochip_id"] for c in portal_authorized_chips(sess)]
+        if chip_id:
+            if chip_id not in allowed:
+                return jsonify({"error": "Not authorized for this AeroChip"}), 403
+            ids = [chip_id]
+        else:
+            ids = allowed
+
+    return jsonify(REGISTRY.get_activity_calendar(ids, tz_offset_min=tz_offset)), 200
+
+
+@app.route("/api/v1/calendar/readings", methods=["GET"])
+def calendar_readings():
+    """Return chronological readings strictly for a single YYYY-MM-DD date."""
+    sess = read_session()
+    if not sess:
+        return jsonify({"error": "Not logged in"}), 401
+    date_str = request.args.get("date", "").strip()
+    chip_id = request.args.get("aerochip_id", "").strip()
+    try:
+        tz_offset = max(-720, min(840, int(request.args.get("tz_offset", "330"))))
+    except ValueError:
+        tz_offset = 330
+
+    if sess.get("role") == "owner":
+        ids = [chip_id] if chip_id else None
+    else:
+        allowed = [c["aerochip_id"] for c in portal_authorized_chips(sess)]
+        if chip_id:
+            if chip_id not in allowed:
+                return jsonify({"error": "Not authorized for this AeroChip"}), 403
+            ids = [chip_id]
+        else:
+            ids = allowed
+
+    try:
+        rows = REGISTRY.get_measurements_for_date(ids, date_str, tz_offset_min=tz_offset)
+        return jsonify({"date": date_str, "aerochip_id": chip_id or "all", "count": len(rows), "readings": rows}), 200
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
 @app.route("/api/v1/status", methods=["GET"])
 def status():
     return jsonify({
