@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-30] — Added AeroDose logo header & GitHub Pages link to `README.md`
+
+### Changed
+- `README.md`: added centered `docs/brand/aerodose-lockup.jpg` logo banner, concise tagline, and direct links to the live GitHub Pages site (`https://archi-exe.github.io/AeroDose/`), dossier, and changelog.
+
+### Why
+- Makes the GitHub repository landing page (`https://github.com/Archi-exe/AeroDose`) visually cohesive with the brand and immediately links evaluators to the live Pages site.
+
 ## [2026-12-30] — Cropped brand logos, transparent PNG icon, and branded live dashboard
 
 ### Changed

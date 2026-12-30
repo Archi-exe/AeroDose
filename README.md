@@ -1,9 +1,19 @@
-# AeroDose
+<p align="center">
+  <img src="docs/brand/aerodose-lockup.jpg" alt="AeroDose" width="420" />
+</p>
 
-IoT LPG inventory-monitoring and predictive-analytics prototype (ESP32 **AeroChip** firmware + Python ingestion server + future simulator/dashboard/ML pipeline).
+<p align="center">
+  <strong>Non-invasive LPG inventory monitoring &amp; telemetry prototype</strong><br />
+  ESP32 <strong>AeroChip</strong> &bull; 10-Byte Bit-Packed Flash Ring Buffer &bull; Live Dashboard &amp; ML-Ready CSV
+</p>
 
-> See [CHANGELOG.md](CHANGELOG.md) for the chronological record of every change and **why** it was made.
-> See [docs/AeroDose_Project_Dossier.txt](docs/AeroDose_Project_Dossier.txt) for the full product concept, safety constraints, data model, and roadmap.
+<p align="center">
+  <a href="https://archi-exe.github.io/AeroDose/"><strong>Live Project Page &rarr;</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="docs/AeroDose_Project_Dossier.txt">Project Dossier</a>
+  &nbsp;&bull;&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
 ---
 
