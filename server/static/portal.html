@@ -897,9 +897,9 @@
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">ML-Assisted Prediction</h2>
-                  <p class="panel-sub">Multi-feature demand forecasting framework</p>
+                  <p class="panel-sub">Chronologically validated burn-rate forecasting</p>
                 </div>
-                <span class="badge b-paused b-plain" data-tip="Frontend framework ready; training backend connects once pilot data accumulates">Coming Soon</span>
+                <span class="badge b-paused b-plain" id="mlBadge" data-tip="Strict 80/20 chronological holdout evaluation against constant-mean baseline">Loading…</span>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                 <div class="seg-tabs" style="margin:0;flex:1;min-width:190px;grid-template-columns:repeat(3,1fr);">
@@ -907,32 +907,32 @@
                   <button class="seg-tab ml-horizon" type="button" data-h="24h">Next 24h</button>
                   <button class="seg-tab ml-horizon" type="button" data-h="7d">Next 7d</button>
                 </div>
-                <select class="theme-select" id="mlModelSelect" data-tip="Planned ML models benchmarked chronologically against the Probabilistic Engine">
+                <select class="theme-select" id="mlModelSelect" data-tip="Switch between 3 scikit-learn models benchmarked chronologically">
                   <option value="ridge">Ridge Regression</option>
                   <option value="hgb">Gradient Boosting</option>
                   <option value="rf">Random Forest</option>
                 </select>
               </div>
               <div class="ml-wireframe">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
                   <strong style="font-size:13px;" id="mlPreviewTitle">Forecast Horizon: Next 6h (Ridge Regression)</strong>
-                  <span class="mono" style="font-size:11px;color:var(--muted);">Backend pending</span>
+                  <span class="mono" style="font-size:11px;color:var(--muted);" id="mlMetaTag">Checking…</span>
                 </div>
-                <p style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.55;">
-                  This feature will be coming soon. Once sufficient chronological kitchen telemetry accumulates,
-                  time-aware ML models will be evaluated against the live Probabilistic Engine on MAE and RMSE.
+                <canvas id="mlSparkCanvas" height="86" style="width:100%;height:86px;display:block;margin:6px 0;" data-tip="Predicted future burn rate (kg/hr) across the selected horizon"></canvas>
+                <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.5;" id="mlStatusNote">
+                  Loading model evaluation…
                 </p>
                 <div class="feature-chips">
                   <span class="f-chip" data-tip="Cyclical IST hour encoding captures meal service peaks">Hour sin/cos</span>
-                  <span class="f-chip" data-tip="Weekday vs weekend kitchen demand patterns">Day of Week</span>
-                  <span class="f-chip" data-tip="Rolling 1h, 3h, and 24h burn averages">Rolling Lags</span>
-                  <span class="f-chip" data-tip="Holiday and rush-event markers">Events</span>
+                  <span class="f-chip" data-tip="Weekday vs weekend demand encoding">Day of Week</span>
+                  <span class="f-chip" data-tip="Causal trailing 15m, 1h, and 3h burn averages">Rolling Lags</span>
+                  <span class="f-chip" style="opacity:0.55;" data-tip="Future feature — holiday/rush event feed not connected yet">Events (Pending)</span>
                 </div>
               </div>
               <div class="pred-band">
-                <div class="pred-cell" data-tip="Populates once ML backend is wired up"><span>Predicted Burn</span><strong style="color:var(--muted);">TBD</strong></div>
-                <div class="pred-cell" data-tip="Populates once chronological validation runs"><span>Model MAE</span><strong style="color:var(--muted);">TBD</strong></div>
-                <div class="pred-cell" data-tip="Compares ML error against live Probabilistic baseline"><span>vs Baseline</span><strong style="color:var(--muted);">Pending</strong></div>
+                <div class="pred-cell" data-tip="Cumulative predicted LPG burn over selected horizon and projected depletion ETA"><span>Predicted Burn</span><strong id="mlBurnVal" style="color:var(--muted);">—</strong></div>
+                <div class="pred-cell" data-tip="Mean Absolute Error (kg/hr) on the last 20% chronological holdout"><span>Model MAE</span><strong id="mlMaeVal" style="color:var(--muted);">—</strong></div>
+                <div class="pred-cell" data-tip="Holdout MAE change vs constant-mean baseline (negative % means ML wins)"><span>vs Baseline</span><strong id="mlBaseVal" style="color:var(--muted);">—</strong></div>
               </div>
             </div>
           </div>
@@ -1632,7 +1632,10 @@
           <button class="btn btn-sm" onclick="openSwap('${esc(ac.aerochip_id)}', '${esc(ac.cylinder_name)}', ${ac.tare_weight_kg === null ? "null" : ac.tare_weight_kg})" data-tip="Record a cylinder replacement and update tare weight">I Replaced Cylinder</button>
         `;
         const aRows = state.anDateRows !== null ? state.anDateRows : ac.history;
-        if (state.page === "analysis") drawSplineChart("anChart", "anChartBox", "anChartTip", aRows, true);
+        if (state.page === "analysis") {
+          drawSplineChart("anChart", "anChartBox", "anChartTip", aRows, true);
+          loadMlPrediction();
+        }
 
         const p = ac.probabilistic || {};
         $("prP10").textContent = p.eta_p10 || "—";
@@ -1773,13 +1776,113 @@
     document.querySelectorAll(".ml-horizon").forEach((b) => {
       b.addEventListener("click", () => {
         document.querySelectorAll(".ml-horizon").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active"); state.mlHorizon = b.dataset.h; updateMlTitle();
+        b.classList.add("active"); state.mlHorizon = b.dataset.h; updateMlTitle(); loadMlPrediction();
       });
     });
-    $("mlModelSelect").addEventListener("change", updateMlTitle);
+    $("mlModelSelect").addEventListener("change", () => { updateMlTitle(); loadMlPrediction(); });
     function updateMlTitle() {
       const m = $("mlModelSelect").selectedOptions[0].textContent;
       $("mlPreviewTitle").textContent = `Forecast Horizon: Next ${state.mlHorizon} (${m})`;
+    }
+    let _mlReqSeq = 0;
+    function drawMlSpark(points) {
+      const canvas = $("mlSparkCanvas");
+      if (!canvas) return;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const w = Math.max(200, canvas.clientWidth || 300);
+      const h = 86;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (!points || points.length < 2) {
+        ctx.fillStyle = "rgba(150,150,165,0.55)";
+        ctx.font = "11px sans-serif";
+        ctx.fillText("No forecast curve yet", 10, h / 2);
+        return;
+      }
+      const vals = points.map((p) => Number(p.rate_kg_hr || 0));
+      const maxV = Math.max(0.1, ...vals) * 1.18;
+      const padL = 8, padR = 8, padT = 10, padB = 20;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xAt = (i) => padL + (i / (points.length - 1)) * pw;
+      const yAt = (v) => padT + ph - (v / maxV) * ph;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#f97316";
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
+      grad.addColorStop(0, "rgba(249,115,22,0.28)");
+      grad.addColorStop(1, "rgba(249,115,22,0.02)");
+      ctx.beginPath();
+      ctx.moveTo(xAt(0), padT + ph);
+      vals.forEach((v, i) => ctx.lineTo(xAt(i), yAt(v)));
+      ctx.lineTo(xAt(vals.length - 1), padT + ph);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.beginPath();
+      vals.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v))));
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(155,160,175,0.85)";
+      ctx.font = "10px monospace";
+      ctx.fillText(points[0].label, padL, h - 4);
+      const endLbl = points[points.length - 1].label;
+      ctx.fillText(endLbl, Math.max(padL + 60, w - padR - ctx.measureText(endLbl).width), h - 4);
+      ctx.fillText(`${Math.max(...vals).toFixed(2)} kg/h peak`, padL, 12);
+    }
+    async function loadMlPrediction() {
+      const chipId = state.selectedChipId;
+      if (!chipId) return;
+      const model = $("mlModelSelect").value;
+      const horizon = state.mlHorizon;
+      const mySeq = ++_mlReqSeq;
+      updateMlTitle();
+      try {
+        const resp = await fetch(
+          `/api/v1/ml/predict?aerochip_id=${encodeURIComponent(chipId)}&model=${encodeURIComponent(model)}&horizon=${encodeURIComponent(horizon)}`,
+          { cache: "no-store" }
+        );
+        if (mySeq !== _mlReqSeq) return;
+        const d = await resp.json();
+        const badge = $("mlBadge");
+        if (!resp.ok || !d.ready) {
+          badge.className = "badge b-paused b-plain";
+          badge.textContent = d.available === false ? "Unavailable" : "Need Data";
+          $("mlMetaTag").textContent = d.sample_count != null ? `${d.sample_count} bins` : "Not ready";
+          $("mlStatusNote").textContent = d.reason || d.error || "Not enough clean chronological intervals yet.";
+          $("mlBurnVal").textContent = "—"; $("mlBurnVal").style.color = "var(--muted)";
+          $("mlMaeVal").textContent = "—"; $("mlMaeVal").style.color = "var(--muted)";
+          $("mlBaseVal").textContent = "—"; $("mlBaseVal").style.color = "var(--muted)";
+          drawMlSpark([]);
+          return;
+        }
+        badge.className = `badge ${d.is_simulated ? "b-stale" : "b-online"} b-plain`;
+        badge.textContent = d.is_simulated ? "Simulated Beta" : "Live ML";
+        const bestTag = d.best_model === d.model ? " · Best" : "";
+        $("mlMetaTag").textContent = `${d.sample_count} bins (${d.span_hours}h)${bestTag}`;
+        $("mlBurnVal").textContent = `${d.predicted_burn_kg.toFixed(2)} kg`;
+        $("mlBurnVal").style.color = "var(--ink)";
+        $("mlMaeVal").textContent = `${d.mae_kg_hr.toFixed(3)} kg/h`;
+        $("mlMaeVal").style.color = "var(--ink)";
+        const diff = d.vs_baseline_pct;
+        $("mlBaseVal").textContent = `${diff > 0 ? "+" : ""}${diff.toFixed(1)}%`;
+        $("mlBaseVal").style.color = diff < 0 ? "#16a34a" : (diff > 5 ? "#f59e0b" : "var(--ink)");
+        const notes = [];
+        notes.push(`Avg ${d.avg_burn_rate_kg_hr.toFixed(2)} kg/h · ETA ${d.eta_text}.`);
+        notes.push(`Holdout n=${d.test_count} (baseline MAE ${d.baseline_mae_kg_hr.toFixed(3)} kg/h).`);
+        if (d.horizon_confidence === "extrapolated") {
+          notes.push(`Horizon (${d.horizon}) exceeds observed history (${d.span_hours}h) — extrapolated.`);
+        }
+        if (d.is_simulated) {
+          notes.push("Trained on simulated telemetry.");
+        }
+        $("mlStatusNote").textContent = notes.join(" ");
+        drawMlSpark(d.forecast_points || []);
+      } catch (_) {
+        if (mySeq === _mlReqSeq) {
+          $("mlStatusNote").textContent = "Could not reach /api/v1/ml/predict.";
+        }
+      }
     }
     $("homeChartChip").addEventListener("change", () => {
       state.homeChipId = $("homeChartChip").value;

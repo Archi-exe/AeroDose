@@ -51,7 +51,7 @@ AeroDose is an **active engineering prototype** built for simulation, bench test
 | **Installable Mobile App (PWA)** (5 tabs, live camera QR scanner, offline shell, auto-redirect for Android) | **Implemented** | `server/static/app.html`, `manifest.json`, `sw.js` |
 | **Virtual Restaurant Simulator** (CLI + interactive browser kitchen simulator) | **Implemented** | `simulator/virtual_restaurant.py`, `server/static/kitchen.html` |
 | **Automated Test Suite & GitHub Actions CI** (unit tests, API integration tests, JS syntax checks, secret leak guard) | **Implemented** | `tests/`, `.github/workflows/ci.yml` |
-| **ML-assisted demand forecasting** | **Frontend placeholder** | Planned Phase 2 |
+| **ML-assisted demand forecasting** (Ridge, Gradient Boosting, Random Forest; causal 15-min bins, 80/20 holdout vs baseline) | **Implemented (Beta)** | `server/ml_forecast.py`, `server/requirements-ml.txt` |
 
 Fallback chain on every AeroChip reading:
 

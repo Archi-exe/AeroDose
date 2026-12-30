@@ -696,6 +696,32 @@
               Dry-run: cd matter &amp;&amp; node bridge.mjs --dry-run
             </div>
           </div>
+
+          <div class="panel" style="margin-top:18px;">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">ML Forecasting Models</h2>
+                <p class="panel-sub" id="mlOwnerMeta">Strict 80/20 chronological holdout MAE (kg/hr) vs constant-mean baseline</p>
+              </div>
+              <button class="btn btn-primary btn-sm" type="button" id="retrainMlBtn" onclick="retrainMlModels()" data-tip="Retrain Ridge, Gradient Boosting, and Random Forest models from SQLite">Retrain Models</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-tip="AeroChip identifier">AeroChip</th>
+                    <th data-tip="Clean 15-min intervals used (train/test split)">Samples</th>
+                    <th data-tip="Baseline constant-mean MAE (kg/hr)">Baseline</th>
+                    <th data-tip="Ridge Regression holdout MAE">Ridge</th>
+                    <th data-tip="HistGradientBoosting holdout MAE">Grad. Boost</th>
+                    <th data-tip="Random Forest holdout MAE">Rand. Forest</th>
+                    <th data-tip="Lowest holdout MAE model & data source">Best / Source</th>
+                  </tr>
+                </thead>
+                <tbody id="mlOwnerBody"><tr><td colspan="7" style="text-align:center;color:var(--muted);">Loading ML model status…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- =================== TAB 4: REGISTRY & QR =================== -->
@@ -1315,6 +1341,56 @@
           </tr>`;
         }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No Matter endpoints mapped yet.</td></tr>`;
       } catch (_) {}
+      loadMlOwnerStatus();
+    }
+
+    async function loadMlOwnerStatus() {
+      const body = $("mlOwnerBody");
+      if (!body) return;
+      try {
+        const resp = await fetch("/api/v1/ml/status", { cache: "no-store" });
+        if (!resp.ok) return;
+        const d = await resp.json();
+        if (!d.available) {
+          body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">${esc(d.error || "Install server/requirements-ml.txt to enable ML.")}</td></tr>`;
+          return;
+        }
+        $("mlOwnerMeta").textContent = d.trained
+          ? `Last trained: ${d.trained_at} · ${d.bin_minutes}-min bins · Strict 80/20 chronological holdout`
+          : "Models not trained yet — click Retrain Models.";
+        const entries = Object.values(d.chips || {});
+        body.innerHTML = entries.map((c) => {
+          if (!c.ready) {
+            return `<tr><td class="mono"><strong>${esc(c.aerochip_id)}</strong></td><td colspan="6" style="color:var(--muted);font-size:12px;">${esc(c.reason)}</td></tr>`;
+          }
+          const fmt = (k) => {
+            const m = c.models[k];
+            if (!m) return "—";
+            const star = c.best_model === k ? " ★" : "";
+            return `${m.mae.toFixed(3)} (${m.vs_baseline_pct > 0 ? "+" : ""}${m.vs_baseline_pct.toFixed(1)}%)${star}`;
+          };
+          return `<tr>
+            <td class="mono"><strong>${esc(c.aerochip_id)}</strong></td>
+            <td class="mono">${c.sample_count} (${c.train_count}/${c.test_count})</td>
+            <td class="mono">${c.baseline.mae.toFixed(3)}</td>
+            <td class="mono">${esc(fmt("ridge"))}</td>
+            <td class="mono">${esc(fmt("hgb"))}</td>
+            <td class="mono">${esc(fmt("rf"))}</td>
+            <td><span class="badge ${c.is_simulated ? "b-stale" : "b-online"} b-plain">${esc(c.best_model)} · ${c.is_simulated ? "SIM" : "HW"}</span></td>
+          </tr>`;
+        }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No trained chips yet. Click Retrain Models.</td></tr>`;
+      } catch (_) {}
+    }
+
+    async function retrainMlModels() {
+      const btn = $("retrainMlBtn");
+      if (btn) { btn.disabled = true; btn.textContent = "Training…"; }
+      try {
+        await fetch("/api/v1/ml/train", { method: "POST" });
+        await loadMlOwnerStatus();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Retrain Models"; }
+      }
     }
 
     async function poll() {

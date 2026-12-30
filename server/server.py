@@ -25,6 +25,7 @@ import auth
 import config
 from dashboard_service import build_dashboard_payload
 from matter_bridge import build_matter_state, get_matter_token
+from ml_forecast import MLForecastManager
 from prediction import compute_probabilistic_prediction  # re-exported for callers/tests
 from registry import Registry
 from telemetry import TelemetryStore
@@ -818,7 +819,71 @@ def _register_owner_routes(app: Flask, registry: Registry, store: TelemetryStore
         }), 200
 
 
-def create_app(registry: Registry | None = None, store: TelemetryStore | None = None) -> Flask:
+def _register_ml_routes(
+    app: Flask, registry: Registry, store: TelemetryStore, ml_manager: MLForecastManager
+) -> None:
+    """Register ML-assisted consumption forecasting, status, and owner retrain endpoints."""
+
+    @app.route("/api/v1/ml/status", methods=["GET"])
+    def ml_status():
+        sess = auth.read_session()
+        if not sess:
+            return jsonify({"error": "Not logged in"}), 401
+        full = ml_manager.get_status()
+        if sess.get("role") == "owner":
+            return jsonify(full), 200
+        allowed = {c["aerochip_id"] for c in auth.portal_authorized_chips(registry, sess)}
+        filtered = {k: v for k, v in (full.get("chips") or {}).items() if k in allowed}
+        return jsonify({**full, "chips": filtered}), 200
+
+    @app.route("/api/v1/ml/predict", methods=["GET"])
+    def ml_predict():
+        sess = auth.read_session()
+        if not sess:
+            return jsonify({"error": "Not logged in"}), 401
+        chip_id = request.args.get("aerochip_id", "").strip()
+        if not chip_id:
+            return jsonify({"error": "aerochip_id required"}), 400
+        model_key = request.args.get("model", "ridge").strip().lower()
+        horizon = request.args.get("horizon", "6h").strip().lower()
+
+        if sess.get("role") != "owner":
+            allowed = {c["aerochip_id"]: c for c in auth.portal_authorized_chips(registry, sess)}
+            if chip_id not in allowed:
+                return jsonify({"error": "Not authorized for this AeroChip"}), 403
+            chip = allowed[chip_id]
+        else:
+            chip = registry.get_chip(chip_id)
+            if not chip:
+                return jsonify({"error": f"Unknown AeroChip '{chip_id}'"}), 404
+
+        recent = registry.get_recent_measurements(chip_id, limit=1)
+        latest_gross = float(recent[-1]["gross_mass_kg"]) if recent else None
+        result = ml_manager.predict(
+            aerochip_id=chip_id,
+            model_key=model_key,
+            horizon=horizon,
+            latest_gross_kg=latest_gross,
+            tare_weight_kg=chip["tare_weight_kg"],
+        )
+        return jsonify(result), 200
+
+    @app.route("/api/v1/ml/train", methods=["POST"])
+    def ml_train():
+        err = auth.require_owner()
+        if err:
+            return err
+        status = ml_manager.train_all(registry)
+        code = 200 if status.get("available") else 503
+        logger.info("ML retrain triggered -> available=%s chips=%d", status.get("available"), len(status.get("chips") or {}))
+        return jsonify(status), code
+
+
+def create_app(
+    registry: Registry | None = None,
+    store: TelemetryStore | None = None,
+    ml_manager: MLForecastManager | None = None,
+) -> Flask:
     """Application factory creating a configured AeroDose Flask app."""
     flask_app = Flask(__name__)
     # Do NOT set a global 7-day SEND_FILE_MAX_AGE_DEFAULT — send_file() on HTML
@@ -827,12 +892,16 @@ def create_app(registry: Registry | None = None, store: TelemetryStore | None = 
 
     reg = registry if registry is not None else REGISTRY
     st = store if store is not None else STORE
+    ml = ml_manager if ml_manager is not None else MLForecastManager(
+        os.path.join(os.path.dirname(reg.db_path), "models", "aerodose_ml.pkl")
+    )
 
     _register_response_hooks(flask_app)
     _register_telemetry_routes(flask_app, reg, st)
     _register_page_routes(flask_app, reg)
     _register_portal_routes(flask_app, reg, st)
     _register_owner_routes(flask_app, reg, st)
+    _register_ml_routes(flask_app, reg, st, ml)
     return flask_app
 
 

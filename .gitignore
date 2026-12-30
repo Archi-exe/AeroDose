@@ -23,3 +23,6 @@ firmware/aerochip/include/secrets.h
 # Matter Bridge Node dependencies & commissioning storage
 matter/node_modules/
 matter/.matter-storage/
+
+# Trained ML model artifacts (rebuilt locally from data/aerodose.db)
+data/models/

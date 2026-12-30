@@ -4,6 +4,23 @@
 
 ---
 
+## [2026-12-30] — Implemented ML-assisted LPG consumption forecasting backend & live UI
+
+### Added
+- `server/ml_forecast.py`: causal 15-minute median-resampled feature pipeline (`hour_sin/cos`, `dow_sin/cos`, `is_weekend`, `lag_rate_prev`, `roll_rate_1h`, `roll_rate_3h`), outlier/refill filtering, strict 80/20 chronological holdout evaluation against constant-mean baseline for **Ridge Regression**, **HistGradientBoostingRegressor**, and **RandomForestRegressor**, recursive `6h`/`24h`/`7d` forecasting, optional dependency fallback (`ML_AVAILABLE`), and `--train` / `--status` CLI.
+- `server/requirements-ml.txt`: optional `numpy` & `scikit-learn` dependencies (base server & CI remain Flask-only).
+- `tests/test_ml.py`: unit & API tests covering causal resampling, refill filtering, sparse-chip gating, full train/predict flow, missing-tare honesty, extrapolation flags, and RBAC.
+
+### Changed
+- `server/server.py`: added `GET /api/v1/ml/status`, `GET /api/v1/ml/predict` (ownership-checked), and `POST /api/v1/ml/train` (owner-only).
+- `server/static/portal.html`: wired the **ML-Assisted Prediction** card directly to `/api/v1/ml/predict` with live model/horizon selectors, `<canvas>` forecast sparkline, holdout `MAE`, `vs Baseline %`, simulated/extrapolation notes, and honest `Events (Pending)` label.
+- `server/static/dashboard.html`: added **ML Forecasting Models** comparison table and **Retrain Models** button under **Telemetry & Storage**.
+- `.gitignore`: excluded `data/models/` trained artifacts.
+- `README.md`: updated implementation status table for ML forecasting.
+
+### Why
+- User requested implementing the ML forecasting model previously scaffolded as a frontend placeholder.
+
 ## [2026-12-30] — Implemented Matter Bridge layer, vendor cluster 0xFFF1FC01, API & ESP32 scaffold
 
 ### Added
