@@ -4,6 +4,22 @@
 
 ---
 
+## [2026-12-30] — Added GitHub/LeetCode-style Orange Heatmap Calendar Date Picker for all graphs
+
+### Added
+- `server/registry.py` & `server/server.py`:
+  - `get_activity_calendar()` & `get_measurements_for_date()` (timezone-aware IST/UTC/local bucketing).
+  - `GET /api/v1/calendar/days` (per-date reading counts, active years, `max_count` for heatmap scaling) and `GET /api/v1/calendar/readings?date=YYYY-MM-DD` (role-scoped: owner sees any/all chips; customers strictly see their own).
+- `server/static/aerodose-calendar.js` & orange heatmap styles in `server/static/aerodose-theme.css`: reusable calendar popup with Month/Year navigation, **5-level AeroDose orange intensity scale** (empty dates disabled), hover reading counts, legend (`Less [][][][][] More`), and 1-click **Back to Live Stream**.
+
+### Changed
+- `server/static/portal.html`: mounted calendar date picker in both **Home → Consumption Trend** and **Analysis → Chip History** headers.
+- `server/static/dashboard.html`: mounted calendar date picker in **Overview → Live Mass Curve** header.
+- `server/static/registry.html`, `portal.html`, `dashboard.html`: bumped theme assets to `?v=9`.
+
+### Why
+- User requested a GitHub/LeetCode-style orange activity calendar popup on every graph so users can browse historical days, months, and years only where records exist, colored darker/brighter by reading count.
+
 ## [2026-12-30] — Changed GitHub Pages default theme to light mode
 
 ### Changed
