@@ -4,6 +4,51 @@
 
 ---
 
+## [2026-12-30] — Larger balanced KPI & Analysis box typography in Customer Portal
+
+### Changed
+- `server/static/portal.html`: enlarged `.kpi-label` (`12.5px → 15px`, bolder & higher contrast), `.kpi-icon` (`28px → 32px`), `.kpi-value` (`30px → clamp(38px, 3vw, 48px)`, full-width flex `space-between` with `18px` baseline unit anchored neatly right), `.panel-title` (`14.5px → 16.5px`), and `.pred-cell` labels/values (`10.5px → 12px`, `19px → 26px`).
+
+### Why
+- User requested larger KPI headings (`Total Usable LPG`, `Active AeroChips`, etc.) and bigger, justified figures (`0 / 3`, `0.42 kg/hr`) that fill their boxes cleanly.
+
+## [2026-12-30] — Centered Forgot Password link below Sign in button
+
+### Changed
+- `server/static/portal.html`: moved `.forgot-row` (`Forgot Password?`) below the `Sign in` button and `#loginErr`, centered it (`justify-content: center`), and increased spacing (`margin-top: 14px`).
+
+### Why
+- User asked to center `Forgot Password?` a little below the login button.
+
+## [2026-12-30] — Centered login panel closer to middle & enlarged AeroDose wordmark/logo
+
+### Changed
+- `server/static/portal.html`:
+  - Balanced `.login-shell` grid to `1fr 1fr` and shifted `.login-form-side` padding (`48px 20px 36px 64px`) to move the login panel closer to the center.
+  - Enlarged `.login-wordmark-vec` from `clamp(62px, 6.2vw, 90px)` to `clamp(82px, 8.2vw, 124px)` (widened `.art-copy` to `max-width: 680px` so it stays on one line) and bumped `.login-brand-mini` icon/text (`26px → 32px`, `16px → 19px`).
+
+### Why
+- User asked to move the login card closer to the middle and make the AeroDose logo bigger.
+
+## [2026-12-30] — Shifted login artwork fade gradient border further left
+
+### Changed
+- `server/static/portal.html`: shifted `.login-art-side::before` horizontal fade stops left from `0% / 12% / 24% / 38%` to `0% / 7% / 15% / 25%`.
+
+### Why
+- User asked to shift the border of the login image gradient a little further left.
+
+## [2026-12-30] — Added subtle cyan/navy/orange dark-mode background gradient to portal
+
+### Changed
+- `server/static/aerodose-theme.css`:
+  - Replaced the flat `#000000 !important` override on `[data-mode="dark"] .app-shell` with `var(--dash-bg)` (`background-attachment: fixed`) and set `.app-shell .main-area` to `transparent` so the gradient flows seamlessly behind cards.
+  - Updated dark-mode `--dash-bg` to a very restrained layered gradient over pitch black using cyan (`0, 168, 243` at `8%`), blue/dark blue (`10, 56, 96`), navy/dark navy (`8, 28, 62`, `#030a18`, `#020712`), and a faint orange kiss (`255, 122, 47` at `5%`).
+- `server/static/portal.html`, `server/static/dashboard.html`, `server/static/registry.html`: bumped `aerodose-theme.css` cache-buster from `?v=6` to `?v=7`.
+
+### Why
+- User noted the customer portal background had no gradient and asked for a very slight cyan/blue/dark-blue/navy/dark-navy gradient with a minimal touch of orange.
+
 ## [2026-12-30] — Recreated crisp vector AeroDose wordmark using exact sampled Dose RGB gradient
 
 ### Changed

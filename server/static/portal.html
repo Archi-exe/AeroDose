@@ -10,7 +10,7 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=6" />
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=7" />
   <script src="/static/aerodose-theme.js?v=6" defer></script>
   <style>
     * { box-sizing: border-box; }
@@ -124,7 +124,7 @@
     .login-shell {
       min-height: 100vh;
       display: grid;
-      grid-template-columns: minmax(360px, 0.96fr) 1.04fr;
+      grid-template-columns: 1fr 1fr;
       background: var(--canvas);
       position: relative;
     }
@@ -152,7 +152,7 @@
       color: #f4f7fb;
       will-change: auto;
     }
-    /* Merge sits cleanly ~25% from login border / ~75% before AeroDose so Dose is never buried in black */
+    /* Merge shifted left so more of the artwork shows next to the login border */
     .login-art-side::before {
       content: "";
       position: absolute;
@@ -162,15 +162,15 @@
       background: linear-gradient(
         90deg,
         var(--canvas) 0%,
-        color-mix(in srgb, var(--canvas) 62%, transparent) 12%,
-        color-mix(in srgb, var(--canvas) 18%, transparent) 24%,
-        transparent 38%
+        color-mix(in srgb, var(--canvas) 62%, transparent) 7%,
+        color-mix(in srgb, var(--canvas) 18%, transparent) 15%,
+        transparent 25%
       );
     }
     .login-form-side {
       display: grid;
       place-items: center;
-      padding: 68px 18px 36px 28px;
+      padding: 48px 20px 36px 64px;
       background: var(--canvas);
       position: relative;
       z-index: 3;
@@ -187,11 +187,11 @@
       overflow: hidden;
     }
     .login-brand-mini {
-      display: flex; align-items: center; gap: 9px; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
     }
-    .login-brand-mini img { width: 26px; height: 26px; object-fit: contain; }
+    .login-brand-mini img { width: 32px; height: 32px; object-fit: contain; }
     .login-brand-mini span {
-      font-family: var(--font-serif); font-size: 16px; font-weight: 700; color: var(--accent-2);
+      font-family: var(--font-serif); font-size: 19px; font-weight: 700; color: var(--accent-2);
     }
 
     /* Animated auth view transitions */
@@ -217,7 +217,7 @@
     }
     .seg-tab.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 
-    .forgot-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .forgot-row { display: flex; justify-content: center; margin-top: 14px; }
     .link-btn {
       background: none; border: none; padding: 0; color: var(--accent-2);
       font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; cursor: pointer;
@@ -281,11 +281,11 @@
       100% { transform: translate3d(-18px, 38px, 0) scale(0.96); }
     }
     /* Flame cutout removed completely per user request */
-    .art-copy { position: relative; z-index: 2; max-width: 440px; }
+    .art-copy { position: relative; z-index: 2; max-width: 680px; }
     /* Crisp vector recreation matching uploaded AeroDose wordmark font & sampled gradient */
     .login-wordmark-vec {
       font-family: "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-      font-size: clamp(62px, 6.2vw, 90px);
+      font-size: clamp(82px, 8.2vw, 124px);
       font-weight: 700;
       line-height: 1.0;
       letter-spacing: -0.025em;
@@ -415,35 +415,61 @@
       box-shadow: var(--shadow-md), var(--card-highlight);
     }
     .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
-    .panel-title { font-size: 14.5px; font-weight: 700; margin: 0; }
+    .panel-title { font-size: 16.5px; font-weight: 700; margin: 0; }
     .panel-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
 
-    /* Apple Frosted Glass KPI Grid (Linear / Stripe layout, zero colored dots) */
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    /* Apple Frosted Glass KPI Grid — bold headings & justified wide values filling each box */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 18px; margin-bottom: 22px; }
     .kpi {
-      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      min-height: 148px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
       background: var(--card-bg);
       backdrop-filter: blur(14px) saturate(140%);
       -webkit-backdrop-filter: blur(14px) saturate(140%);
       border: 1px solid var(--card-border);
       border-top-color: var(--card-border-top);
       border-radius: var(--card-radius);
-      padding: 20px 22px;
+      padding: 22px 24px;
       box-shadow: var(--shadow-md), var(--card-highlight);
       transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-lg), var(--card-highlight); }
-    .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0; }
-    .kpi-label { font-size: 12.5px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted); }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 0; }
+    .kpi-label {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: color-mix(in srgb, var(--ink) 82%, var(--muted));
+    }
     .kpi-icon {
-      width: 28px; height: 28px; border-radius: 8px;
-      background: rgba(128, 138, 156, 0.10); border: 1px solid var(--card-border);
+      width: 32px; height: 32px; border-radius: 9px;
+      background: rgba(128, 138, 156, 0.12); border: 1px solid var(--card-border);
       color: var(--muted); display: grid; place-items: center; flex-shrink: 0;
     }
-    .kpi-icon svg { width: 14px; height: 14px; display: block; }
-    .kpi-value { font-family: var(--font-ui); font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
-    .kpi-value small { font-size: 13.5px; color: var(--muted); font-weight: 500; margin-left: 4px; letter-spacing: 0; }
-    .kpi-foot { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--card-border); font-size: 12px; color: var(--muted); }
+    .kpi-icon svg { width: 16px; height: 16px; display: block; }
+    .kpi-value {
+      font-family: var(--font-ui);
+      font-size: clamp(38px, 3vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.02;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      width: 100%;
+      margin: auto 0 0;
+    }
+    .kpi-value small {
+      font-size: 18px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-left: auto;
+      padding-left: 8px;
+      letter-spacing: 0;
+    }
+    .kpi-foot { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--card-border); font-size: 12.5px; color: var(--muted); }
 
     .split-2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; margin-bottom: 20px; }
     .even-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
@@ -482,11 +508,11 @@
     .chip-pill:hover { border-color: var(--accent); }
     .chip-pill.active { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 
-    .pred-band { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-    .pred-cell { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; }
+    .pred-band { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+    .pred-cell { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
     .pred-cell.mid { background: var(--accent-soft); border-color: var(--accent); }
-    .pred-cell span { display: block; font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.45px; color: var(--muted); }
-    .pred-cell strong { display: block; font-family: var(--font-mono); font-size: 19px; margin-top: 3px; color: var(--ink); }
+    .pred-cell span { display: block; font-family: var(--font-ui); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+    .pred-cell strong { display: block; font-family: var(--font-ui); font-size: 26px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--ink); }
 
     .range-track { position: relative; height: 10px; background: var(--track-bg); border-radius: 99px; margin: 12px 0 6px; overflow: hidden; }
     .range-span { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 99px; }
@@ -560,9 +586,6 @@
                 <input type="password" id="uPass" placeholder="Enter your password" autocomplete="current-password" />
                 <button class="eye-btn" type="button" data-eye="uPass" data-tip="Show or hide password text">Show</button>
               </div>
-              <div class="forgot-row">
-                <button class="link-btn" type="button" id="openForgotBtn" data-tip="Reset a forgotten account password using a 6-digit verification code">Forgot Password?</button>
-              </div>
             </div>
 
             <div id="chipFields" style="display:none;">
@@ -574,6 +597,9 @@
 
             <button class="btn btn-cta" type="submit" style="width:100%;margin-top:16px;padding:11.5px;font-size:14px;" data-tip="Validate credentials and open your role-specific dashboard">Sign in</button>
             <div class="form-msg err" id="loginErr"></div>
+            <div class="forgot-row">
+              <button class="link-btn" type="button" id="openForgotBtn" data-tip="Reset a forgotten account password using a 6-digit verification code">Forgot Password?</button>
+            </div>
           </form>
 
           <div class="qr-box" data-tip="Each AeroChip sticker holds an aerodose://pair link with its ID and key">
