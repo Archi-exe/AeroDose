@@ -147,7 +147,7 @@
       <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
       <div>
         <h1>AeroDose Virtual Kitchen Simulator</h1>
-        <p>Live browser-controlled kitchen &bull; Streams simulated IST telemetry directly to your dashboards</p>
+        <p>Live browser-controlled kitchen streaming simulated IST telemetry to your dashboards</p>
       </div>
     </div>
     <div class="btn-group">
@@ -200,7 +200,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div>
           <h2>Telemetry Stream Log</h2>
-          <p class="sub" style="margin:0;">Every packet is tagged <code>is_simulated: true</code> &bull; Respects dashboard Stop/Start Logging.</p>
+          <p class="sub" style="margin:0;">Every packet is tagged <code>is_simulated: true</code> and respects dashboard Stop/Start Logging.</p>
         </div>
         <button class="btn btn-sm" onclick="$('logBox').innerHTML=''">Clear Log</button>
       </div>
@@ -284,12 +284,12 @@
             <div class="st-head">
               <div>
                 <h3 class="st-title">${s.name}</h3>
-                <div class="st-sub">${s.id} &bull; ${s.cyl}</div>
+                <div class="st-sub">${s.id} (${s.cyl})</div>
               </div>
               <span class="badge ${s.paused ? "b-warn" : (pct < 20 ? "b-bad" : "b-ok")}">${s.paused ? "SERVER PAUSED" : (pct < 20 ? "LOW GAS" : "ACTIVE")}</span>
             </div>
             <div class="gauge-val">${s.lpg.toFixed(2)}<small>kg LPG (${pct.toFixed(0)}%)</small></div>
-            <div style="font-size:11.5px;color:var(--muted);" class="mono">Gross: ${gross.toFixed(2)} kg &bull; Tare: ${s.tare.toFixed(1)} kg &bull; Burn: ${rateNow.toFixed(2)} kg/hr</div>
+            <div style="font-size:11.5px;color:var(--muted);" class="mono">Gross: ${gross.toFixed(2)} kg | Tare: ${s.tare.toFixed(1)} kg | Burn: ${rateNow.toFixed(2)} kg/hr</div>
             <div class="track"><div class="fill" style="width:${pct}%;background:${pct < 20 ? "#dc2626" : s.color};"></div></div>
 
             <div class="slider-row">

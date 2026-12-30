@@ -3,530 +3,1284 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AeroDose — Live Telemetry Monitor</title>
+  <title>AeroDose — Owner Console</title>
   <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/aerodose-theme.css" />
+  <script src="/static/aerodose-theme.js"></script>
   <style>
-    :root {
-      --bg: #0b0f17;
-      --surface: #121826;
-      --surface-2: #182134;
-      --border: #24304a;
-      --text: #e6edf7;
-      --muted: #8a9ab5;
-      --live: #22d3ee;
-      --ok: #34d399;
-      --replayed: #f59e0b;
-      --danger: #f87171;
-      --sim: #a78bfa;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-      --serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
-      --type: "Courier Prime", "Courier New", Courier, monospace;
-      --link: #38bdf8;
-      --link-hover: #fb923c;
-      --link-visited: #93c5fd;
-    }
-
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
-      margin: 0; font-family: var(--sans);
-      background: radial-gradient(circle at top right, #162238 0%, var(--bg) 45%);
-      color: var(--text); min-height: 100vh;
+      margin: 0;
+      font-family: var(--font-ui);
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
     }
-    a { color: var(--link); text-underline-offset: 3px; }
+    a { color: var(--link); text-underline-offset: 3px; transition: color 0.14s; }
     a:visited { color: var(--link-visited); }
     a:hover { color: var(--link-hover); }
-    h1, .panel-title { font-family: var(--serif); font-weight: 700; }
-    .kpi-label, th, .pill, .badge { font-family: var(--type); }
-    .accent-bar { height: 3px; background: linear-gradient(90deg, #00a8f3, #22d3ee 45%, #ff7a2f); }
-    .wrap { max-width: 1380px; margin: 0 auto; padding: 20px 24px 36px; }
+    h1, h2, h3, .sb-brand { font-family: var(--font-serif); font-weight: 700; }
+    code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .sb-sub, .sb-section, .sb-sum-title, .kpi-label, th, .badge, label.field-label { font-family: var(--font-type); }
 
-    header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    [data-tip] { cursor: help; }
+    button[data-tip], a[data-tip], select[data-tip], .nav-btn[data-tip], tr[data-tip] { cursor: pointer; }
+
+    /* Shell */
+    .app-shell { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+    @media (max-width: 920px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative !important; height: auto !important; }
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 42px; height: 42px; border-radius: 11px; background: #fff;
-      padding: 6px; display: grid; place-items: center; box-shadow: 0 0 24px rgba(0, 168, 243, 0.25);
+
+    .sidebar {
+      background: var(--rail);
+      color: var(--rail-text);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--rail-border);
+      overflow-y: auto;
     }
-    .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    h1 { font-size: 20px; margin: 0; letter-spacing: -0.3px; }
-    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;
-      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--text);
+    .sb-head {
+      padding: 20px 18px 17px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border-bottom: 1px solid var(--rail-border);
     }
-    .pill.sim { border-color: rgba(167, 139, 250, 0.45); background: rgba(167, 139, 250, 0.12); color: #ddd6fe; }
+    .sb-logo {
+      width: 36px; height: 36px; border-radius: 9px; background: #fff;
+      padding: 5px; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .sb-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .sb-brand { color: #fff; font-size: 16.5px; letter-spacing: -0.2px; }
+    .sb-sub { font-size: 10px; color: var(--rail-text); opacity: 0.78; text-transform: uppercase; letter-spacing: 0.9px; }
 
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .dot.online { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
-    .dot.stale, .dot.paused { background: var(--replayed); box-shadow: 0 0 10px var(--replayed); }
-    .dot.offline { background: var(--danger); }
+    .sb-section {
+      padding: 18px 16px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--rail-text);
+      opacity: 0.65;
+    }
+    .nav-btn {
+      width: calc(100% - 16px);
+      margin: 2px 8px;
+      padding: 10px 12px;
+      border: none;
+      border-left: 3px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--rail-text);
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.85; }
+    .nav-btn:hover { background: var(--rail-hover); color: #fff; }
+    .nav-btn.active {
+      background: rgba(41, 184, 245, 0.14);
+      color: var(--rail-active);
+      border-left-color: var(--accent);
+    }
+    .nav-btn.active svg { color: var(--accent); opacity: 1; }
 
+    .sb-ext {
+      width: calc(100% - 16px);
+      margin: 2px 8px;
+      padding: 9px 12px;
+      border-radius: 7px;
+      color: var(--rail-text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sb-ext:visited { color: var(--rail-text); }
+    .sb-ext:hover { background: var(--rail-hover); color: #fff; }
+
+    .sb-summary {
+      margin: 16px 14px 0;
+      padding: 13px;
+      border-radius: 9px;
+      background: var(--rail-card);
+      border: 1px solid var(--rail-border);
+    }
+    .sb-sum-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--rail-text); opacity: 0.78; margin-bottom: 10px; font-weight: 700; }
+    .sb-stat { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; font-size: 12px; }
+    .sb-stat:last-child { margin-bottom: 0; }
+    .sb-stat strong { color: #f8fafc; font-family: var(--font-mono); font-size: 12.5px; }
+
+    .sb-footer {
+      margin-top: auto;
+      padding: 14px;
+      border-top: 1px solid var(--rail-border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sb-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--grad); color: #fff; font-weight: 700; font-size: 12px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .sb-user-meta { min-width: 0; flex: 1; }
+    .sb-user-name { color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-user-role { font-family: var(--font-type); font-size: 10.5px; color: var(--rail-text); }
+    .sb-logout {
+      background: transparent; border: 1px solid var(--rail-border); color: var(--rail-text);
+      padding: 6px 9px; border-radius: 7px; cursor: pointer; font-family: var(--font-type); font-size: 11px; font-weight: 700;
+    }
+    .sb-logout:hover { color: #fff; border-color: var(--accent-2); }
+
+    /* Main */
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .accent-line { height: 3px; background: var(--grad); }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar-left h1 { font-size: 19px; margin: 0; letter-spacing: -0.25px; }
+    .topbar-left p { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .content { padding: 22px 26px 48px; max-width: 1380px; width: 100%; }
+    .page-view { display: none; }
+    .page-view.active { display: block; }
+
+    /* Controls */
     .btn {
-      font-family: var(--sans); font-size: 12px; font-weight: 600;
-      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); cursor: pointer;
-      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
     }
-    .btn:hover { border-color: var(--live); background: #1e2a42; }
-    .btn.primary { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: #cffafe; }
-    .btn.ok { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
-    .btn.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
-    .btn.sm { padding: 3px 8px; font-size: 10px; }
+    .btn:hover { background: var(--surface-alt); border-color: var(--accent); }
+    .btn:visited { color: var(--ink); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+    .btn-primary:visited { color: #fff; }
+    .btn-orange { background: var(--accent-2-soft); border-color: var(--accent-2); color: var(--accent-2-dark); }
+    .btn-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .btn-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .btn-danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
 
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
-    .card { background: rgba(18, 24, 38, 0.92); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
-    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .kpi-val { font-family: var(--mono); font-size: 28px; font-weight: 700; line-height: 1.1; }
-    .kpi-val .unit { font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 3px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 8px; font-family: var(--mono); }
-    .mini-bar { height: 5px; background: #0d1320; border-radius: 999px; overflow: hidden; margin-top: 10px; }
-    .mini-bar > div { height: 100%; background: linear-gradient(90deg, var(--ok), var(--live)); width: 0%; transition: width 0.3s ease; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .b-plain::before { display: none; }
+    .b-online, .b-ok { background: var(--ok-soft); color: var(--ok); }
+    .b-paused, .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-stale, .b-orange { background: var(--accent-2-soft); color: var(--accent-2-dark); }
+    .b-offline, .b-danger { background: var(--danger-soft); color: var(--danger); }
+    .b-cyan { background: var(--accent-soft); color: var(--accent-dark); }
 
-    .main-grid { display: grid; grid-template-columns: 1.85fr 1fr; gap: 16px; margin-bottom: 18px; }
-    @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
-    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .panel-title { font-size: 14px; font-weight: 700; }
-    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); }
-    .legend span { display: inline-flex; align-items: center; gap: 5px; }
-    .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-    .swatch.diamond { border-radius: 2px; transform: rotate(45deg); width: 8px; height: 8px; }
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+    .conn-dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .conn-dot.offline { background: var(--danger); }
 
-    .chart-box { position: relative; height: 300px; width: 100%; background: #0d1320; border: 1px solid #1e2940; border-radius: 10px; overflow: hidden; }
-    canvas { display: block; width: 100%; height: 100%; }
-    #tooltip {
+    /* Cards */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 19px 21px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+    .panel-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .panel-title { font-family: var(--font-serif); font-size: 15px; font-weight: 700; margin: 0; }
+    .panel-sub { font-size: 12.5px; color: var(--muted); margin: 3px 0 0; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--ink);
+      border-radius: 10px; padding: 16px 18px; box-shadow: var(--shadow-sm);
+    }
+    .kpi.cyan { border-top-color: var(--accent); }
+    .kpi.orange { border-top-color: var(--accent-2); }
+    .kpi.ok { border-top-color: var(--ok); }
+    .kpi-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .kpi-value { font-family: var(--font-mono); font-size: 27px; font-weight: 700; line-height: 1.1; color: var(--ink); }
+    .kpi-value small { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+    .kpi-foot { margin-top: 7px; font-size: 12px; color: var(--muted); }
+
+    .split-2 { display: grid; grid-template-columns: 1.75fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .even-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 1060px) { .split-2, .even-2 { grid-template-columns: 1fr; } }
+
+    .chart-box { position: relative; height: 280px; width: 100%; }
+    .chart-box canvas { display: block; width: 100%; height: 100%; }
+    .chart-tip {
       position: absolute; pointer-events: none; display: none;
-      background: rgba(11, 15, 23, 0.96); border: 1px solid var(--live);
-      border-radius: 8px; padding: 8px 10px; font-family: var(--mono);
-      font-size: 11px; line-height: 1.45; white-space: nowrap; z-index: 10;
+      background: var(--rail); color: #f4f7fb; border: 1px solid var(--rail-border);
+      font-family: var(--font-type); font-size: 11px; line-height: 1.5;
+      padding: 8px 10px; border-radius: 7px; white-space: nowrap; z-index: 15; box-shadow: var(--shadow-md);
     }
 
-    .station-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
-    .station-item { border: 1px solid var(--border); background: #0e1422; border-radius: 10px; padding: 11px 13px; cursor: pointer; }
-    .station-item:hover { border-color: #3b517a; }
-    .station-item.active { border-color: var(--live); background: rgba(34, 211, 238, 0.07); }
-    .st-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
-    .st-name { font-weight: 700; font-size: 13px; }
-    .st-id { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-    .st-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    /* Donut */
+    .donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .donut-legend { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .dl-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+    .dl-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 7px; }
 
-    .comp-row { margin-bottom: 10px; }
-    .comp-row:last-child { margin-bottom: 0; }
-    .comp-label { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); margin-bottom: 4px; color: var(--muted); }
-    .comp-label strong { color: var(--text); }
-    .comp-track { height: 10px; background: #0d1320; border-radius: 999px; overflow: hidden; }
-    .comp-fill { height: 100%; border-radius: 999px; }
+    /* Fleet horizontal rows */
+    .hbar-row {
+      display: grid;
+      grid-template-columns: minmax(170px, 1.3fr) minmax(130px, 1fr) 2fr auto auto;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .hbar-row:last-child { border-bottom: none; }
+    @media (max-width: 900px) { .hbar-row { grid-template-columns: 1fr; gap: 8px; } }
+    .hbar-track { height: 9px; background: var(--track-bg); border-radius: 99px; overflow: hidden; }
+    .hbar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
 
-    .table-wrap { overflow-x: auto; border: 1px solid #1e2940; border-radius: 10px; background: #0d1320; }
-    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
-    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #1a2336; white-space: nowrap; }
-    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); background: #11192a; }
+    /* User Linkage Cards */
+    .user-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .user-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+      padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px;
+    }
+    .user-head { display: flex; align-items: center; gap: 12px; }
+    .u-avatar {
+      width: 44px; height: 44px; border-radius: 50%; background: var(--grad); color: #fff;
+      font-family: var(--font-serif); font-weight: 700; font-size: 15px; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .u-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    }
+    .u-stat span { display: block; font-family: var(--font-type); font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .u-stat strong { display: block; font-family: var(--font-mono); font-size: 14px; color: var(--ink); margin-top: 2px; }
+    .chip-link-list { display: flex; flex-direction: column; gap: 7px; }
+    .chip-link-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border);
+    }
+
+    /* Compression bars */
+    .comp-row { margin-bottom: 12px; }
+    .comp-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; color: var(--muted); }
+    .comp-label strong { color: var(--ink); font-family: var(--font-mono); }
+    .comp-track { height: 10px; background: var(--track-bg); border-radius: 99px; overflow: hidden; }
+    .comp-fill { height: 100%; border-radius: 99px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+    th {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--muted); background: var(--surface-alt); font-weight: 700;
+    }
     tr:last-child td { border-bottom: none; }
-    tr.row-replayed td { background: rgba(245, 158, 11, 0.05); }
-    tr.row-alert td { background: rgba(248, 113, 113, 0.06); }
+    tr.row-replayed td { background: var(--warn-soft); }
+    tr.row-alert td { background: var(--danger-soft); }
 
-    .badge { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; }
-    .b-live { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
-    .b-replayed { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .b-ok { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
-    .b-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .b-bad { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
-    .b-muted { background: rgba(138, 154, 181, 0.16); color: #cbd5e1; }
+    /* Forms */
+    label.field-label {
+      display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--muted); margin: 11px 0 4px;
+    }
+    input, select.field-input {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      font-family: var(--font-ui); font-size: 13px;
+    }
+    input:focus, select.field-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .form-msg { margin-top: 8px; font-family: var(--font-type); font-size: 12px; min-height: 16px; }
+    .form-msg.ok { color: var(--ok); }
+    .form-msg.err { color: var(--danger); }
 
-    footer { margin-top: 16px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    /* Modal */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(10, 13, 20, 0.65);
+      z-index: 250; place-items: center; padding: 20px;
+    }
+    .modal-bg.show { display: grid; }
+    .modal-card {
+      width: 100%; max-width: 470px; background: var(--surface); color: var(--ink);
+      border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; box-shadow: var(--shadow-lg);
+    }
+    .modal-card h3 { margin: 0 0 6px; font-size: 18px; }
   </style>
 </head>
 <body>
-  <div class="accent-bar"></div>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sb-head" data-tip="AeroDose Owner Console — full fleet telemetry, user linkage, and registry controls">
+        <div class="sb-logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
         <div>
-          <h1>AeroDose Live Telemetry Monitor</h1>
-          <div class="subtitle">Auto-logs any online AeroChip &bull; Click Stop anytime to pause logging</div>
+          <div class="sb-brand">AeroDose</div>
+          <div class="sb-sub">Owner Console</div>
         </div>
       </div>
-      <div class="header-actions">
-        <span class="pill"><span class="dot offline" id="connDot"></span><span id="connText">Connecting</span></span>
-        <span class="pill sim">Simulated Prototype</span>
-        <select class="btn" id="tzSelect" title="Display timezone" style="padding:7px 10px;">
-          <option value="Asia/Kolkata">TZ: IST (+05:30)</option>
-          <option value="UTC">TZ: UTC</option>
-          <option value="local">TZ: Browser Local</option>
-        </select>
-        <button class="btn" id="toggleAutoBtn">Auto-Refresh: ON</button>
-        <a class="btn" href="/registry">AeroChips &amp; Users</a>
-        <a class="btn" href="/kitchen" target="_blank">Virtual Kitchen &rarr;</a>
-        <a class="btn primary" href="/api/v1/csv" download>Download ML CSV</a>
-        <button class="btn" id="logoutBtn">Log Out</button>
-      </div>
-    </header>
 
-    <section class="kpis">
-      <div class="card">
-        <div class="kpi-label"><span>Gross Mass</span><span id="kpiChipTag">—</span></div>
-        <div class="kpi-val" id="kpiMass">—<span class="unit">kg</span></div>
-        <div class="kpi-sub" id="kpiTareNote">Tare not set yet</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label"><span>Chip Status</span><span id="kpiBadge">—</span></div>
-        <div class="kpi-val" id="kpiAge">—<span class="unit">s ago</span></div>
-        <div class="kpi-sub" id="kpiLink">RSSI: — | Boot: —</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label"><span>Flash Ring Buffer</span><span>60,000 cap</span></div>
-        <div class="kpi-val" id="kpiQueue">0<span class="unit">queued</span></div>
-        <div class="mini-bar"><div id="queueBar"></div></div>
-        <div class="kpi-sub" id="kpiDropped">Dropped: 0 | 585 KB ring</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label"><span>Logged Rows</span><span>Idempotent</span></div>
-        <div class="kpi-val" id="kpiSaved">0<span class="unit">rows</span></div>
-        <div class="kpi-sub" id="kpiDedup">Replayed: 0 | Dups: 0 | Paused: 0</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label"><span>Bit-Pack Efficiency</span><span>CRC-8</span></div>
-        <div class="kpi-val">10<span class="unit">B/rec</span></div>
-        <div class="kpi-sub">3.2&times; vs CSV &bull; ~31&times; vs JSON</div>
-      </div>
-    </section>
+      <div class="sb-section">Console</div>
+      <button class="nav-btn active" data-page="overview" data-tip="Fleet overview, live consumption curve, stock share, and actionable insights">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        Overview
+      </button>
+      <button class="nav-btn" data-page="users" data-tip="Inspect every AeroUser alongside their linked AeroDoses and aggregate statistics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Users &amp; Links
+      </button>
+      <button class="nav-btn" data-page="telemetry" data-tip="Inspect 10-byte compression, clock drift health, counters, and raw packet feed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 4 3 5-7"/></svg>
+        Telemetry &amp; Storage
+      </button>
+      <button class="nav-btn" data-page="registry" data-tip="Register new AeroChips, create AeroUsers, edit tare weights, and copy QR links">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zm4 4h3v3h-3zm0-4h3m-7 7h3"/></svg>
+        Registry &amp; QR
+      </button>
 
-    <section class="main-grid">
-      <div class="card">
-        <div class="panel-head">
-          <div class="panel-title">Gross Mass History <span style="color:var(--muted);font-weight:500;" id="chartSubtitle"></span></div>
-          <div class="legend">
-            <span><i class="swatch" style="background:var(--live)"></i> Live</span>
-            <span><i class="swatch diamond" style="background:var(--replayed)"></i> Replayed</span>
-            <span><i class="swatch" style="background:var(--danger)"></i> Anomaly / Step</span>
+      <div class="sb-section">Tools</div>
+      <a class="sb-ext" href="/kitchen" target="_blank" data-tip="Open the browser-based Virtual Kitchen simulator in a new tab">
+        Virtual Kitchen <span>&rarr;</span>
+      </a>
+      <a class="sb-ext" href="/api/v1/csv" download data-tip="Download the complete ML-ready telemetry CSV file">
+        Download ML CSV <span>&darr;</span>
+      </a>
+      <a class="sb-ext" href="/registry" data-tip="Open the dedicated full-page Registry & QR table view">
+        Standalone Registry <span>&rarr;</span>
+      </a>
+
+      <div class="sb-summary" data-tip="Live aggregate counts across all registered AeroUsers and AeroDoses">
+        <div class="sb-sum-title">Fleet Snapshot</div>
+        <div class="sb-stat"><span>AeroUsers</span><strong id="sbUsers">0</strong></div>
+        <div class="sb-stat"><span>AeroDoses</span><strong id="sbChips">0</strong></div>
+        <div class="sb-stat"><span>Online Now</span><strong id="sbOnline">0</strong></div>
+        <div class="sb-stat"><span>Unassigned</span><strong id="sbUnassigned">0</strong></div>
+        <div class="sb-stat"><span>Total Rows</span><strong id="sbRows">0</strong></div>
+      </div>
+
+      <div class="sb-footer">
+        <div class="sb-avatar">AK</div>
+        <div class="sb-user-meta">
+          <div class="sb-user-name">Owner Admin</div>
+          <div class="sb-user-role">Maker Access</div>
+        </div>
+        <button class="sb-logout" id="logoutBtn" data-tip="Sign out and return to the login portal">Exit</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <div class="accent-line"></div>
+      <div class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle">Overview</h1>
+          <p id="pageSub">Fleet-wide LPG inventory and AeroChip health</p>
+        </div>
+        <div class="topbar-right">
+          <span class="badge b-plain" style="background:var(--surface-alt);border:1px solid var(--border);color:var(--ink);" data-tip="Server polling connection status">
+            <span class="conn-dot offline" id="connDot"></span>
+            <span id="connText">Connecting</span>
+          </span>
+          <div class="theme-bar">
+            <select class="theme-select" data-ad-theme-select data-tip="Choose your preferred color palette across Owner and Customer portals">
+              <option value="signature">Theme: AeroDose</option>
+              <option value="nord">Theme: Nord</option>
+              <option value="tokyonight">Theme: Tokyo Night</option>
+              <option value="gruvbox">Theme: Gruvbox</option>
+              <option value="catppuccin">Theme: Catppuccin</option>
+            </select>
+            <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
+          </div>
+          <select class="theme-select" id="tzSelect" data-tip="Switch timestamp display timezone across all charts and tables">
+            <option value="Asia/Kolkata">IST (+05:30)</option>
+            <option value="UTC">UTC</option>
+            <option value="local">Browser Local</option>
+          </select>
+          <button class="btn btn-sm" id="toggleAutoBtn" data-tip="Toggle automatic 2.5-second live polling">Auto: ON</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- =================== TAB 1: OVERVIEW =================== -->
+        <div class="page-view active" id="view-overview">
+          <div class="hero-banner" data-tip="Simulated prototype monitor — readings are clearly labeled and not safety-certified">
+            <div>
+              <div class="hb-eyebrow">AeroDose Fleet Control</div>
+              <h2 class="hb-title">Every AeroDose, linked and accounted for.</h2>
+              <p class="hb-desc">Monitor live LPG consumption, inspect which AeroUser owns each device, and spot offline replays or unset tare weights at a glance.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:2;">
+              <button class="btn btn-primary" onclick="goPage('users')" data-tip="Jump to bidirectional AeroUser to AeroDose linkage cards">View User Links</button>
+              <a class="btn" href="/kitchen" target="_blank" data-tip="Launch the interactive virtual restaurant LPG simulator">Open Kitchen Sim</a>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi cyan" data-tip="Total estimated LPG remaining across all AeroDoses with verified empty tare weights">
+              <div class="kpi-label"><span>Fleet Usable LPG</span></div>
+              <div class="kpi-value" id="kpiLpg">—<small>kg</small></div>
+              <div class="kpi-foot" id="kpiLpgNote">Verified tare coverage</div>
+            </div>
+            <div class="kpi ok" data-tip="AeroChips transmitting fresh telemetry within the last 15 seconds">
+              <div class="kpi-label"><span>Active AeroChips</span></div>
+              <div class="kpi-value" id="kpiOnline">0<small>/ 0</small></div>
+              <div class="kpi-foot" id="kpiOnlineNote">Status breakdown</div>
+            </div>
+            <div class="kpi orange" data-tip="Total registered AeroUser accounts linked inside SQLite">
+              <div class="kpi-label"><span>Registered AeroUsers</span></div>
+              <div class="kpi-value" id="kpiUsers">0<small>users</small></div>
+              <div class="kpi-foot" id="kpiUnassignedNote">0 unassigned AeroDoses</div>
+            </div>
+            <div class="kpi" data-tip="Persistent SQLite measurement count surviving server restarts">
+              <div class="kpi-label"><span>Logged Readings</span></div>
+              <div class="kpi-value" id="kpiSaved">0<small>rows</small></div>
+              <div class="kpi-foot" id="kpiDedup">Replayed and duplicate stats</div>
+            </div>
+          </div>
+
+          <div class="panel-head" style="margin-bottom:8px;">
+            <h2 class="panel-title">Fleet Insights</h2>
+          </div>
+          <div class="insights-grid" id="insightsGrid"></div>
+
+          <div class="split-2">
+            <div class="panel" style="margin-bottom:0;">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Live Mass Curve</h2>
+                  <p class="panel-sub" id="chartSub">Filter to any AeroChip to inspect live and replayed readings</p>
+                </div>
+                <select class="theme-select" id="chartFilter" data-tip="Choose whether to plot all stations or one specific AeroChip"></select>
+              </div>
+              <div class="chart-box" id="chartBox">
+                <canvas id="massChart"></canvas>
+                <div class="chart-tip" id="chartTip"></div>
+              </div>
+            </div>
+
+            <div class="panel" style="margin-bottom:0;">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">LPG Stock Share</h2>
+                  <p class="panel-sub">Distribution across cylinders with set tare</p>
+                </div>
+              </div>
+              <div class="donut-wrap">
+                <canvas id="ownerDonut" width="210" height="210" style="width:210px;height:210px;" data-tip="Proportional share of usable LPG held by each station"></canvas>
+                <div class="donut-legend" id="ownerDonutLegend"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:18px;">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Fleet Status &amp; Owner Linkage</h2>
+                <p class="panel-sub">Each station shows its linked AeroUser, remaining LPG, and two-way logging control</p>
+              </div>
+            </div>
+            <div id="fleetRows"></div>
           </div>
         </div>
-        <div class="chart-box" id="chartBox">
-          <canvas id="massChart"></canvas>
-          <div id="tooltip"></div>
+
+        <!-- =================== TAB 2: USERS & LINKS =================== -->
+        <div class="page-view" id="view-users">
+          <div class="hero-banner cyl-style" data-tip="Bidirectional database mapping via aerochips.owner_email linking AeroUsers to AeroDoses">
+            <div>
+              <div class="hb-eyebrow" style="color:#ffd1a6;">User Linkage Directory</div>
+              <h2 class="hb-title">AeroUsers &amp; Linked AeroDoses</h2>
+              <p class="hb-desc">See every AeroUser with their aggregate gas statistics and assigned chips, or reassign any AeroDose straight from the table below.</p>
+            </div>
+            <button class="btn btn-primary" onclick="goPage('registry')" data-tip="Add a new AeroUser or AeroChip in Registry & QR">Add User / Chip</button>
+          </div>
+
+          <div id="unassignedBanner" class="panel" style="display:none;border-left:4px solid var(--accent-2);" data-tip="AeroDoses without an owner_email appear here until assigned"></div>
+
+          <div class="user-grid" id="userCardsGrid"></div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">AeroDose to AeroUser Lookup</h2>
+                <p class="panel-sub">Change the dropdown in any row to link or unlink that AeroDose immediately</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-tip="Unique hardware or simulator identifier">AeroChip ID</th>
+                    <th data-tip="Friendly station display label">Station Name</th>
+                    <th data-tip="Assigned cylinder label">Cylinder</th>
+                    <th data-tip="Live online/paused/offline status">Status</th>
+                    <th data-tip="Estimated LPG remaining using verified tare">Est. LPG</th>
+                    <th data-tip="Adaptive P50 depletion forecast">ETA (P50)</th>
+                    <th data-tip="Select the AeroUser account linked to this AeroDose">Linked AeroUser</th>
+                    <th data-tip="Open full edit modal for this AeroChip">Edit</th>
+                  </tr>
+                </thead>
+                <tbody id="linkLookupBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================== TAB 3: TELEMETRY & STORAGE =================== -->
+        <div class="page-view" id="view-telemetry">
+          <div class="kpi-grid">
+            <div class="kpi ok" data-tip="Device clock agreed with server arrival within ±30 seconds">
+              <div class="kpi-label"><span>Clock OK</span></div>
+              <div class="kpi-value" id="clkOk">0</div>
+              <div class="kpi-foot">Within ±30s of server</div>
+            </div>
+            <div class="kpi orange" data-tip="Non-replayed reading arrived more than ±30 seconds off server time">
+              <div class="kpi-label"><span>Clock Drift Warnings</span></div>
+              <div class="kpi-value" id="clkDrift">0</div>
+              <div class="kpi-foot">Check NTP sync on device</div>
+            </div>
+            <div class="kpi cyan" data-tip="Buffered records recovered from flash ring buffer after an outage">
+              <div class="kpi-label"><span>Delayed Replays</span></div>
+              <div class="kpi-value" id="clkReplay">0</div>
+              <div class="kpi-foot">Recovered from 10 B ring</div>
+            </div>
+            <div class="kpi" data-tip="Readings sent while NTP clock had not synced yet">
+              <div class="kpi-label"><span>Unsynced Boot</span></div>
+              <div class="kpi-value" id="clkUnsynced">0</div>
+              <div class="kpi-foot">Awaiting NTP fix</div>
+            </div>
+          </div>
+
+          <div class="even-2">
+            <div class="panel" style="margin-bottom:0;" data-tip="Byte footprint comparison for AeroChip’s custom 10-byte bit-packed record with CRC-8">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Flash Storage Footprint</h2>
+                  <p class="panel-sub">Bytes per reading inside LittleFS 585 KB ring buffer</p>
+                </div>
+              </div>
+              <div class="comp-row">
+                <div class="comp-label"><span>Rich JSON payload</span><strong>~310 B (~16.5 h @ 30 s)</strong></div>
+                <div class="comp-track"><div class="comp-fill" style="width:100%;background:var(--muted);"></div></div>
+              </div>
+              <div class="comp-row">
+                <div class="comp-label"><span>Minimal plaintext CSV</span><strong>32 B (~6.7 d @ 30 s)</strong></div>
+                <div class="comp-track"><div class="comp-fill" style="width:10.3%;background:var(--accent-2);"></div></div>
+              </div>
+              <div class="comp-row">
+                <div class="comp-label"><span>AeroChip PackedRecord (CRC-8)</span><strong>10 B (20.8 d @ 30 s)</strong></div>
+                <div class="comp-track"><div class="comp-fill" style="width:3.2%;background:var(--ok);"></div></div>
+              </div>
+            </div>
+
+            <div class="panel" style="margin-bottom:0;" data-tip="Persistent SQLite ingestion counters that survive server restarts">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Ingestion Counters</h2>
+                  <p class="panel-sub">Idempotent deduplication and pause handling</p>
+                </div>
+              </div>
+              <div class="u-stats" style="grid-template-columns:repeat(2,1fr);gap:10px;">
+                <div class="u-stat"><span>Rows Saved</span><strong id="stSaved">0</strong></div>
+                <div class="u-stat"><span>Replayed Recovered</span><strong id="stReplayed">0</strong></div>
+                <div class="u-stat"><span>Duplicates Skipped</span><strong id="stDup">0</strong></div>
+                <div class="u-stat"><span>Paused / Rejected</span><strong id="stPaused">0 / 0</strong></div>
+              </div>
+              <div style="margin-top:12px;font-size:11.5px;color:var(--muted);" class="mono" id="pathsLabel">DB / CSV paths</div>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:18px;">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Latest Logged Readings</h2>
+                <p class="panel-sub">Most recent 30 telemetry packets received by the server</p>
+              </div>
+              <a class="btn btn-primary btn-sm" href="/api/v1/csv" download data-tip="Download full CSV dataset for ML training">Export CSV</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-tip="Device sequence number">Seq</th>
+                    <th id="thMeasuredAt" data-tip="Device timestamp rendered in selected timezone">Measured At</th>
+                    <th data-tip="Source AeroChip identifier">AeroChip ID</th>
+                    <th data-tip="Cylinder mounted on scale">Cylinder</th>
+                    <th data-tip="Total weight on scale (kg)">Mass (kg)</th>
+                    <th data-tip="Estimated LPG remaining (kg)">Est. LPG</th>
+                    <th data-tip="Firmware signal quality class">Quality</th>
+                    <th data-tip="Clock verification status vs server arrival">Clock</th>
+                    <th data-tip="Live upload or replayed from flash buffer">Source</th>
+                    <th data-tip="Wi-Fi signal strength in dBm">RSSI</th>
+                  </tr>
+                </thead>
+                <tbody id="eventsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================== TAB 4: REGISTRY & QR =================== -->
+        <div class="page-view" id="view-registry">
+          <div class="hero-banner cyl-style" data-tip="Manage simple ID + Key pairing credentials and user accounts stored in data/aerodose.db">
+            <div>
+              <div class="hb-eyebrow" style="color:#ffd1a6;">SQLite Registry</div>
+              <h2 class="hb-title">Provision AeroChips &amp; AeroUsers</h2>
+              <p class="hb-desc">Generate QR pairing links, update empty cylinder tare weights, pause logging remotely, and manage accounts in one place.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Registered AeroChips</h2>
+                <p class="panel-sub">Any new AeroChip sending telemetry registers automatically with logging enabled</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-tip="Unique chip ID">ID</th>
+                    <th data-tip="Friendly station name">Name</th>
+                    <th data-tip="Current cylinder label">Cylinder</th>
+                    <th data-tip="Empty cylinder weight in kg">Tare</th>
+                    <th data-tip="Linked AeroUser owner">Owner</th>
+                    <th data-tip="Shared simple login key">Key</th>
+                    <th data-tip="Click Copy to grab aerodose://pair URI">QR Pairing</th>
+                    <th data-tip="Two-way auto-logging flag">Logging</th>
+                    <th data-tip="Edit, pause, or delete this chip">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="regChipsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="even-2">
+            <div class="panel" style="margin-bottom:0;">
+              <h2 class="panel-title">Add New AeroChip</h2>
+              <form id="addChipForm">
+                <label class="field-label">AeroChip ID</label>
+                <input id="cId" placeholder="kitchen-04" required />
+                <label class="field-label">Friendly Name</label>
+                <input id="cName" placeholder="Soup Burner" />
+                <label class="field-label">Cylinder Name</label>
+                <input id="cCyl" placeholder="19kg Commercial Cyl" />
+                <label class="field-label">Tare Weight (kg)</label>
+                <input id="cTare" type="number" step="0.01" placeholder="19.00" />
+                <label class="field-label">Owner AeroUser</label>
+                <select class="field-input" id="cOwnerSel"></select>
+                <label class="field-label">Login Key (optional auto-generate)</label>
+                <input id="cKey" placeholder="Leave blank to auto-generate" />
+                <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px;" data-tip="Create this AeroChip inside SQLite">Register AeroChip</button>
+                <div class="form-msg" id="addChipMsg"></div>
+              </form>
+            </div>
+
+            <div class="panel" style="margin-bottom:0;">
+              <h2 class="panel-title">Create AeroUser Account</h2>
+              <form id="addUserForm">
+                <label class="field-label">Full Name</label>
+                <input id="uName" placeholder="Cafe Ember" required />
+                <label class="field-label">Login Initials</label>
+                <input id="uInit" placeholder="CE" maxlength="6" required />
+                <label class="field-label">Email Address</label>
+                <input id="uEmail" type="email" placeholder="cafe@aerodose.local" required />
+                <label class="field-label">Role</label>
+                <select class="field-input" id="uRole">
+                  <option value="customer">Customer (Portal only)</option>
+                  <option value="owner">Owner (Full Console)</option>
+                </select>
+                <label class="field-label">Password (min 4 chars)</label>
+                <input id="uPass" type="password" placeholder="At least 4 characters" required />
+                <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px;" data-tip="Create a new customer or owner login with salted scrypt password hashing">Create AeroUser</button>
+                <div class="form-msg" id="addUserMsg"></div>
+              </form>
+            </div>
+          </div>
         </div>
       </div>
+    </div>
+  </div>
 
-      <div class="card">
-        <div class="panel-head">
-          <div class="panel-title">AeroChips</div>
-          <button class="btn sm" id="allChipsBtn">All</button>
+  <!-- Edit AeroChip Modal -->
+  <div class="modal-bg" id="editModal">
+    <div class="modal-card">
+      <h3>Edit AeroChip <span class="mono" id="eIdTitle" style="color:var(--accent);"></span></h3>
+      <form id="editForm">
+        <input type="hidden" id="eId" />
+        <label class="field-label">Friendly Name</label>
+        <input id="eName" required />
+        <label class="field-label">Cylinder Name</label>
+        <input id="eCyl" required />
+        <label class="field-label">Empty Tare Weight (kg)</label>
+        <input id="eTare" type="number" step="0.01" />
+        <label class="field-label">Linked AeroUser</label>
+        <select class="field-input" id="eOwnerSel"></select>
+        <label class="field-label">Login Key</label>
+        <input id="eKey" />
+        <div style="display:flex;gap:10px;margin-top:18px;">
+          <button class="btn btn-primary" type="submit" style="flex:1;" data-tip="Save changes immediately to SQLite">Save Changes</button>
+          <button class="btn" type="button" onclick="closeModal('editModal')" data-tip="Close without saving">Cancel</button>
         </div>
-        <div class="station-list" id="stationList">
-          <div style="font-size:12px;color:var(--muted);">Waiting for an AeroChip to come online…</div>
-        </div>
-
-        <div class="panel-title" style="margin-bottom:10px;">Storage Footprint Per Reading</div>
-        <div class="comp-row">
-          <div class="comp-label"><span>Rich JSON payload</span><strong>~310 B (~16.5 h @ 30 s)</strong></div>
-          <div class="comp-track"><div class="comp-fill" style="width:100%;background:#64748b;"></div></div>
-        </div>
-        <div class="comp-row">
-          <div class="comp-label"><span>Minimal plaintext CSV</span><strong>32 B (~6.7 d @ 30 s)</strong></div>
-          <div class="comp-track"><div class="comp-fill" style="width:10.3%;background:var(--replayed);"></div></div>
-        </div>
-        <div class="comp-row">
-          <div class="comp-label"><span>AeroChip PackedRecord</span><strong>10 B (20.8 d @ 30 s)</strong></div>
-          <div class="comp-track"><div class="comp-fill" style="width:3.2%;background:var(--ok);"></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="panel-head">
-        <div class="panel-title">Latest Logged Readings</div>
-        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);" id="csvPath">CSV: —</div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Seq</th>
-              <th id="thMeasuredAt">Measured At (IST)</th>
-              <th>aerochip_id</th>
-              <th>Cylinder</th>
-              <th>Mass (kg)</th>
-              <th>Est. LPG</th>
-              <th>Quality</th>
-              <th>Source</th>
-              <th>RSSI</th>
-              <th>Queue</th>
-            </tr>
-          </thead>
-          <tbody id="feedBody">
-            <tr><td colspan="10" style="color:var(--muted);text-align:center;padding:18px;">No packets logged yet.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <footer>
-      <span>Non-invasive weighing prototype &bull; Anomaly flags are investigation prompts, not leak detection.</span>
-      <span id="lastRefresh">Last poll: —</span>
-    </footer>
+      </form>
+    </div>
   </div>
 
   <script>
-    const state = { selectedChip: "", autoRefresh: true, series: [], hitPoints: [], tz: localStorage.getItem("ad_tz") || "Asia/Kolkata" };
     const $ = (id) => document.getElementById(id);
+    const state = {
+      page: "overview",
+      autoRefresh: true,
+      filterId: "",
+      tz: localStorage.getItem("ad_tz") || "Asia/Kolkata",
+      data: null,
+      timer: null,
+    };
+
+    AeroDoseTheme.initControls("light");
     $("tzSelect").value = state.tz;
 
-    function qualityBadge(q) {
-      if (q === "OK_STABLE") return `<span class="badge b-ok">${q}</span>`;
-      if (q === "OK_NOISY") return `<span class="badge b-warn">${q}</span>`;
-      if (["STEP_CHANGE","OUT_OF_RANGE","STUCK_READING","SENSOR_TIMEOUT"].includes(q)) return `<span class="badge b-bad">${q}</span>`;
-      return `<span class="badge b-muted">${q || "—"}</span>`;
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
-    function sourceBadge(s) {
-      return s === "replayed" ? `<span class="badge b-replayed">REPLAYED</span>` : `<span class="badge b-live">LIVE</span>`;
+    function inferCap(name) {
+      const s = String(name || "");
+      if (s.includes("47.5")) return 47.5;
+      if (s.includes("14.2")) return 14.2;
+      return 19.0;
+    }
+    function fmtTs(ts, shortOnly = false) {
+      if (!ts) return "—";
+      if (ts.startsWith("UNSYNCED_")) return shortOnly ? ts.replace("UNSYNCED_", "up ") : ts;
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return ts;
+      const opts = state.tz === "local" ? {} : { timeZone: state.tz };
+      if (shortOnly) return d.toLocaleTimeString("en-GB", { ...opts, hour12: false });
+      return d.toLocaleString("en-CA", { ...opts, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false }).replace(", ", " ");
     }
     function statusBadge(st) {
-      if (st === "ONLINE") return `<span class="badge b-ok">ONLINE</span>`;
-      if (st === "PAUSED") return `<span class="badge b-warn">PAUSED</span>`;
-      if (st === "STALE") return `<span class="badge b-warn">STALE</span>`;
-      return `<span class="badge b-bad">OFFLINE</span>`;
+      const cls = st === "ONLINE" ? "b-online" : st === "PAUSED" ? "b-paused" : st === "STALE" ? "b-stale" : "b-offline";
+      return `<span class="badge ${cls}" data-tip="Live device telemetry status: ${esc(st)}">${esc(st)}</span>`;
     }
-    function formatTs(tsStr, shortOnly = false) {
-      if (!tsStr) return "—";
-      if (tsStr.startsWith("UNSYNCED_")) return shortOnly ? tsStr.replace("UNSYNCED_", "up ") : tsStr;
-      const d = new Date(tsStr);
-      if (isNaN(d.getTime())) return tsStr;
-      const opts = state.tz === "local" ? {} : { timeZone: state.tz };
-      if (shortOnly) {
-        return d.toLocaleTimeString("en-GB", { ...opts, hour12: false });
-      }
-      return d.toLocaleString("en-CA", { ...opts, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(", ", " ");
-    }
+    function openModal(id) { $(id).classList.add("show"); }
+    function closeModal(id) { $(id).classList.remove("show"); }
 
-    function shortTime(tsStr) {
-      return formatTs(tsStr, true);
+    const PAGE_META = {
+      overview: ["Overview", "Fleet-wide LPG inventory and AeroChip health"],
+      users: ["Users & Links", "Bidirectional mapping between AeroUsers and AeroDoses"],
+      telemetry: ["Telemetry & Storage", "Compression efficiency, clock verification, and packet stream"],
+      registry: ["Registry & QR", "Manage AeroChips, AeroUsers, tare weights, and pairing keys"],
+    };
+    function goPage(page) {
+      state.page = page;
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+      document.querySelectorAll(".page-view").forEach((v) => v.classList.toggle("active", v.id === "view-" + page));
+      $("pageTitle").textContent = PAGE_META[page][0];
+      $("pageSub").textContent = PAGE_META[page][1];
+      if (state.data) renderAll(state.data);
     }
+    document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => goPage(b.dataset.page)));
 
-    async function toggleChipLogging(e, id) {
-      e.stopPropagation();
-      await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" });
+    $("tzSelect").addEventListener("change", () => {
+      state.tz = $("tzSelect").value;
+      localStorage.setItem("ad_tz", state.tz);
+      $("thMeasuredAt").textContent = `Measured At (${state.tz === "Asia/Kolkata" ? "IST" : state.tz === "UTC" ? "UTC" : "Local"})`;
+      if (state.data) renderAll(state.data);
+    });
+    $("toggleAutoBtn").addEventListener("click", () => {
+      state.autoRefresh = !state.autoRefresh;
+      $("toggleAutoBtn").textContent = `Auto: ${state.autoRefresh ? "ON" : "OFF"}`;
+    });
+    $("chartFilter").addEventListener("change", () => {
+      state.filterId = $("chartFilter").value;
       poll();
-    }
+    });
+    $("logoutBtn").addEventListener("click", () => {
+      fetch("/api/v1/portal/logout", { method: "POST" }).then(() => { location.href = "/"; });
+    });
+    window.addEventListener("ad-theme-change", () => { if (state.data) renderAll(state.data); });
+    window.addEventListener("resize", () => { if (state.data) renderAll(state.data); });
 
-    function renderStations(stations) {
-      const box = $("stationList");
-      if (!stations.length) {
-        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Waiting for an AeroChip to come online…</div>`;
-        return;
-      }
-      box.innerHTML = stations.map((s) => {
-        const active = state.selectedChip === s.aerochip_id ? "active" : "";
-        const ageTxt = s.seconds_since_seen !== null ? `${s.seconds_since_seen}s ago` : "no data yet";
-        return `
-          <div class="station-item ${active}" data-id="${s.aerochip_id}">
-            <div class="st-top">
-              <div>
-                <div class="st-name"><span class="dot ${s.status.toLowerCase()}" style="display:inline-block;margin-right:6px;"></span>${s.chip_name}</div>
-                <div class="st-id">${s.aerochip_id} &bull; ${s.cylinder_name}</div>
-              </div>
-              ${statusBadge(s.status)}
-            </div>
-            <div class="st-meta">
-              <span>${Number(s.gross_mass_kg).toFixed(2)} kg &bull; ${ageTxt}</span>
-              <button class="btn sm ${s.logging_enabled ? 'warn' : 'ok'}" onclick="toggleChipLogging(event, '${s.aerochip_id}')">${s.logging_enabled ? 'Stop Logging' : 'Start Logging'}</button>
-            </div>
-          </div>`;
-      }).join("");
-
-      box.querySelectorAll(".station-item").forEach((el) => {
-        el.addEventListener("click", () => {
-          const id = el.dataset.id;
-          state.selectedChip = state.selectedChip === id ? "" : id;
-          poll();
-        });
-      });
-    }
-
-    function renderFeed(rows) {
-      const tbody = $("feedBody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="10" style="color:var(--muted);text-align:center;padding:18px;">No packets logged yet.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.map((r) => {
-        const isAlert = ["STEP_CHANGE","OUT_OF_RANGE","STUCK_READING","SENSOR_TIMEOUT"].includes(r.quality);
-        const cls = isAlert ? "row-alert" : (r.source === "replayed" ? "row-replayed" : "");
-        return `
-          <tr class="${cls}">
-            <td>${r.seq || "—"}</td>
-            <td>${formatTs(r.measured_at)}</td>
-            <td style="color:#cffafe;font-weight:700;">${r.aerochip_id || "—"}</td>
-            <td>${r.cylinder_name || "—"}</td>
-            <td style="font-weight:700;">${r.gross_mass_kg}</td>
-            <td>${r.est_lpg_kg !== "" ? r.est_lpg_kg + " kg" : "—"}</td>
-            <td>${qualityBadge(r.quality)}</td>
-            <td>${sourceBadge(r.source)}</td>
-            <td>${r.rssi_dbm ? r.rssi_dbm + " dBm" : "—"}</td>
-            <td>${r.queue_depth !== "" ? r.queue_depth : "—"}</td>
-          </tr>`;
-      }).join("");
+    function chartColors() {
+      return [
+        AeroDoseTheme.cssVar("--accent", "#00a8f3"),
+        AeroDoseTheme.cssVar("--accent-2", "#ff7a2f"),
+        AeroDoseTheme.cssVar("--ok", "#0d9488"),
+        AeroDoseTheme.cssVar("--warn", "#d97706"),
+        "#818cf8",
+        "#ec4899",
+      ];
     }
 
     function drawChart(series) {
-      const canvas = $("massChart");
-      const box = $("chartBox");
+      const canvas = $("massChart"), box = $("chartBox"), tip = $("chartTip");
+      if (!canvas || !box || box.clientWidth === 0) return;
       const dpr = window.devicePixelRatio || 1;
       const w = box.clientWidth, h = box.clientHeight;
       canvas.width = w * dpr; canvas.height = h * dpr;
       const ctx = canvas.getContext("2d");
       ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
-      state.hitPoints = [];
 
-      if (!series.length) {
-        ctx.fillStyle = "#8a9ab5"; ctx.font = "13px ui-monospace, monospace";
-        ctx.textAlign = "center"; ctx.fillText("Waiting for telemetry points…", w / 2, h / 2);
+      const accent = AeroDoseTheme.cssVar("--accent", "#00a8f3");
+      const accent2 = AeroDoseTheme.cssVar("--accent-2", "#ff7a2f");
+      const danger = AeroDoseTheme.cssVar("--danger", "#dc2626");
+      const grid = AeroDoseTheme.cssVar("--chart-grid", "#e8ecf2");
+      const muted = AeroDoseTheme.cssVar("--muted", "#5d687b");
+
+      if (!series || !series.length) {
+        ctx.fillStyle = muted; ctx.font = "13px 'Helvetica Neue', Arial, sans-serif";
+        ctx.textAlign = "center"; ctx.fillText("Waiting for telemetry readings…", w / 2, h / 2);
         return;
       }
-      const pad = { top: 20, right: 20, bottom: 32, left: 54 };
-      const plotW = w - pad.left - pad.right, plotH = h - pad.top - pad.bottom;
-      const vals = series.map((r) => parseFloat(r.gross_mass_kg));
-      let minV = Math.min(...vals), maxV = Math.max(...vals);
-      if (minV === maxV) { minV = Math.max(-1, minV - 1); maxV += 1; }
-      else { const m = (maxV - minV) * 0.14; minV -= m; maxV += m; }
-      const xAt = (i) => series.length === 1 ? pad.left + plotW / 2 : pad.left + (i / (series.length - 1)) * plotW;
-      const yAt = (v) => pad.top + ((maxV - v) / (maxV - minV)) * plotH;
 
-      ctx.strokeStyle = "#1b263b"; ctx.lineWidth = 1;
-      ctx.fillStyle = "#7c8da9"; ctx.font = "11px ui-monospace, monospace";
+      const vals = series.map((r) => parseFloat(r.gross_mass_kg) || 0);
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      if (minV === maxV) { minV = Math.max(0, minV - 1); maxV += 1; }
+      else { const padM = (maxV - minV) * 0.16; minV = Math.max(0, minV - padM); maxV += padM; }
+
+      const pad = { top: 20, right: 20, bottom: 28, left: 50 };
+      const pw = w - pad.left - pad.right, ph = h - pad.top - pad.bottom;
+      const xAt = (i) => series.length === 1 ? pad.left + pw / 2 : pad.left + (i / (series.length - 1)) * pw;
+      const yAt = (v) => pad.top + ((maxV - v) / (maxV - minV)) * ph;
+
+      ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.fillStyle = muted; ctx.font = "11px 'JetBrains Mono', monospace";
       ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      for (let g = 0; g <= 5; g++) {
-        const v = minV + (g / 5) * (maxV - minV), y = yAt(v);
+      for (let g = 0; g <= 4; g++) {
+        const v = minV + (g / 4) * (maxV - minV), y = yAt(v);
         ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
         ctx.fillText(v.toFixed(1), pad.left - 8, y);
       }
+      ctx.setLineDash([]);
 
-      if (series.length > 1) {
-        ctx.beginPath();
-        series.forEach((r, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(vals[i])) : ctx.lineTo(xAt(i), yAt(vals[i])));
-        ctx.strokeStyle = "rgba(34, 211, 238, 0.75)"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.lineTo(xAt(series.length - 1), h - pad.bottom); ctx.lineTo(xAt(0), h - pad.bottom); ctx.closePath();
+      const pts = series.map((r, i) => ({ x: xAt(i), y: yAt(parseFloat(r.gross_mass_kg) || 0), r }));
+      if (pts.length > 1) {
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const cx = (pts[i].x + pts[i + 1].x) / 2;
+          ctx.bezierCurveTo(cx, pts[i].y, cx, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y);
+        }
+        ctx.strokeStyle = accent; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.lineTo(pts[pts.length - 1].x, h - pad.bottom);
+        ctx.lineTo(pts[0].x, h - pad.bottom);
+        ctx.closePath();
         const grad = ctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
-        grad.addColorStop(0, "rgba(34, 211, 238, 0.16)"); grad.addColorStop(1, "rgba(34, 211, 238, 0)");
+        grad.addColorStop(0, "rgba(0,168,243,0.18)");
+        grad.addColorStop(1, "rgba(0,168,243,0.0)");
         ctx.fillStyle = grad; ctx.fill();
       }
 
-      series.forEach((r, i) => {
-        const x = xAt(i), y = yAt(vals[i]);
-        const isAlert = ["STEP_CHANGE","OUT_OF_RANGE","STUCK_READING","SENSOR_TIMEOUT"].includes(r.quality);
-        if (r.source === "replayed") {
-          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
-          ctx.fillStyle = "#f59e0b"; ctx.fillRect(-4, -4, 8, 8); ctx.restore();
-        } else {
-          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fillStyle = "#22d3ee"; ctx.fill();
+      pts.forEach((p) => {
+        const q = p.r.quality;
+        if (q === "STEP_CHANGE") {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fillStyle = danger; ctx.fill();
+        } else if (p.r.source === "replayed") {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = accent2; ctx.fill();
         }
-        if (isAlert) {
-          ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.strokeStyle = "#f87171"; ctx.lineWidth = 2; ctx.stroke();
-        }
-        state.hitPoints.push({ x, y, r });
       });
 
-      ctx.fillStyle = "#7c8da9"; ctx.textAlign = "center"; ctx.textBaseline = "top";
-      [...new Set([0, Math.floor((series.length - 1) / 2), series.length - 1])].forEach((idx) => {
-        ctx.fillText(shortTime(series[idx].measured_at), xAt(idx), h - pad.bottom + 8);
+      ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      [...new Set([0, Math.floor((pts.length - 1) / 2), pts.length - 1])].forEach((i) => {
+        ctx.fillText(fmtTs(pts[i].r.measured_at, true), pts[i].x, h - pad.bottom + 8);
       });
+
+      canvas.onmousemove = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        let best = pts[0], bd = Infinity;
+        for (const p of pts) { const d = Math.abs(p.x - mx); if (d < bd) { bd = d; best = p; } }
+        if (!best || bd > 28) { tip.style.display = "none"; return; }
+        tip.innerHTML = `${best.r.aerochip_id} | ${best.r.gross_mass_kg} kg gross<br>${fmtTs(best.r.measured_at)}<br>${best.r.quality} | ${best.r.source}`;
+        tip.style.display = "block";
+        tip.style.left = Math.max(6, Math.min(rect.width - tip.offsetWidth - 8, best.x + 12)) + "px";
+        tip.style.top = Math.max(6, best.y - tip.offsetHeight - 8) + "px";
+      };
+      canvas.onmouseleave = () => { tip.style.display = "none"; };
     }
 
-    function setupTooltip() {
-      const canvas = $("massChart"), tip = $("tooltip");
-      canvas.addEventListener("mousemove", (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-        let best = null, bestD = 18;
-        for (const p of state.hitPoints) { const d = Math.hypot(p.x - mx, p.y - my); if (d < bestD) { bestD = d; best = p; } }
-        if (!best) { tip.style.display = "none"; return; }
-        const r = best.r;
-        tip.innerHTML = `<strong>${r.gross_mass_kg} kg</strong> (${r.source})<br>${r.aerochip_id} #${r.seq || "—"}<br>${r.cylinder_name}<br>${formatTs(r.measured_at)}`;
-        tip.style.display = "block";
-        tip.style.left = (best.x + 12 + tip.offsetWidth > rect.width ? best.x - tip.offsetWidth - 12 : best.x + 12) + "px";
-        tip.style.top = Math.max(8, best.y - tip.offsetHeight - 6) + "px";
+    function drawDonut(stations) {
+      const canvas = $("ownerDonut"), ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1, size = 210;
+      canvas.width = size * dpr; canvas.height = size * dpr;
+      ctx.scale(dpr, dpr); ctx.clearRect(0, 0, size, size);
+
+      const cols = chartColors();
+      const withLpg = stations.filter((s) => s.est_lpg_num !== null && s.est_lpg_num > 0);
+      const total = withLpg.reduce((a, s) => a + s.est_lpg_num, 0);
+      const cx = size / 2, cy = size / 2, r = 74, lw = 24;
+
+      if (!withLpg.length) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = AeroDoseTheme.cssVar("--track-bg", "#e5e9f0"); ctx.lineWidth = lw; ctx.stroke();
+        ctx.fillStyle = AeroDoseTheme.cssVar("--muted", "#5d687b");
+        ctx.font = "600 12px 'Courier Prime', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("Set tare", cx, cy);
+        $("ownerDonutLegend").innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;">Set empty tare weights to view LPG stock share.</div>`;
+        return;
+      }
+
+      let ang = -Math.PI / 2;
+      withLpg.forEach((s, i) => {
+        const sl = (s.est_lpg_num / total) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(cx, cy, r, ang, ang + sl - 0.03);
+        ctx.strokeStyle = cols[i % cols.length]; ctx.lineWidth = lw; ctx.stroke();
+        ang += sl;
       });
-      canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+      ctx.fillStyle = AeroDoseTheme.cssVar("--ink", "#181c23");
+      ctx.font = "700 22px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(total.toFixed(1), cx, cy - 7);
+      ctx.fillStyle = AeroDoseTheme.cssVar("--muted", "#5d687b");
+      ctx.font = "600 10.5px 'Courier Prime', monospace"; ctx.fillText("kg LPG total", cx, cy + 14);
+
+      $("ownerDonutLegend").innerHTML = withLpg.map((s, i) => `
+        <div class="dl-row" data-tip="Owner: ${esc(s.owner_name || 'Unassigned')}">
+          <span><i class="dl-swatch" style="background:${cols[i % cols.length]}"></i>${esc(s.chip_name)}</span>
+          <span class="mono" style="color:var(--muted);">${s.est_lpg_num.toFixed(1)} kg (${((s.est_lpg_num / total) * 100).toFixed(0)}%)</span>
+        </div>`).join("");
+    }
+
+    function ownerOptionsHtml(users, selectedEmail) {
+      return `<option value="">Unassigned</option>` + users.map((u) =>
+        `<option value="${esc(u.email)}" ${u.email.toLowerCase() === (selectedEmail || "").toLowerCase() ? "selected" : ""}>${esc(u.name)} (${esc(u.initials)})</option>`
+      ).join("");
+    }
+
+    function renderAll(data) {
+      const stations = data.stations || [];
+      const users = data.users || [];
+      const st = data.stats || {};
+      const clk = data.clock_health || {};
+      const online = stations.filter((s) => s.status === "ONLINE").length;
+      const paused = stations.filter((s) => s.status === "PAUSED").length;
+      const offline = stations.length - online - paused;
+      const lpgVals = stations.filter((s) => s.est_lpg_num !== null);
+      const totalLpg = lpgVals.reduce((a, s) => a + s.est_lpg_num, 0);
+
+      // Sidebar stats
+      $("sbUsers").textContent = users.length;
+      $("sbChips").textContent = stations.length;
+      $("sbOnline").textContent = `${online} / ${stations.length}`;
+      $("sbUnassigned").textContent = (data.unassigned_chips || []).length;
+      $("sbRows").textContent = st.rows_written || 0;
+
+      // Overview KPIs
+      $("kpiLpg").innerHTML = lpgVals.length ? `${totalLpg.toFixed(1)}<small>kg</small>` : `—<small>kg</small>`;
+      $("kpiLpgNote").textContent = `${lpgVals.length} of ${stations.length} chips have tare set`;
+      $("kpiOnline").innerHTML = `${online}<small>/ ${stations.length}</small>`;
+      $("kpiOnlineNote").textContent = `${paused} paused, ${offline} offline or stale`;
+      $("kpiUsers").innerHTML = `${users.length}<small>users</small>`;
+      $("kpiUnassignedNote").textContent = `${(data.unassigned_chips || []).length} unassigned AeroDoses`;
+      $("kpiSaved").innerHTML = `${st.rows_written || 0}<small>rows</small>`;
+      $("kpiDedup").textContent = `${st.replayed_count || 0} replayed, ${st.duplicates_skipped || 0} duplicates skipped`;
+
+      // Insights
+      $("insightsGrid").innerHTML = (data.insights || []).map((ins) => `
+        <div class="insight-card ${esc(ins.level)}" data-tip="Computed automatically from live SQLite telemetry">
+          <div class="insight-title">${esc(ins.title)}</div>
+          <p class="insight-detail">${esc(ins.detail)}</p>
+        </div>`).join("");
+
+      // Chart filter select
+      const cf = $("chartFilter");
+      cf.innerHTML = `<option value="">All AeroChips</option>` + stations.map((s) =>
+        `<option value="${esc(s.aerochip_id)}" ${s.aerochip_id === state.filterId ? "selected" : ""}>${esc(s.chip_name)} (${esc(s.aerochip_id)})</option>`
+      ).join("");
+      if (state.page === "overview") {
+        drawChart(data.series || []);
+        drawDonut(stations);
+      }
+
+      // Fleet status rows
+      const cols = chartColors();
+      $("fleetRows").innerHTML = stations.length ? stations.map((s, i) => {
+        const cap = inferCap(s.cylinder_name);
+        const pct = s.est_lpg_num !== null ? Math.min(100, (s.est_lpg_num / cap) * 100) : 0;
+        const barCol = s.est_lpg_num !== null && pct < 20 ? "var(--accent-2)" : cols[i % cols.length];
+        return `<div class="hbar-row">
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">${esc(s.chip_name)}</div>
+            <div class="mono" style="font-size:11px;color:var(--muted);">${esc(s.aerochip_id)}</div>
+          </div>
+          <div>
+            ${s.owner_name
+              ? `<span class="badge b-cyan b-plain" data-tip="Linked AeroUser: ${esc(s.owner_email)}">${esc(s.owner_initials)} ${esc(s.owner_name)}</span>`
+              : `<span class="badge b-orange b-plain" data-tip="Unassigned — assign an AeroUser in Users & Links">Unassigned</span>`}
+          </div>
+          <div data-tip="${s.est_lpg_num !== null ? `${s.est_lpg_num.toFixed(2)} kg remaining of ~${cap} kg capacity` : 'Set empty cylinder tare to calculate fill %'}">
+            <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${barCol};"></div></div>
+            <div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;">
+              <span>${s.est_lpg_kg ? `${s.est_lpg_kg} kg LPG` : `${s.gross_mass_kg} kg gross`}</span>
+              <span>${esc(s.eta_text)}</span>
+            </div>
+          </div>
+          ${statusBadge(s.status)}
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm ${s.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(s.aerochip_id)}')" data-tip="Two-way command: pause or resume recording on this AeroChip">${s.logging_enabled ? "Pause" : "Resume"}</button>
+            <button class="btn btn-sm" onclick="openEdit('${esc(s.aerochip_id)}')" data-tip="Edit station name, cylinder, tare weight, or linked AeroUser">Edit</button>
+          </div>
+        </div>`;
+      }).join("") : `<div style="color:var(--muted);font-size:13px;">No AeroChips registered yet.</div>`;
+
+      // Users & Links tab
+      const unassigned = stations.filter((s) => !s.owner_email);
+      if (unassigned.length) {
+        $("unassignedBanner").style.display = "block";
+        $("unassignedBanner").innerHTML = `<strong>${unassigned.length} Unassigned AeroDose(s):</strong> ${unassigned.map((u) => `<code class="mono">${esc(u.aerochip_id)}</code>`).join(", ")}. Assign them to an AeroUser in the lookup table below.`;
+      } else {
+        $("unassignedBanner").style.display = "none";
+      }
+
+      $("userCardsGrid").innerHTML = users.map((u) => `
+        <div class="user-card" data-tip="AeroUser account ${esc(u.email)} (${esc(u.role)})">
+          <div class="user-head">
+            <div class="u-avatar">${esc(u.initials || "AD")}</div>
+            <div style="min-width:0;flex:1;">
+              <div style="font-family:var(--font-serif);font-weight:700;font-size:15px;">${esc(u.name)}</div>
+              <div class="mono" style="font-size:11.5px;color:var(--muted);">${esc(u.email)}</div>
+            </div>
+            <span class="badge ${u.role === "owner" ? "b-orange" : "b-cyan"} b-plain">${esc(u.role)}</span>
+          </div>
+          <div class="u-stats">
+            <div class="u-stat"><span>Chips</span><strong>${u.chip_count} (${u.online_count} live)</strong></div>
+            <div class="u-stat"><span>Usable LPG</span><strong>${u.total_lpg_kg !== null ? `${u.total_lpg_kg.toFixed(1)} kg` : "—"}</strong></div>
+            <div class="u-stat"><span>Burn Rate</span><strong>${u.combined_burn_kg_hr.toFixed(2)} kg/h</strong></div>
+          </div>
+          <div class="chip-link-list">
+            ${u.linked_chips.length ? u.linked_chips.map((c) => `
+              <div class="chip-link-item">
+                <div>
+                  <div style="font-weight:700;font-size:12.5px;">${esc(c.chip_name)}</div>
+                  <div class="mono" style="font-size:11px;color:var(--muted);">${esc(c.aerochip_id)}</div>
+                </div>
+                <div style="text-align:right;">
+                  ${statusBadge(c.status)}
+                  <div class="mono" style="font-size:10.5px;color:var(--muted);margin-top:3px;">${c.est_lpg_kg ? `${c.est_lpg_kg} kg` : "no tare"}</div>
+                </div>
+              </div>`).join("") : `<div style="font-size:12px;color:var(--muted);">No AeroDoses linked to this account yet.</div>`}
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;">
+            <span>Logged packets: ${u.total_packets}</span>
+            <span>Soonest empty: ${esc(u.soonest_empty)}</span>
+          </div>
+        </div>`).join("");
+
+      $("linkLookupBody").innerHTML = stations.map((s) => `
+        <tr>
+          <td class="mono"><strong>${esc(s.aerochip_id)}</strong></td>
+          <td>${esc(s.chip_name)}</td>
+          <td>${esc(s.cylinder_name)}</td>
+          <td>${statusBadge(s.status)}</td>
+          <td class="mono">${s.est_lpg_kg ? `${s.est_lpg_kg} kg` : "—"}</td>
+          <td class="mono">${esc(s.eta_p50)}</td>
+          <td>
+            <select class="theme-select" onchange="assignOwner('${esc(s.aerochip_id)}', this.value)" data-tip="Instantly reassign this AeroDose to another AeroUser">
+              ${ownerOptionsHtml(users, s.owner_email)}
+            </select>
+          </td>
+          <td><button class="btn btn-sm" onclick="openEdit('${esc(s.aerochip_id)}')">Edit</button></td>
+        </tr>`).join("");
+
+      // Telemetry & Storage tab
+      $("clkOk").textContent = clk.ok || 0;
+      $("clkDrift").textContent = clk.drift_warn || 0;
+      $("clkReplay").textContent = clk.delayed_replay || 0;
+      $("clkUnsynced").textContent = clk.unsynced || 0;
+      $("stSaved").textContent = st.rows_written || 0;
+      $("stReplayed").textContent = st.replayed_count || 0;
+      $("stDup").textContent = st.duplicates_skipped || 0;
+      $("stPaused").textContent = `${st.paused_skipped || 0} / ${st.invalid_rejected || 0}`;
+      $("pathsLabel").textContent = `DB: ${data.db_file} | CSV: ${data.csv_file}`;
+
+      $("eventsBody").innerHTML = (data.recent_events || []).map((r) => {
+        const cls = r.source === "replayed" ? "row-replayed" : (r.quality === "STEP_CHANGE" ? "row-alert" : "");
+        const clkBadge = r.clock_status === "ok" ? "b-ok" : r.clock_status === "drift_warn" ? "b-orange" : r.clock_status === "delayed_replay" ? "b-cyan" : "b-warn";
+        return `<tr class="${cls}">
+          <td class="mono">${esc(r.seq || "—")}</td>
+          <td class="mono">${fmtTs(r.measured_at)}</td>
+          <td class="mono"><strong>${esc(r.aerochip_id)}</strong></td>
+          <td>${esc(r.cylinder_name || "—")}</td>
+          <td class="mono">${esc(r.gross_mass_kg)}</td>
+          <td class="mono">${esc(r.est_lpg_kg || "—")}</td>
+          <td><span class="badge b-plain ${r.quality === "OK_STABLE" ? "b-ok" : "b-warn"}">${esc(r.quality)}</span></td>
+          <td><span class="badge b-plain ${clkBadge}" data-tip="Clock drift: ${esc(r.clock_drift_s || "n/a")}s">${esc(r.clock_status || "unknown")}</span></td>
+          <td>${esc(r.source)}</td>
+          <td class="mono">${r.rssi_dbm ? `${esc(r.rssi_dbm)} dBm` : "—"}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="10" style="text-align:center;color:var(--muted);">No readings logged yet.</td></tr>`;
+
+      // Registry tab
+      $("cOwnerSel").innerHTML = ownerOptionsHtml(users, "");
+      $("regChipsBody").innerHTML = stations.map((s) => `
+        <tr>
+          <td class="mono"><strong>${esc(s.aerochip_id)}</strong></td>
+          <td>${esc(s.chip_name)}</td>
+          <td>${esc(s.cylinder_name)}</td>
+          <td class="mono">${s.tare_weight_kg ? `${s.tare_weight_kg} kg` : "—"}</td>
+          <td>${s.owner_name ? `${esc(s.owner_initials)} ${esc(s.owner_name)}` : `<span style="color:var(--muted);">Unassigned</span>`}</td>
+          <td class="mono">${esc(s.chip_key)}</td>
+          <td><button class="btn btn-sm" onclick="copyText('${esc(s.qr_uri)}')" data-tip="${esc(s.qr_uri)}">Copy QR URI</button></td>
+          <td><span class="badge ${s.logging_enabled ? "b-online" : "b-paused"}">${s.logging_enabled ? "ON" : "PAUSED"}</span></td>
+          <td>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-sm ${s.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(s.aerochip_id)}')">${s.logging_enabled ? "Stop" : "Start"}</button>
+              <button class="btn btn-sm" onclick="openEdit('${esc(s.aerochip_id)}')">Edit</button>
+              <button class="btn btn-sm btn-danger" onclick="delChip('${esc(s.aerochip_id)}')">Del</button>
+            </div>
+          </td>
+        </tr>`).join("");
     }
 
     async function poll() {
       try {
-        const qs = new URLSearchParams({ limit: "120" });
-        if (state.selectedChip) qs.set("aerochip_id", state.selectedChip);
-        const resp = await fetch("/api/v1/dashboard?" + qs.toString(), { cache: "no-store" });
+        const q = state.filterId ? `?aerochip_id=${encodeURIComponent(state.filterId)}` : "";
+        const resp = await fetch("/api/v1/dashboard" + q, { cache: "no-store" });
+        if (resp.status === 401 || resp.status === 403) { location.href = "/"; return; }
         const data = await resp.json();
-
-        $("connDot").className = "dot online";
-        $("connText").textContent = "Server Live";
-        $("csvPath").textContent = "CSV: " + data.csv_file;
-        $("lastRefresh").textContent = "Last poll: " + new Date().toLocaleTimeString();
-
-        const focus = state.selectedChip
-          ? data.stations.find((s) => s.aerochip_id === state.selectedChip)
-          : data.stations[0];
-
-        if (focus) {
-          $("kpiChipTag").textContent = focus.aerochip_id;
-          $("kpiMass").innerHTML = `${Number(focus.gross_mass_kg).toFixed(2)}<span class="unit">kg</span>`;
-          $("kpiTareNote").textContent = focus.est_lpg_kg !== ""
-            ? `Est. LPG: ${focus.est_lpg_kg} kg (tare ${focus.tare_weight_kg} kg)`
-            : `${focus.cylinder_name} (tare not set)`;
-          $("kpiBadge").innerHTML = statusBadge(focus.status);
-          $("kpiAge").innerHTML = focus.seconds_since_seen !== null
-            ? `${focus.seconds_since_seen}<span class="unit">s ago</span>`
-            : `—<span class="unit"></span>`;
-          $("kpiLink").textContent = `RSSI: ${focus.rssi_dbm ? focus.rssi_dbm + " dBm" : "offline"} | Boot: #${focus.boot_count || "—"}`;
-          const q = Number(focus.queue_depth || 0);
-          $("kpiQueue").innerHTML = `${q.toLocaleString()}<span class="unit">queued</span>`;
-          $("queueBar").style.width = Math.min(100, (q / 60000) * 100) + "%";
-          $("kpiDropped").textContent = `Dropped: ${focus.dropped_count || 0} | 585 KB ring`;
-        }
-
-        $("kpiSaved").innerHTML = `${data.stats.rows_written.toLocaleString()}<span class="unit">rows</span>`;
-        $("kpiDedup").textContent = `Replayed: ${data.stats.replayed_count} | Dups: ${data.stats.duplicates_skipped} | Paused: ${data.stats.paused_skipped}`;
-        $("chartSubtitle").textContent = state.selectedChip ? `(${state.selectedChip}, last ${data.series.length})` : `(all AeroChips, last ${data.series.length})`;
-
-        state.series = data.series;
-        renderStations(data.stations);
-        drawChart(data.series);
-        renderFeed(data.recent_events);
-      } catch {
-        $("connDot").className = "dot offline";
-        $("connText").textContent = "Server Down";
+        state.data = data;
+        $("connDot").className = "conn-dot online";
+        $("connText").textContent = "Live";
+        renderAll(data);
+      } catch (e) {
+        $("connDot").className = "conn-dot offline";
+        $("connText").textContent = "Offline";
       }
     }
 
-    $("tzSelect").addEventListener("change", () => {
-      state.tz = $("tzSelect").value;
-      localStorage.setItem("ad_tz", state.tz);
-      $("thMeasuredAt").textContent = state.tz === "Asia/Kolkata" ? "Measured At (IST)" : state.tz === "UTC" ? "Measured At (UTC)" : "Measured At (Local)";
-      drawChart(state.series);
+    async function toggleLog(id) {
+      await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" });
+      poll();
+    }
+    async function assignOwner(id, email) {
+      await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ owner_email: email }),
+      });
+      poll();
+    }
+    async function delChip(id) {
+      if (!confirm(`Delete AeroChip '${id}' from registry? Historical measurements stay in SQLite.`)) return;
+      await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}`, { method: "DELETE" });
+      poll();
+    }
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+    function openEdit(id) {
+      const s = (state.data.stations || []).find((x) => x.aerochip_id === id);
+      if (!s) return;
+      $("eId").value = s.aerochip_id;
+      $("eIdTitle").textContent = s.aerochip_id;
+      $("eName").value = s.chip_name;
+      $("eCyl").value = s.cylinder_name;
+      $("eTare").value = s.tare_weight_kg || "";
+      $("eOwnerSel").innerHTML = ownerOptionsHtml(state.data.users || [], s.owner_email);
+      $("eKey").value = s.chip_key || "";
+      openModal("editModal");
+    }
+    $("editForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await fetch(`/api/v1/aerochips/${encodeURIComponent($("eId").value)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chip_name: $("eName").value.trim(),
+          cylinder_name: $("eCyl").value.trim(),
+          tare_weight_kg: $("eTare").value,
+          owner_email: $("eOwnerSel").value,
+          chip_key: $("eKey").value.trim(),
+        }),
+      });
+      closeModal("editModal");
       poll();
     });
-    $("thMeasuredAt").textContent = state.tz === "Asia/Kolkata" ? "Measured At (IST)" : state.tz === "UTC" ? "Measured At (UTC)" : "Measured At (Local)";
-    $("allChipsBtn").addEventListener("click", () => { state.selectedChip = ""; poll(); });
-    $("logoutBtn").addEventListener("click", async () => {
-      await fetch("/api/v1/portal/logout", { method: "POST" });
-      window.location.href = "/";
+
+    $("addChipForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resp = await fetch("/api/v1/aerochips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aerochip_id: $("cId").value.trim(),
+          chip_name: $("cName").value.trim(),
+          cylinder_name: $("cCyl").value.trim() || "Unassigned Cylinder",
+          tare_weight_kg: $("cTare").value,
+          owner_email: $("cOwnerSel").value,
+          chip_key: $("cKey").value.trim(),
+        }),
+      });
+      const d = await resp.json();
+      const m = $("addChipMsg");
+      if (!resp.ok) { m.className = "form-msg err"; m.textContent = d.error || "Failed"; return; }
+      m.className = "form-msg ok"; m.textContent = `Registered ${d.aerochip_id}`;
+      e.target.reset(); poll();
     });
-    $("toggleAutoBtn").addEventListener("click", () => {
-      state.autoRefresh = !state.autoRefresh;
-      $("toggleAutoBtn").textContent = "Auto-Refresh: " + (state.autoRefresh ? "ON" : "OFF");
-      if (state.autoRefresh) poll();
+
+    $("addUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resp = await fetch("/api/v1/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: $("uName").value.trim(),
+          initials: $("uInit").value.trim(),
+          email: $("uEmail").value.trim(),
+          role: $("uRole").value,
+          password: $("uPass").value,
+        }),
+      });
+      const d = await resp.json();
+      const m = $("addUserMsg");
+      if (!resp.ok) { m.className = "form-msg err"; m.textContent = d.error || "Failed"; return; }
+      m.className = "form-msg ok"; m.textContent = `Created ${d.name} (${d.initials})`;
+      e.target.reset(); poll();
     });
-    window.addEventListener("resize", () => drawChart(state.series));
-    setupTooltip();
+
     poll();
-    setInterval(() => { if (state.autoRefresh) poll(); }, 1000);
+    state.timer = setInterval(() => { if (state.autoRefresh) poll(); }, 2500);
   </script>
 </body>
 </html>

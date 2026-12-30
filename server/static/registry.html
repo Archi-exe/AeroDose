@@ -8,422 +8,279 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/aerodose-theme.css" />
+  <script src="/static/aerodose-theme.js"></script>
   <style>
-    :root {
-      --bg: #0b0f17;
-      --surface: #121826;
-      --surface-2: #182134;
-      --border: #24304a;
-      --text: #e6edf7;
-      --muted: #8a9ab5;
-      --live: #22d3ee;
-      --ok: #34d399;
-      --warn: #f59e0b;
-      --danger: #f87171;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-      --serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
-      --type: "Courier Prime", "Courier New", Courier, monospace;
-      --link: #38bdf8;
-      --link-hover: #fb923c;
-      --link-visited: #93c5fd;
-    }
-
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: var(--sans);
-      background: radial-gradient(circle at top right, #162238 0%, var(--bg) 45%);
-      color: var(--text);
-      min-height: 100vh;
-    }
+    body { margin: 0; font-family: var(--font-ui); background: var(--canvas); color: var(--ink); min-height: 100vh; }
     a { color: var(--link); text-underline-offset: 3px; }
     a:visited { color: var(--link-visited); }
     a:hover { color: var(--link-hover); }
-    h1, h2 { font-family: var(--serif); font-weight: 700; }
-    code, pre { font-family: var(--mono); }
-    label, th, .badge { font-family: var(--type); }
-    .accent-bar { height: 3px; background: linear-gradient(90deg, #00a8f3, #22d3ee 45%, #ff7a2f); }
-    .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 24px 44px; }
-
-    header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; }
+    code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    label, th, .badge { font-family: var(--font-type); }
+    .accent-line { height: 3px; background: var(--grad); }
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 20px 24px 48px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 42px; height: 42px; border-radius: 11px; background: #fff;
-      padding: 6px; display: grid; place-items: center; box-shadow: 0 0 24px rgba(0, 168, 243, 0.25);
-    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .logo { width: 38px; height: 38px; border-radius: 9px; background: #fff; padding: 5px; display: grid; place-items: center; border: 1px solid var(--border); }
     .logo img { width: 100%; height: 100%; object-fit: contain; }
-    h1 { font-size: 20px; margin: 0; }
-    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
     .btn {
-      font-family: var(--sans); font-size: 12px; font-weight: 600;
-      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); cursor: pointer;
+      font-family: var(--font-ui); font-size: 12.5px; font-weight: 600;
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink); cursor: pointer;
       text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
-    .btn:hover { border-color: var(--live); background: #1e2a42; }
-    .btn.primary { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: #cffafe; }
-    .btn.ok { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
-    .btn.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
-    .btn.danger { background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
-    .btn.sm { padding: 4px 9px; font-size: 11px; }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .card { background: rgba(18, 24, 38, 0.92); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
-    .card h2 { font-size: 14px; margin: 0 0 10px; }
-    .hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
-
-    label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); margin: 9px 0 4px; }
-    input {
-      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: #0d1320; color: var(--text); font-family: var(--mono); font-size: 12px;
+    .btn:hover { border-color: var(--accent); background: var(--surface-alt); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); color: #fff; }
+    .btn-orange { background: var(--accent-2-soft); border-color: var(--accent-2); color: var(--accent-2-dark); }
+    .btn-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .btn-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+      padding: 19px 21px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
     }
-    input:focus { outline: none; border-color: var(--live); }
-
-    .msg { margin-top: 9px; font-size: 12px; font-family: var(--mono); min-height: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    label { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.45px; color: var(--muted); margin: 10px 0 4px; }
+    input, select.field-input {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink); font-family: var(--font-ui); font-size: 13px;
+    }
+    .msg { margin-top: 8px; font-family: var(--font-type); font-size: 12px; min-height: 16px; }
     .msg.ok { color: var(--ok); }
     .msg.err { color: var(--danger); }
-
-    .table-wrap { overflow-x: auto; border: 1px solid #1e2940; border-radius: 10px; background: #0d1320; margin-top: 10px; }
-    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #1a2336; white-space: nowrap; vertical-align: middle; }
-    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); background: #11192a; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); background: var(--surface-alt); }
     tr:last-child td { border-bottom: none; }
-
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
-    .b-on { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
-    .b-paused { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-
-    .qr-code-text { font-size: 11px; color: #93c5fd; }
-    .actions { display: flex; gap: 6px; align-items: center; }
-
-    /* Edit modal */
-    .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(5, 8, 14, 0.78);
-      z-index: 50; place-items: center; padding: 20px;
-    }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; }
+    .b-on { background: var(--ok-soft); color: var(--ok); }
+    .b-paused { background: var(--warn-soft); color: var(--warn); }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(10, 13, 20, 0.65); z-index: 90; place-items: center; padding: 20px; }
     .modal-bg.show { display: grid; }
-    .modal { width: 100%; max-width: 440px; }
+    .modal { width: 100%; max-width: 450px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; box-shadow: var(--shadow-lg); }
   </style>
 </head>
 <body>
-  <div class="accent-bar"></div>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
-        <div>
-          <h1>AeroDose Registry &amp; QR Login</h1>
-          <div class="subtitle">Simple ID + Key login &bull; Auto-logs when online &bull; Stop/Start anytime &bull; Stored in <code>data/aerodose.db</code></div>
-        </div>
+  <div class="accent-line"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
+      <div>
+        <h1 style="font-size:18px;margin:0;">AeroDose Registry</h1>
+        <div style="font-size:12px;color:var(--muted);">Simple credentials and QR pairing stored in <code>data/aerodose.db</code></div>
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a class="btn primary" href="/">&larr; Owner Dashboard</a>
-        <button class="btn" onclick="fetch('/api/v1/portal/logout',{method:'POST'}).then(()=>location.href='/')">Log Out</button>
-      </div>
-    </header>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <select class="theme-select" data-ad-theme-select data-tip="Choose color palette across Owner and Customer views">
+        <option value="signature">Theme: AeroDose</option>
+        <option value="nord">Theme: Nord</option>
+        <option value="tokyonight">Theme: Tokyo Night</option>
+        <option value="gruvbox">Theme: Gruvbox</option>
+        <option value="catppuccin">Theme: Catppuccin</option>
+      </select>
+      <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
+      <a class="btn btn-primary" href="/" data-tip="Return to the main Owner Console dashboard">&larr; Owner Console</a>
+      <button class="btn" onclick="fetch('/api/v1/portal/logout',{method:'POST'}).then(()=>location.href='/')" data-tip="Sign out of owner session">Log Out</button>
+    </div>
+  </header>
 
-    <!-- Registered AeroChips Table (front and center!) -->
-    <section class="card" style="margin-bottom:20px;">
-      <h2>Registered AeroChips (click Edit to rename or change cylinder/key)</h2>
-      <p class="hint">Any new AeroChip that sends data automatically appears here with logging <strong>ON</strong>. Click <strong>Stop</strong> anytime to pause logging without filling its flash queue.</p>
+  <div class="wrap">
+    <div class="hero-banner cyl-style" data-tip="Every AeroChip links to an AeroUser via its owner email">
+      <div>
+        <div class="hb-eyebrow" style="color:#ffd1a6;">Device Provisioning</div>
+        <h2 class="hb-title">Registered AeroChips &amp; QR Pairing</h2>
+        <p class="hb-desc">View or edit friendly names, tare weights, login keys, and AeroUser links. Any new AeroChip sending telemetry auto-registers with logging enabled.</p>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2 style="font-size:15px;margin:0 0 4px;">AeroChips Directory</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>aerochip_id</th>
-              <th>Friendly Name</th>
-              <th>Cylinder Name</th>
+              <th>AeroChip ID</th>
+              <th>Station Name</th>
+              <th>Cylinder</th>
               <th>Tare (kg)</th>
-              <th>Owner Email</th>
-              <th>Login Key (in chip &amp; QR)</th>
+              <th>Linked Owner</th>
+              <th>Login Key</th>
               <th>QR Pairing Link</th>
               <th>Logging</th>
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody id="chipsBody">
-            <tr><td colspan="9" style="color:var(--muted);text-align:center;padding:16px;">Loading…</td></tr>
-          </tbody>
+          <tbody id="chipsBody"></tbody>
         </table>
       </div>
     </section>
 
-    <div class="grid">
-      <!-- Add AeroChip -->
-      <div class="card">
-        <h2>Add New AeroChip</h2>
+    <div class="grid-3">
+      <div class="panel">
+        <h2 style="font-size:15px;margin:0 0 8px;">Add New AeroChip</h2>
         <form id="addChipForm">
-          <label>aerochip_id (e.g. meow00, kitchen-01)</label>
-          <input id="cId" placeholder="kitchen-01" required />
+          <label>AeroChip ID</label>
+          <input id="cId" placeholder="kitchen-04" required />
           <label>Friendly Name</label>
           <input id="cName" placeholder="Main Kitchen Scale" />
           <label>Cylinder Name</label>
           <input id="cCyl" placeholder="Tandoor Cylinder 1" />
-          <label>Tare Weight kg (optional — empty cylinder weight)</label>
-          <input id="cTare" type="number" step="0.01" placeholder="15.20" />
-          <label>Login Key (leave blank to auto-generate)</label>
-          <input id="cKey" placeholder="optional simple key" />
-          <label>Owner Email (optional)</label>
-          <input id="cOwner" type="email" placeholder="you@example.com" />
-          <button class="btn primary" type="submit" style="margin-top:12px;width:100%;justify-content:center;">Add AeroChip</button>
+          <label>Tare Weight (kg)</label>
+          <input id="cTare" type="number" step="0.01" placeholder="19.00" />
+          <label>Linked AeroUser</label>
+          <select class="field-input" id="cOwner"></select>
+          <label>Login Key (blank = auto-generate)</label>
+          <input id="cKey" placeholder="Optional simple key" />
+          <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px;justify-content:center;">Add AeroChip</button>
           <div class="msg" id="addChipMsg"></div>
         </form>
       </div>
 
-      <!-- Simple Login Test (credentials or QR URI!) -->
-      <div class="card">
-        <h2>Test Login (Credentials or QR Link)</h2>
-        <p class="hint">Paste either an <code>aerochip_id</code> + <code>chip_key</code> OR a full <code>aerodose://pair?...</code> QR link.</p>
+      <div class="panel">
+        <h2 style="font-size:15px;margin:0 0 8px;">Test Chip / QR Login</h2>
         <form id="loginForm">
-          <label>Paste QR URI (auto-fills below)</label>
-          <input id="qrPaste" placeholder="aerodose://pair?id=meow00&key=..." />
-          <label>aerochip_id</label>
+          <label>Paste QR Link (optional)</label>
+          <input id="lQr" placeholder="aerodose://pair?id=meow00&key=..." />
+          <label>AeroChip ID</label>
           <input id="lId" placeholder="meow00" required />
-          <label>chip_key</label>
-          <input id="lKey" placeholder="Enter key" required />
-          <button class="btn ok" type="submit" style="margin-top:12px;width:100%;justify-content:center;">Log In to AeroChip</button>
+          <label>Login Key</label>
+          <input id="lKey" placeholder="MEOW00-KEY" required />
+          <button class="btn" type="submit" style="width:100%;margin-top:14px;justify-content:center;">Test Login</button>
           <div class="msg" id="loginMsg"></div>
         </form>
       </div>
 
-      <!-- Users -->
-      <div class="card">
-        <h2>Users</h2>
+      <div class="panel">
+        <h2 style="font-size:15px;margin:0 0 8px;">Add AeroUser</h2>
         <form id="addUserForm">
-          <label>Name</label>
-          <input id="uName" placeholder="Archi" required />
+          <label>Full Name</label>
+          <input id="uName" placeholder="Cafe Ember" required />
+          <label>Initials</label>
+          <input id="uInit" placeholder="CE" maxlength="6" required />
           <label>Email</label>
-          <input id="uEmail" type="email" placeholder="you@example.com" required />
-          <label>Password (min 4 chars)</label>
-          <input id="uPass" type="password" placeholder="••••" required />
-          <button class="btn primary" type="submit" style="margin-top:12px;width:100%;justify-content:center;">Add User</button>
-          <div class="msg" id="userMsg"></div>
+          <input id="uEmail" type="email" placeholder="cafe@aerodose.local" required />
+          <label>Role</label>
+          <select class="field-input" id="uRole">
+            <option value="customer">Customer</option>
+            <option value="owner">Owner</option>
+          </select>
+          <label>Password</label>
+          <input id="uPass" type="password" placeholder="Min 4 chars" required />
+          <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px;justify-content:center;">Create User</button>
+          <div class="msg" id="addUserMsg"></div>
         </form>
-        <div class="table-wrap" style="margin-top:14px;">
-          <table>
-            <thead><tr><th>Name</th><th>Email</th></tr></thead>
-            <tbody id="usersBody"><tr><td colspan="2" style="color:var(--muted);padding:10px;">None yet</td></tr></tbody>
-          </table>
-        </div>
       </div>
     </div>
   </div>
 
-  <!-- Edit AeroChip Modal -->
   <div class="modal-bg" id="editModal">
-    <div class="card modal">
-      <h2 id="editTitle">Edit AeroChip</h2>
+    <div class="modal">
+      <h3 style="margin:0 0 8px;">Edit <span class="mono" id="eTitle"></span></h3>
       <form id="editForm">
         <input type="hidden" id="eId" />
-        <label>Friendly Name</label>
-        <input id="eName" required />
-        <label>Cylinder Name</label>
-        <input id="eCyl" required />
-        <label>Tare Weight kg (blank = unverified)</label>
-        <input id="eTare" type="number" step="0.01" />
-        <label>Owner Email</label>
-        <input id="eOwner" type="email" />
-        <label>Login Key (also updates QR URI)</label>
-        <input id="eKey" required />
-        <div style="display:flex;gap:10px;margin-top:14px;">
-          <button class="btn primary" type="submit" style="flex:1;justify-content:center;">Save Changes</button>
-          <button class="btn" type="button" onclick="closeEdit()">Cancel</button>
+        <label>Friendly Name</label><input id="eName" required />
+        <label>Cylinder Name</label><input id="eCyl" required />
+        <label>Tare Weight (kg)</label><input id="eTare" type="number" step="0.01" />
+        <label>Linked AeroUser</label><select class="field-input" id="eOwner"></select>
+        <label>Login Key</label><input id="eKey" />
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button class="btn btn-primary" type="submit" style="flex:1;justify-content:center;">Save</button>
+          <button class="btn" type="button" onclick="document.getElementById('editModal').classList.remove('show')">Cancel</button>
         </div>
-        <div class="msg" id="editMsg"></div>
       </form>
     </div>
   </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
-    let chipsCache = [];
+    let chips = [], users = [];
+    AeroDoseTheme.initControls("light");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const ownerOpts = (sel) => `<option value="">Unassigned</option>` + users.map((u) => `<option value="${esc(u.email)}" ${u.email === sel ? "selected" : ""}>${esc(u.name)} (${esc(u.initials)})</option>`).join("");
 
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    async function load() {
+      const [cr, ur] = await Promise.all([fetch("/api/v1/aerochips"), fetch("/api/v1/users")]);
+      if (cr.status === 401 || cr.status === 403) { location.href = "/"; return; }
+      chips = (await cr.json()).aerochips || [];
+      users = (await ur.json()).users || [];
+      $("cOwner").innerHTML = ownerOpts("");
+      $("chipsBody").innerHTML = chips.map((c) => `
+        <tr>
+          <td class="mono"><strong>${esc(c.aerochip_id)}</strong></td>
+          <td>${esc(c.chip_name)}</td>
+          <td>${esc(c.cylinder_name)}</td>
+          <td class="mono">${c.tare_weight_kg !== null ? c.tare_weight_kg.toFixed(2) : "—"}</td>
+          <td>${esc(c.owner_email || "Unassigned")}</td>
+          <td class="mono">${esc(c.chip_key)}</td>
+          <td class="mono" style="font-size:11px;">${esc(c.qr_uri)}</td>
+          <td><span class="badge ${c.logging_enabled ? "b-on" : "b-paused"}">${c.logging_enabled ? "ON" : "PAUSED"}</span></td>
+          <td>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-sm ${c.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(c.aerochip_id)}')">${c.logging_enabled ? "Stop" : "Start"}</button>
+              <button class="btn btn-sm" onclick="openEdit('${esc(c.aerochip_id)}')">Edit</button>
+              <button class="btn btn-sm btn-danger" onclick="delChip('${esc(c.aerochip_id)}')">Del</button>
+            </div>
+          </td>
+        </tr>`).join("");
     }
-
-    async function loadAll() {
-      const [cResp, uResp] = await Promise.all([
-        fetch("/api/v1/aerochips", { cache: "no-store" }),
-        fetch("/api/v1/users", { cache: "no-store" }),
-      ]);
-      const cData = await cResp.json();
-      const uData = await uResp.json();
-      chipsCache = cData.aerochips || [];
-
-      const cb = $("chipsBody");
-      if (!chipsCache.length) {
-        cb.innerHTML = `<tr><td colspan="9" style="color:var(--muted);text-align:center;padding:16px;">No AeroChips yet — power one on or add one below!</td></tr>`;
-      } else {
-        cb.innerHTML = chipsCache.map((c) => `
-          <tr>
-            <td style="font-weight:700;color:#cffafe;">${esc(c.aerochip_id)}</td>
-            <td>${esc(c.chip_name)}</td>
-            <td>${esc(c.cylinder_name)}</td>
-            <td>${c.tare_weight_kg !== null ? Number(c.tare_weight_kg).toFixed(2) : "—"}</td>
-            <td>${esc(c.owner_email) || "—"}</td>
-            <td>${esc(c.chip_key)}</td>
-            <td class="qr-code-text">${esc(c.qr_uri)} <button class="btn sm" onclick="copyText('${esc(c.qr_uri)}')">Copy</button></td>
-            <td>${c.logging_enabled ? '<span class="badge b-on">LOGGING</span>' : '<span class="badge b-paused">PAUSED</span>'}</td>
-            <td class="actions">
-              <button class="btn sm ${c.logging_enabled ? 'warn' : 'ok'}" onclick="toggleLog('${esc(c.aerochip_id)}')">${c.logging_enabled ? 'Stop' : 'Start'}</button>
-              <button class="btn sm" onclick="openEdit('${esc(c.aerochip_id)}')">Edit</button>
-              <button class="btn sm danger" onclick="delChip('${esc(c.aerochip_id)}')">Del</button>
-            </td>
-          </tr>
-        `).join("");
-      }
-
-      const ub = $("usersBody");
-      const users = uData.users || [];
-      ub.innerHTML = users.length
-        ? users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td></tr>`).join("")
-        : `<tr><td colspan="2" style="color:var(--muted);padding:10px;">None yet</td></tr>`;
-    }
-
-    function copyText(txt) {
-      navigator.clipboard?.writeText(txt);
-    }
-
-    async function toggleLog(id) {
-      await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" });
-      loadAll();
-    }
-
-    async function delChip(id) {
-      if (!confirm(`Delete AeroChip '${id}' from registry?`)) return;
-      await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}`, { method: "DELETE" });
-      loadAll();
-    }
-
+    async function toggleLog(id) { await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" }); load(); }
+    async function delChip(id) { if (!confirm(`Delete ${id}?`)) return; await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}`, { method: "DELETE" }); load(); }
     function openEdit(id) {
-      const c = chipsCache.find((x) => x.aerochip_id === id);
-      if (!c) return;
-      $("editTitle").textContent = `Edit ${c.aerochip_id}`;
-      $("eId").value = c.aerochip_id;
-      $("eName").value = c.chip_name;
-      $("eCyl").value = c.cylinder_name;
-      $("eTare").value = c.tare_weight_kg !== null ? c.tare_weight_kg : "";
-      $("eOwner").value = c.owner_email || "";
+      const c = chips.find((x) => x.aerochip_id === id); if (!c) return;
+      $("eId").value = c.aerochip_id; $("eTitle").textContent = c.aerochip_id;
+      $("eName").value = c.chip_name; $("eCyl").value = c.cylinder_name;
+      $("eTare").value = c.tare_weight_kg ?? ""; $("eOwner").innerHTML = ownerOpts(c.owner_email || "");
       $("eKey").value = c.chip_key;
-      $("editMsg").textContent = "";
       $("editModal").classList.add("show");
     }
-
-    function closeEdit() {
-      $("editModal").classList.remove("show");
-    }
-
     $("editForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = $("eId").value;
-      const resp = await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chip_name: $("eName").value.trim(),
-          cylinder_name: $("eCyl").value.trim(),
-          tare_weight_kg: $("eTare").value,
-          owner_email: $("eOwner").value.trim(),
-          chip_key: $("eKey").value.trim(),
-        }),
+      await fetch(`/api/v1/aerochips/${encodeURIComponent($("eId").value)}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chip_name: $("eName").value.trim(), cylinder_name: $("eCyl").value.trim(), tare_weight_kg: $("eTare").value, owner_email: $("eOwner").value, chip_key: $("eKey").value.trim() }),
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        $("editMsg").className = "msg err";
-        $("editMsg").textContent = data.error || "Save failed";
-        return;
-      }
-      closeEdit();
-      loadAll();
+      $("editModal").classList.remove("show"); load();
     });
-
     $("addChipForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const resp = await fetch("/api/v1/aerochips", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          aerochip_id: $("cId").value.trim(),
-          chip_name: $("cName").value.trim(),
-          cylinder_name: $("cCyl").value.trim(),
-          tare_weight_kg: $("cTare").value,
-          chip_key: $("cKey").value.trim(),
-          owner_email: $("cOwner").value.trim(),
-        }),
+      const r = await fetch("/api/v1/aerochips", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aerochip_id: $("cId").value.trim(), chip_name: $("cName").value.trim(), cylinder_name: $("cCyl").value.trim() || "Unassigned Cylinder", tare_weight_kg: $("cTare").value, owner_email: $("cOwner").value, chip_key: $("cKey").value.trim() }),
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        $("addChipMsg").className = "msg err";
-        $("addChipMsg").textContent = data.error || "Failed";
-        return;
-      }
-      $("addChipMsg").className = "msg ok";
-      $("addChipMsg").textContent = `Added '${data.aerochip_id}' (key: ${data.chip_key})`;
-      e.target.reset();
-      loadAll();
+      const d = await r.json(); const m = $("addChipMsg");
+      m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.ok ? `Added ${d.aerochip_id}` : (d.error || "Error");
+      if (r.ok) { e.target.reset(); load(); }
     });
-
-    $("qrPaste").addEventListener("input", () => {
-      const val = $("qrPaste").value.trim();
-      if (val.startsWith("aerodose://")) {
-        try {
-          const qs = new URLSearchParams(val.split("?")[1] || "");
-          if (qs.get("id")) $("lId").value = qs.get("id");
-          if (qs.get("key")) $("lKey").value = qs.get("key");
-        } catch {}
-      }
+    $("lQr").addEventListener("input", () => {
+      const v = $("lQr").value.trim(); if (!v.includes("id=") || !v.includes("key=")) return;
+      const qs = new URLSearchParams(v.split("?")[1] || v);
+      if (qs.get("id")) $("lId").value = qs.get("id");
+      if (qs.get("key")) $("lKey").value = qs.get("key");
     });
-
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const resp = await fetch("/api/v1/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          aerochip_id: $("lId").value.trim(),
-          chip_key: $("lKey").value.trim(),
-        }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        $("loginMsg").className = "msg err";
-        $("loginMsg").textContent = data.error || "Login failed";
-        return;
-      }
-      $("loginMsg").className = "msg ok";
-      $("loginMsg").textContent = `Logged in -> ${data.aerochip.chip_name} (${data.aerochip.cylinder_name})`;
+      const r = await fetch("/api/v1/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aerochip_id: $("lId").value.trim(), chip_key: $("lKey").value.trim() }) });
+      const d = await r.json(); const m = $("loginMsg");
+      m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.ok ? `Login OK: ${d.aerochip.chip_name}` : (d.error || "Failed");
     });
-
     $("addUserForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const resp = await fetch("/api/v1/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: $("uName").value.trim(),
-          email: $("uEmail").value.trim(),
-          password: $("uPass").value,
-        }),
+      const r = await fetch("/api/v1/users", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: $("uName").value.trim(), initials: $("uInit").value.trim(), email: $("uEmail").value.trim(), role: $("uRole").value, password: $("uPass").value }),
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        $("userMsg").className = "msg err";
-        $("userMsg").textContent = data.error || "Failed";
-        return;
-      }
-      $("userMsg").className = "msg ok";
-      $("userMsg").textContent = `Added user '${data.name}'`;
-      e.target.reset();
-      loadAll();
+      const d = await r.json(); const m = $("addUserMsg");
+      m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.ok ? `Created ${d.name}` : (d.error || "Error");
+      if (r.ok) { e.target.reset(); load(); }
     });
-
-    loadAll();
+    load();
   </script>
 </body>
 </html>

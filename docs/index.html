@@ -583,22 +583,22 @@
 
       <div class="byte-map">
         <div class="byte-block b-ts">
-          <div class="b-range">BYTES 0–3 &bull; 32 bits</div>
+          <div class="b-range">BYTES 0–3 (32 bits)</div>
           <div class="b-name">Time &amp; Flags</div>
-          <div class="b-detail">30b epoch offset (~34 yrs) or uptime &bull; 1b synced &bull; 1b simulated</div>
+          <div class="b-detail">30b epoch offset (~34 yrs) or uptime, 1b synced, 1b simulated</div>
         </div>
         <div class="byte-block b-mass">
-          <div class="b-range">BYTES 4–6 &bull; 24 bits</div>
+          <div class="b-range">BYTES 4–6 (24 bits)</div>
           <div class="b-name">Mass, Quality &amp; RSSI</div>
-          <div class="b-detail">14b fixed-point (&minus;5.00 to +158.83 kg) &bull; 3b quality &bull; 7b RSSI</div>
+          <div class="b-detail">14b fixed-point (&minus;5.00 to +158.83 kg), 3b quality, 7b RSSI</div>
         </div>
         <div class="byte-block b-seq">
-          <div class="b-range">BYTES 7–8 &bull; 16 bits</div>
+          <div class="b-range">BYTES 7–8 (16 bits)</div>
           <div class="b-name">Sequence</div>
           <div class="b-detail">Low 16 bits of monotonic <code>seq</code> (safe while queue &lt; 65,536)</div>
         </div>
         <div class="byte-block b-crc">
-          <div class="b-range">BYTE 9 &bull; 8 bits</div>
+          <div class="b-range">BYTE 9 (8 bits)</div>
           <div class="b-name">CRC-8</div>
           <div class="b-detail">SMBUS poly <code>0x07</code></div>
         </div>
@@ -663,12 +663,12 @@
 
       <div class="roadmap">
         <div class="phase">
-          <div class="phase-tag">STAGE 1 &bull; CURRENT</div>
+          <div class="phase-tag">STAGE 1 (CURRENT)</div>
           <h3>Simulated Networking</h3>
           <p>AeroChip in Wokwi, 10-byte ring buffer, outage/batch-replay demo, and local live dashboard.</p>
         </div>
         <div class="phase">
-          <div class="phase-tag">STAGE 2 &bull; NEXT</div>
+          <div class="phase-tag">STAGE 2 (NEXT)</div>
           <h3>Physical Bench Scale</h3>
           <p>Four load cells, HX711 &amp; ESP32 calibrated with known reference weights; quantify real error &amp; drift.</p>
         </div>
@@ -736,7 +736,7 @@
         <img src="brand/aerodose-icon.png" alt="AeroDose" />
         <span>AeroDose</span>
       </div>
-      <div>Non-invasive LPG inventory prototype &bull; Simulated telemetry clearly labeled.</div>
+      <div>Non-invasive LPG inventory prototype with simulated telemetry clearly labeled.</div>
     </div>
   </footer>
 </body>

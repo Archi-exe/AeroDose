@@ -1,0 +1,344 @@
+/* =========================================================================
+   AeroDose Shared Design Tokens — 5 Curated Palettes × Light / Dark Modes
+   Typography: Libre Baskerville / Times New Roman | Helvetica Neue
+               Courier Prime (typewriter) | JetBrains Mono (code/numbers)
+   ========================================================================= */
+
+:root {
+  --font-serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
+  --font-ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-type: "Courier Prime", "Courier New", Courier, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-sm: 0 1px 2px rgba(15, 20, 30, 0.05);
+  --shadow-md: 0 10px 28px rgba(15, 20, 30, 0.09);
+  --shadow-lg: 0 22px 54px rgba(15, 20, 30, 0.18);
+
+  --hero-banner: url("/brand/media/banner-hero-light.jpg");
+  --cyl-banner: url("/brand/media/banner-cylinders-dark.jpg");
+}
+
+/* ---------- 1. AeroDose Signature (Logo: Charcoal + Cyan + Orange) ---------- */
+:root,
+[data-theme="signature"][data-mode="light"] {
+  --rail: #181c23; --rail-hover: #242a36; --rail-border: #2a3240;
+  --rail-text: #a7b1c2; --rail-active: #ffffff; --rail-card: #1f2530;
+  --canvas: #f4f6f9; --surface: #ffffff; --surface-alt: #f8fafc;
+  --border: #e3e8f0; --border-strong: #cdd6e3;
+  --ink: #181c23; --body: #364050; --muted: #5d687b;
+  --accent: #00a8f3; --accent-dark: #007ec0; --accent-soft: #e6f6fe;
+  --accent-2: #ff7a2f; --accent-2-dark: #d95d18; --accent-2-soft: #fff2ea;
+  --ok: #0d9488; --ok-soft: #e6f7f5;
+  --warn: #d97706; --warn-soft: #fef6e4;
+  --danger: #dc2626; --danger-soft: #fef2f2;
+  --link: #00689d; --link-visited: #47627d; --link-hover: #d95d18;
+  --chart-grid: #e8ecf2; --track-bg: #e7edf5;
+  --grad: linear-gradient(90deg, #00a8f3, #29c1cc 48%, #ff7a2f);
+  --hero-banner: url("/brand/media/banner-hero-light.jpg");
+  --hero-ink: #181c23; --hero-sub: #424d5f;
+}
+
+[data-theme="signature"][data-mode="dark"] {
+  --rail: #0a0d12; --rail-hover: #161b22; --rail-border: #222933;
+  --rail-text: #9aa6b8; --rail-active: #f0f6fc; --rail-card: #131820;
+  --canvas: #0d1117; --surface: #161b22; --surface-alt: #1c222b;
+  --border: #2a313c; --border-strong: #3a4452;
+  --ink: #eef3f9; --body: #c6d0dd; --muted: #8b98aa;
+  --accent: #29b8f5; --accent-dark: #58cbff; --accent-soft: rgba(41, 184, 245, 0.14);
+  --accent-2: #ff8a4c; --accent-2-dark: #ffa978; --accent-2-soft: rgba(255, 138, 76, 0.15);
+  --ok: #34d399; --ok-soft: rgba(52, 211, 153, 0.15);
+  --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.15);
+  --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.16);
+  --link: #58c7fa; --link-visited: #9cb8e8; --link-hover: #ff9c66;
+  --chart-grid: #252c36; --track-bg: #222933;
+  --grad: linear-gradient(90deg, #29b8f5, #32d2d8 48%, #ff8a4c);
+  --hero-banner: url("/brand/media/banner-hero-dark.jpg");
+  --hero-ink: #f4f8fc; --hero-sub: #b4c0d0;
+}
+
+/* ---------- 2. Nord (Arctic Frost & Aurora) ---------- */
+[data-theme="nord"][data-mode="light"] {
+  --rail: #2e3440; --rail-hover: #3b4252; --rail-border: #434c5e;
+  --rail-text: #c2cad8; --rail-active: #eceff4; --rail-card: #353c4a;
+  --canvas: #eceff4; --surface: #f7f9fc; --surface-alt: #e5e9f0;
+  --border: #d8dee9; --border-strong: #c2cbd9;
+  --ink: #2e3440; --body: #3b4252; --muted: #5a6578;
+  --accent: #5e81ac; --accent-dark: #4c6f98; --accent-soft: #e3ebf3;
+  --accent-2: #d08770; --accent-2-dark: #b3664f; --accent-2-soft: #f7ebe6;
+  --ok: #5e9c76; --ok-soft: #e5f1ea;
+  --warn: #c49635; --warn-soft: #f8f1e0;
+  --danger: #bf616a; --danger-soft: #f7e9ea;
+  --link: #4c72a0; --link-visited: #6e6a86; --link-hover: #b3664f;
+  --chart-grid: #d8dee9; --track-bg: #dce2ec;
+  --grad: linear-gradient(90deg, #5e81ac, #88c0d0 50%, #d08770);
+  --hero-banner: url("/brand/media/banner-hero-light.jpg");
+  --hero-ink: #2e3440; --hero-sub: #4c566a;
+}
+
+[data-theme="nord"][data-mode="dark"] {
+  --rail: #242933; --rail-hover: #2e3440; --rail-border: #3b4252;
+  --rail-text: #aeb7c7; --rail-active: #eceff4; --rail-card: #2c323e;
+  --canvas: #2e3440; --surface: #3b4252; --surface-alt: #434c5e;
+  --border: #4c566a; --border-strong: #5a667d;
+  --ink: #eceff4; --body: #d8dee9; --muted: #a6b1c4;
+  --accent: #88c0d0; --accent-dark: #a3d2df; --accent-soft: rgba(136, 192, 208, 0.16);
+  --accent-2: #d08770; --accent-2-dark: #e2a28d; --accent-2-soft: rgba(208, 135, 112, 0.18);
+  --ok: #a3be8c; --ok-soft: rgba(163, 190, 140, 0.17);
+  --warn: #ebcb8b; --warn-soft: rgba(235, 203, 139, 0.17);
+  --danger: #bf616a; --danger-soft: rgba(191, 97, 106, 0.22);
+  --link: #88c0d0; --link-visited: #b48ead; --link-hover: #e5a58d;
+  --chart-grid: #4a5365; --track-bg: #2e3440;
+  --grad: linear-gradient(90deg, #81a1c1, #88c0d0 50%, #d08770);
+  --hero-banner: url("/brand/media/banner-hero-dark.jpg");
+  --hero-ink: #eceff4; --hero-sub: #c6cfde;
+}
+
+/* ---------- 3. Tokyo Night ---------- */
+[data-theme="tokyonight"][data-mode="light"] {
+  --rail: #1f2335; --rail-hover: #292e42; --rail-border: #343b58;
+  --rail-text: #a9b1d6; --rail-active: #ffffff; --rail-card: #24283b;
+  --canvas: #e9e9ed; --surface: #f5f5f7; --surface-alt: #e1e2e7;
+  --border: #cfd2dd; --border-strong: #b7bccb;
+  --ink: #1f2335; --body: #343b58; --muted: #58607a;
+  --accent: #2e7de9; --accent-dark: #1d5fc0; --accent-soft: #e0ecfc;
+  --accent-2: #d6681c; --accent-2-dark: #b15111; --accent-2-soft: #f9ebe1;
+  --ok: #387068; --ok-soft: #e2eeec;
+  --warn: #8c6c3e; --warn-soft: #f5eee1;
+  --danger: #c64343; --danger-soft: #f8e5e5;
+  --link: #2465c2; --link-visited: #7847bd; --link-hover: #c55814;
+  --chart-grid: #d4d7e2; --track-bg: #d9dce5;
+  --grad: linear-gradient(90deg, #2e7de9, #007197 50%, #d6681c);
+  --hero-banner: url("/brand/media/banner-hero-light.jpg");
+  --hero-ink: #1f2335; --hero-sub: #414868;
+}
+
+[data-theme="tokyonight"][data-mode="dark"] {
+  --rail: #16161e; --rail-hover: #1f2335; --rail-border: #292e42;
+  --rail-text: #9aa5ce; --rail-active: #c0caf5; --rail-card: #1d2030;
+  --canvas: #1a1b26; --surface: #24283b; --surface-alt: #2b3048;
+  --border: #333952; --border-strong: #414868;
+  --ink: #dbe3ff; --body: #b8c2e8; --muted: #8a95bc;
+  --accent: #7aa2f7; --accent-dark: #a2bdfa; --accent-soft: rgba(122, 162, 247, 0.16);
+  --accent-2: #ff9e64; --accent-2-dark: #ffb88c; --accent-2-soft: rgba(255, 158, 100, 0.16);
+  --ok: #73daca; --ok-soft: rgba(115, 218, 202, 0.15);
+  --warn: #e0af68; --warn-soft: rgba(224, 175, 104, 0.16);
+  --danger: #f7768e; --danger-soft: rgba(247, 118, 142, 0.17);
+  --link: #7dcfff; --link-visited: #bb9af7; --link-hover: #ff9e64;
+  --chart-grid: #31374f; --track-bg: #1d2030;
+  --grad: linear-gradient(90deg, #7aa2f7, #7dcfff 50%, #ff9e64);
+  --hero-banner: url("/brand/media/banner-hero-dark.jpg");
+  --hero-ink: #e4eaff; --hero-sub: #a9b1d6;
+}
+
+/* ---------- 4. Gruvbox (Warm Retro Editorial) ---------- */
+[data-theme="gruvbox"][data-mode="light"] {
+  --rail: #282828; --rail-hover: #3c3836; --rail-border: #504945;
+  --rail-text: #d5c4a1; --rail-active: #fbf1c7; --rail-card: #32302f;
+  --canvas: #f2e5bc; --surface: #fbf1c7; --surface-alt: #ebdbb2;
+  --border: #d5c4a1; --border-strong: #bdae93;
+  --ink: #282828; --body: #3c3836; --muted: #665c54;
+  --accent: #076678; --accent-dark: #054d5b; --accent-soft: #dce8e6;
+  --accent-2: #d65d0e; --accent-2-dark: #af3a03; --accent-2-soft: #f6e0cf;
+  --ok: #79740e; --ok-soft: #eaebd2;
+  --warn: #b57614; --warn-soft: #f4e6c6;
+  --danger: #9d0006; --danger-soft: #f4d8d6;
+  --link: #076678; --link-visited: #8f3f71; --link-hover: #af3a03;
+  --chart-grid: #dfd0ac; --track-bg: #e2d4b0;
+  --grad: linear-gradient(90deg, #076678, #427b58 50%, #d65d0e);
+  --hero-banner: url("/brand/media/banner-hero-light.jpg");
+  --hero-ink: #282828; --hero-sub: #504945;
+}
+
+[data-theme="gruvbox"][data-mode="dark"] {
+  --rail: #1d2021; --rail-hover: #282828; --rail-border: #3c3836;
+  --rail-text: #bdae93; --rail-active: #fbf1c7; --rail-card: #262524;
+  --canvas: #282828; --surface: #32302f; --surface-alt: #3c3836;
+  --border: #504945; --border-strong: #665c54;
+  --ink: #fbf1c7; --body: #ebdbb2; --muted: #bdae93;
+  --accent: #83a598; --accent-dark: #9ec0b4; --accent-soft: rgba(131, 165, 152, 0.17);
+  --accent-2: #fe8019; --accent-2-dark: #ffa152; --accent-2-soft: rgba(254, 128, 25, 0.18);
+  --ok: #b8bb26; --ok-soft: rgba(184, 187, 38, 0.17);
+  --warn: #fabd2f; --warn-soft: rgba(250, 189, 47, 0.18);
+  --danger: #fb4934; --danger-soft: rgba(251, 73, 52, 0.2);
+  --link: #8ec07c; --link-visited: #d3869b; --link-hover: #fe8019;
+  --chart-grid: #46413d; --track-bg: #262524;
+  --grad: linear-gradient(90deg, #83a598, #8ec07c 50%, #fe8019);
+  --hero-banner: url("/brand/media/banner-hero-dark.jpg");
+  --hero-ink: #fbf1c7; --hero-sub: #d5c4a1;
+}
+
+/* ---------- 5. Catppuccin (Latte / Mocha) ---------- */
+[data-theme="catppuccin"][data-mode="light"] {
+  --rail: #1e1e2e; --rail-hover: #313244; --rail-border: #3b3d52;
+  --rail-text: #bac2de; --rail-active: #cdd6f4; --rail-card: #27283b;
+  --canvas: #eff1f5; --surface: #fcfdff; --surface-alt: #e6e9ef;
+  --border: #ccd0da; --border-strong: #bcc0cc;
+  --ink: #2c2f44; --body: #4c4f69; --muted: #6c6f85;
+  --accent: #04a5e5; --accent-dark: #0284b8; --accent-soft: #e1f4fc;
+  --accent-2: #fe640b; --accent-2-dark: #d14e04; --accent-2-soft: #feebe0;
+  --ok: #40a02b; --ok-soft: #e5f3e2;
+  --warn: #df8e1d; --warn-soft: #fbf1e2;
+  --danger: #d20f39; --danger-soft: #fae4e9;
+  --link: #1e66f5; --link-visited: #8839ef; --link-hover: #d14e04;
+  --chart-grid: #d8dce6; --track-bg: #dce0e8;
+  --grad: linear-gradient(90deg, #04a5e5, #179299 50%, #fe640b);
+  --hero-banner: url("/brand/media/banner-hero-light.jpg");
+  --hero-ink: #2c2f44; --hero-sub: #5c5f77;
+}
+
+[data-theme="catppuccin"][data-mode="dark"] {
+  --rail: #11111b; --rail-hover: #1e1e2e; --rail-border: #2a2b3d;
+  --rail-text: #a6adc8; --rail-active: #cdd6f4; --rail-card: #181825;
+  --canvas: #1e1e2e; --surface: #252639; --surface-alt: #313244;
+  --border: #3d3f56; --border-strong: #4c4f69;
+  --ink: #e4e9fb; --body: #cdd6f4; --muted: #a6adc8;
+  --accent: #89dceb; --accent-dark: #aae6f1; --accent-soft: rgba(137, 220, 235, 0.16);
+  --accent-2: #fab387; --accent-2-dark: #fcd0b3; --accent-2-soft: rgba(250, 179, 135, 0.17);
+  --ok: #a6e3a1; --ok-soft: rgba(166, 227, 161, 0.16);
+  --warn: #f9e2af; --warn-soft: rgba(249, 226, 175, 0.17);
+  --danger: #f38ba8; --danger-soft: rgba(243, 139, 168, 0.18);
+  --link: #89b4fa; --link-visited: #cba6f7; --link-hover: #fab387;
+  --chart-grid: #3b3d54; --track-bg: #181825;
+  --grad: linear-gradient(90deg, #89dceb, #94e2d5 50%, #fab387);
+  --hero-banner: url("/brand/media/banner-hero-dark.jpg");
+  --hero-ink: #edf1ff; --hero-sub: #bac2de;
+}
+
+/* ---------- Shared Global Editorial Hover Tooltip ---------- */
+#floatTip {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  background: var(--rail);
+  color: #f4f7fb;
+  border: 1px solid var(--rail-border);
+  font-family: var(--font-type);
+  font-size: 11.5px;
+  line-height: 1.45;
+  padding: 7px 11px;
+  border-radius: 7px;
+  max-width: 280px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.13s ease, transform 0.13s ease;
+}
+#floatTip.show { opacity: 1; transform: translateY(0); }
+
+/* ---------- Shared Theme Controls ---------- */
+.theme-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.theme-select {
+  font-family: var(--font-type);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.mode-toggle {
+  font-family: var(--font-type);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: border-color 0.14s, background 0.14s;
+}
+.mode-toggle:hover { border-color: var(--accent); background: var(--surface-alt); }
+
+/* ---------- Gradient Banner Header ---------- */
+.hero-banner {
+  position: relative;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  background-image: var(--hero-banner);
+  background-size: cover;
+  background-position: right center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 108px;
+}
+.hero-banner.cyl-style {
+  background-image: var(--cyl-banner);
+  background-position: right center;
+  color: #f4f7fb;
+  border-color: var(--rail-border);
+}
+.hero-banner .hb-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--hero-ink);
+  letter-spacing: -0.25px;
+}
+.hero-banner.cyl-style .hb-title { color: #f4f7fb; }
+.hero-banner .hb-desc {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  margin: 0;
+  color: var(--hero-sub);
+  max-width: 560px;
+  line-height: 1.5;
+}
+.hero-banner.cyl-style .hb-desc { color: #c4cfde; }
+.hero-banner .hb-eyebrow {
+  font-family: var(--font-type);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+/* ---------- Subtle Insight Strip ---------- */
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.insight-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 9px;
+  padding: 12px 15px;
+}
+.insight-card.warn { border-left-color: var(--warn); }
+.insight-card.orange { border-left-color: var(--accent-2); }
+.insight-card.ok { border-left-color: var(--ok); }
+.insight-title {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 3px;
+}
+.insight-detail {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.45;
+}

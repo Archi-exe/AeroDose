@@ -8,58 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/aerodose-theme.css" />
+  <script src="/static/aerodose-theme.js"></script>
   <style>
-    /* =====================================================================
-       AeroDose Design System
-       Colors pulled directly from the AeroDose logo:
-         Charcoal Ink (#181c23) | Aero Cyan (#00a8f3) | Aero Orange (#ff7a2f)
-       ===================================================================== */
-    :root {
-      --rail: #181c23;
-      --rail-hover: #232934;
-      --rail-border: #28303d;
-      --rail-text: #a7b1c2;
-      --rail-active: #ffffff;
-
-      --canvas: #f4f6f9;
-      --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --border: #e5e9f0;
-      --border-strong: #d3dae6;
-
-      --ink: #181c23;
-      --body: #3e4756;
-      --muted: #6b7688;
-
-      --cyan: #00a8f3;
-      --cyan-dark: #0082c4;
-      --cyan-soft: #e6f6fe;
-
-      --orange: #ff7a2f;
-      --orange-dark: #d95d18;
-      --orange-soft: #fff2ea;
-
-      --ok: #0d9488;
-      --ok-soft: #e6f7f5;
-      --warn: #d97706;
-      --warn-soft: #fef6e4;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-
-      --grad: linear-gradient(90deg, var(--cyan), #29c1cc 48%, var(--orange));
-      --link: #00689d;
-      --link-hover: #d95d18;
-      --link-visited: #47627d;
-      --font-serif: "Libre Baskerville", "Times New Roman", Times, Georgia, serif;
-      --font-ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
-      --font-type: "Courier Prime", "Courier New", Courier, monospace;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-      --shadow-sm: 0 1px 2px rgba(24, 28, 35, 0.04);
-      --shadow-md: 0 8px 24px rgba(24, 28, 35, 0.07);
-      --shadow-lg: 0 20px 50px rgba(24, 28, 35, 0.14);
-    }
-
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
@@ -73,34 +24,9 @@
     a { color: var(--link); text-underline-offset: 3px; transition: color 0.14s; }
     a:visited { color: var(--link-visited); }
     a:hover { color: var(--link-hover); }
-    h1, h2, .login-hero-copy h1, .login-panel h2, .topbar-left h1, .sb-brand {
-      font-family: var(--font-serif);
-      font-weight: 700;
-    }
-    code, pre, .mono { font-family: var(--font-mono); }
-    .sb-sub, .sb-section, .kpi-label, .sb-sum-title, label.field-label, th, .badge {
-      font-family: var(--font-type);
-    }
-
-    /* ---------------- Floating Hover Tooltip (Ref 2 inspired) ---------------- */
-    #floatTip {
-      position: fixed;
-      z-index: 9999;
-      pointer-events: none;
-      background: var(--rail);
-      color: #f1f5f9;
-      font-size: 11.5px;
-      font-weight: 500;
-      line-height: 1.45;
-      padding: 7px 11px;
-      border-radius: 7px;
-      max-width: 260px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
-      opacity: 0;
-      transform: translateY(3px);
-      transition: opacity 0.12s ease, transform 0.12s ease;
-    }
-    #floatTip.show { opacity: 1; transform: translateY(0); }
+    h1, h2, h3, .sb-brand { font-family: var(--font-serif); font-weight: 700; }
+    code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .sb-sub, .sb-section, .kpi-label, .sb-sum-title, label.field-label, th, .badge { font-family: var(--font-type); }
 
     [data-tip] { cursor: help; }
     button[data-tip], a[data-tip], select[data-tip], .nav-btn[data-tip] { cursor: pointer; }
@@ -121,528 +47,548 @@
       justify-content: center;
       gap: 7px;
       text-decoration: none;
-      transition: background 0.14s, border-color 0.14s, color 0.14s;
+      transition: background 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
     }
-    .btn:hover { background: var(--surface-alt); border-color: #b8c2d2; }
-    .btn-primary { background: var(--cyan); border-color: var(--cyan); color: #fff; }
-    .btn-primary:hover { background: var(--cyan-dark); border-color: var(--cyan-dark); }
-    .btn-ink { background: var(--ink); border-color: var(--ink); color: #fff; }
-    .btn-ink:hover { background: #262c37; }
-    .btn-orange { background: var(--orange-soft); border-color: #fdcba8; color: var(--orange-dark); }
-    .btn-orange:hover { background: #ffe4d1; }
-    .btn-ok { background: var(--ok-soft); border-color: #a7e0da; color: var(--ok); }
-    .btn-ok:hover { background: #d0f0ec; }
+    .btn:hover { background: var(--surface-alt); border-color: var(--accent); }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn-cta {
+      background: linear-gradient(100deg, var(--accent-2), #ff9549 52%, var(--accent));
+      background-size: 180% 100%;
+      border: none;
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(255, 122, 47, 0.25);
+      transition: background-position 0.35s ease, transform 0.12s, box-shadow 0.2s;
+    }
+    .btn-cta:hover { background-position: 100% 0; box-shadow: 0 10px 26px rgba(0, 168, 243, 0.28); }
+    .btn-ink { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+    .btn-ink:hover { opacity: 0.9; }
+    .btn-orange { background: var(--accent-2-soft); border-color: var(--accent-2); color: var(--accent-2-dark); }
+    .btn-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
     .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-    .btn-danger:hover { background: #b91c1c; }
-    .btn-danger-ghost { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
-    .btn-danger-ghost:hover { background: #fee2e2; }
+    .btn-danger-ghost { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
     .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
 
     label.field-label {
       display: block;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.55px;
       color: var(--muted);
       margin: 13px 0 5px;
     }
+    .input-wrap { position: relative; }
     input[type="text"], input[type="email"], input[type="password"], input[type="number"], select.field-input {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid var(--border-strong);
-      background: #fff;
+      background: var(--surface);
       color: var(--ink);
       font-family: var(--font-ui);
       font-size: 13.5px;
-      transition: border-color 0.14s, box-shadow 0.14s;
+      transition: border-color 0.15s, box-shadow 0.18s;
     }
     input:focus, select.field-input:focus {
       outline: none;
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(0, 168, 243, 0.14);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
-    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .eye-btn {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--muted); cursor: pointer;
+      font-family: var(--font-type); font-size: 10.5px; font-weight: 700; padding: 4px 6px;
+      border-radius: 5px;
+    }
+    .eye-btn:hover { color: var(--ink); background: var(--surface-alt); }
 
     .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.25px;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.25px;
     }
     .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .b-online { background: var(--ok-soft); color: var(--ok); }
     .b-paused { background: var(--warn-soft); color: var(--warn); }
-    .b-stale { background: var(--orange-soft); color: var(--orange-dark); }
+    .b-stale { background: var(--accent-2-soft); color: var(--accent-2-dark); }
     .b-offline { background: var(--danger-soft); color: var(--danger); }
-    .b-cyan { background: var(--cyan-soft); color: var(--cyan-dark); }
+    .b-cyan { background: var(--accent-soft); color: var(--accent-dark); }
     .b-plain::before { display: none; }
 
     /* =====================================================================
-       LOGIN VIEW (Split Brand Panel + Clean Form)
+       SPLIT ANIMATED LOGIN & FORGOT PASSWORD (inspired by uploaded ref)
        ===================================================================== */
     .login-shell {
       min-height: 100vh;
       display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      background: var(--surface);
+      grid-template-columns: minmax(360px, 0.96fr) 1.04fr;
+      background: var(--canvas);
+      position: relative;
     }
-    @media (max-width: 880px) {
+    @media (max-width: 900px) {
       .login-shell { grid-template-columns: 1fr; }
-      .login-brand-side { display: none; }
+      .login-art-side { display: none !important; }
     }
 
-    .login-brand-side {
-      background: var(--rail);
-      color: #fff;
-      padding: 48px 52px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+    .login-theme-float {
+      position: fixed; top: 16px; left: 18px; z-index: 60;
+      display: flex; gap: 6px; align-items: center;
+    }
+
+    .login-form-side {
+      display: grid;
+      place-items: center;
+      padding: 68px 28px 36px;
+      background: var(--canvas);
+    }
+    .login-panel {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 34px 32px 28px;
+      box-shadow: var(--shadow-md);
       position: relative;
       overflow: hidden;
     }
-    .login-brand-side::after {
-      content: "";
-      position: absolute;
-      inset: auto -80px -120px -80px;
-      height: 260px;
-      background: radial-gradient(ellipse at 30% 60%, rgba(0, 168, 243, 0.26), transparent 62%),
-                  radial-gradient(ellipse at 72% 72%, rgba(255, 122, 47, 0.22), transparent 60%);
-      pointer-events: none;
+    .login-panel::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--grad);
     }
-    .brand-mark-row {
-      display: flex; align-items: center; gap: 12px; position: relative; z-index: 1;
+    .login-brand-mini {
+      display: flex; align-items: center; gap: 9px; margin-bottom: 14px;
     }
-    .brand-tile {
-      width: 42px; height: 42px; border-radius: 10px; background: #fff;
-      padding: 6px; display: grid; place-items: center;
+    .login-brand-mini img { width: 26px; height: 26px; object-fit: contain; }
+    .login-brand-mini span {
+      font-family: var(--font-serif); font-size: 16px; font-weight: 700; color: var(--accent-2);
     }
-    .brand-tile img { width: 100%; height: 100%; object-fit: contain; }
-    .brand-mark-row span { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
 
-    .login-hero-copy { position: relative; z-index: 1; max-width: 420px; }
-    .login-hero-copy h1 { font-size: 32px; line-height: 1.18; letter-spacing: -0.8px; margin: 0 0 14px; }
-    .login-hero-copy p { font-size: 14.5px; color: var(--rail-text); line-height: 1.65; margin: 0; }
-    .brand-rule { height: 3px; width: 68px; background: var(--grad); border-radius: 99px; margin-bottom: 22px; }
-    .login-side-foot { font-size: 12px; color: #717d91; position: relative; z-index: 1; }
-
-    .login-form-side {
-      display: grid; place-items: center; padding: 36px 28px; background: var(--canvas);
+    /* Animated auth view transitions */
+    .auth-step { display: none; animation: fadeSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .auth-step.active { display: block; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .login-panel {
-      width: 100%; max-width: 420px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 32px 30px 26px;
-      box-shadow: var(--shadow-md);
-    }
-    .login-mobile-logo { display: none; height: 38px; margin: 0 auto 14px; }
-    @media (max-width: 880px) { .login-mobile-logo { display: block; } }
 
-    .login-panel h2 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.4px; }
-    .login-panel .sub { font-size: 13.5px; color: var(--muted); margin: 0 0 20px; }
+    .login-panel h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.4px; }
+    .login-panel .sub { font-size: 13.5px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
 
     .seg-tabs {
       display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-      background: var(--canvas); padding: 4px; border-radius: 9px; margin-bottom: 14px;
+      background: var(--canvas); padding: 4px; border-radius: 10px; margin-bottom: 14px;
       border: 1px solid var(--border);
     }
     .seg-tab {
-      border: none; background: transparent; padding: 8px 10px; border-radius: 6px;
+      border: none; background: transparent; padding: 8px 10px; border-radius: 7px;
       font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; color: var(--muted);
-      cursor: pointer; transition: all 0.14s;
+      cursor: pointer; transition: all 0.16s;
     }
-    .seg-tab.active { background: #fff; color: var(--ink); box-shadow: var(--shadow-sm); }
+    .seg-tab.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+    .forgot-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .link-btn {
+      background: none; border: none; padding: 0; color: var(--accent-2);
+      font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 3px;
+    }
+    .link-btn:hover { color: var(--accent); }
+
+    /* Animated 6-digit OTP reset boxes */
+    .otp-row {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0 4px;
+    }
+    .otp-box {
+      width: 100%; height: 48px; text-align: center;
+      font-family: var(--font-mono); font-size: 20px; font-weight: 700;
+      border-radius: 10px; border: 1.5px solid var(--border-strong);
+      background: var(--surface-alt); color: var(--ink);
+      transition: transform 0.15s, border-color 0.16s, box-shadow 0.16s;
+    }
+    .otp-box:focus {
+      outline: none; border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: 0 6px 14px var(--accent-soft); background: var(--surface);
+    }
+    .demo-code-card {
+      background: var(--accent-soft); border: 1px solid var(--accent);
+      border-radius: 10px; padding: 10px 13px; margin: 12px 0;
+      font-size: 12px; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .demo-code-val {
+      font-family: var(--font-mono); font-size: 18px; font-weight: 700; letter-spacing: 3px; color: var(--accent-dark);
+    }
+
+    /* Animated SVG success checkmark */
+    .check-circle { width: 64px; height: 64px; margin: 8px auto 14px; display: block; }
+    .check-ring { stroke: var(--ok); stroke-dasharray: 166; stroke-dashoffset: 166; animation: drawRing 0.55s ease forwards; }
+    .check-mark { stroke: var(--ok); stroke-dasharray: 48; stroke-dashoffset: 48; animation: drawMark 0.38s 0.42s ease forwards; }
+    @keyframes drawRing { to { stroke-dashoffset: 0; } }
+    @keyframes drawMark { to { stroke-dashoffset: 0; } }
 
     .form-msg { margin-top: 10px; font-size: 12.5px; font-weight: 500; min-height: 17px; }
     .form-msg.err { color: var(--danger); }
     .form-msg.ok { color: var(--ok); }
 
     .qr-box {
-      margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border-strong);
+      margin-top: 18px; padding-top: 15px; border-top: 1px dashed var(--border-strong);
       font-size: 12px; color: var(--muted); line-height: 1.5;
     }
     .qr-box strong { color: var(--ink); }
 
+    /* Right Animated Flame Artwork Side */
+    .login-art-side {
+      position: relative;
+      overflow: hidden;
+      background-color: #090d14;
+      background-image: url("/brand/media/banner-login.jpg");
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 46px 50px;
+      color: #f4f7fb;
+    }
+    .art-orb {
+      position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; opacity: 0.42;
+      animation: driftOrb 11s ease-in-out infinite alternate;
+    }
+    .orb-orange { width: 340px; height: 340px; background: #ff7a2f; top: -60px; left: -60px; }
+    .orb-cyan { width: 380px; height: 380px; background: #00a8f3; bottom: -90px; right: -50px; animation-duration: 14s; animation-direction: alternate-reverse; }
+    @keyframes driftOrb {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(42px, 28px) scale(1.12); }
+      100% { transform: translate(-20px, 50px) scale(0.95); }
+    }
+    .art-flame-float {
+      position: absolute; right: 20px; bottom: 0; width: 420px; max-width: 82%;
+      pointer-events: none; mix-blend-mode: screen; opacity: 0.65;
+      animation: breatheFlame 6s ease-in-out infinite;
+    }
+    @keyframes breatheFlame {
+      0%, 100% { transform: translateY(0) scale(1); opacity: 0.60; }
+      50%      { transform: translateY(-10px) scale(1.03); opacity: 0.80; }
+    }
+    .art-copy { position: relative; z-index: 2; max-width: 440px; }
+    .art-copy h1 { font-size: 33px; line-height: 1.2; margin: 0 0 14px; letter-spacing: -0.5px; color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.35); }
+    .art-copy p { font-size: 14.5px; color: rgba(235, 243, 252, 0.88); line-height: 1.65; margin: 0; }
+    .brand-rule { height: 3px; width: 70px; background: var(--grad); border-radius: 99px; margin-bottom: 18px; }
+    .art-foot { position: relative; z-index: 2; font-family: var(--font-type); font-size: 11px; color: rgba(226, 234, 245, 0.72); letter-spacing: 0.3px; }
+
     /* =====================================================================
-       APP SHELL (Ref 1 Charcoal Sidebar + Ref 2 Airy Workspace)
+       APP SHELL (Sidebar + Main Area)
        ===================================================================== */
-    .app-shell {
-      display: none;
-      min-height: 100vh;
-    }
-    .app-shell.show {
-      display: grid;
-      grid-template-columns: 244px 1fr;
-    }
+    .app-shell { display: none; min-height: 100vh; }
+    .app-shell.show { display: grid; grid-template-columns: 246px 1fr; }
     @media (max-width: 900px) {
       .app-shell.show { grid-template-columns: 1fr; }
       .sidebar { position: relative !important; height: auto !important; }
     }
 
-    /* Dark Charcoal Sidebar */
     .sidebar {
-      background: var(--rail);
-      color: var(--rail-text);
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
+      background: var(--rail); color: var(--rail-text);
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column;
       border-right: 1px solid var(--rail-border);
     }
-
-    .sb-head {
-      padding: 20px 20px 18px;
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      border-bottom: 1px solid var(--rail-border);
-    }
-    .sb-logo {
-      width: 34px; height: 34px; border-radius: 8px; background: #fff;
-      padding: 5px; display: grid; place-items: center; flex-shrink: 0;
-    }
+    .sb-head { padding: 20px 18px 17px; display: flex; align-items: center; gap: 11px; border-bottom: 1px solid var(--rail-border); }
+    .sb-logo { width: 34px; height: 34px; border-radius: 8px; background: #fff; padding: 5px; display: grid; place-items: center; flex-shrink: 0; }
     .sb-logo img { width: 100%; height: 100%; object-fit: contain; }
-    .sb-brand { color: #fff; font-weight: 800; font-size: 17px; letter-spacing: -0.35px; }
-    .sb-sub { font-size: 10.5px; color: #7e8a9f; text-transform: uppercase; letter-spacing: 0.7px; }
+    .sb-brand { color: #fff; font-size: 16.5px; letter-spacing: -0.25px; }
+    .sb-sub { font-size: 10px; color: var(--rail-text); opacity: 0.78; text-transform: uppercase; letter-spacing: 0.85px; }
 
-    .sb-section {
-      padding: 18px 14px 6px;
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: #626e82;
-    }
-
+    .sb-section { padding: 18px 15px 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: var(--rail-text); opacity: 0.65; }
     .nav-btn {
-      width: calc(100% - 16px);
-      margin: 2px 8px;
-      padding: 10px 12px;
-      border: none;
-      border-left: 3px solid transparent;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--rail-text);
-      font-family: var(--font-ui);
-      font-size: 13.5px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      text-align: left;
-      cursor: pointer;
-      transition: background 0.12s, color 0.12s, border-color 0.12s;
+      width: calc(100% - 16px); margin: 2px 8px; padding: 10px 12px;
+      border: none; border-left: 3px solid transparent; border-radius: 7px;
+      background: transparent; color: var(--rail-text); font-family: var(--font-ui);
+      font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 11px;
+      text-align: left; cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s;
     }
     .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.85; }
-    .nav-btn:hover { background: var(--rail-hover); color: #e2e8f0; }
-    .nav-btn.active {
-      background: rgba(0, 168, 243, 0.13);
-      color: var(--rail-active);
-      border-left-color: var(--cyan);
-    }
-    .nav-btn.active svg { color: var(--cyan); opacity: 1; }
+    .nav-btn:hover { background: var(--rail-hover); color: #fff; }
+    .nav-btn.active { background: rgba(41, 184, 245, 0.14); color: var(--rail-active); border-left-color: var(--accent); }
+    .nav-btn.active svg { color: var(--accent); opacity: 1; }
 
-    .sb-summary {
-      margin: 16px 14px 0;
-      padding: 13px;
-      border-radius: 9px;
-      background: #1f2530;
-      border: 1px solid var(--rail-border);
-    }
-    .sb-sum-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #7e8a9f; margin-bottom: 10px; font-weight: 700; }
+    .sb-summary { margin: 16px 14px 0; padding: 13px; border-radius: 9px; background: var(--rail-card); border: 1px solid var(--rail-border); }
+    .sb-sum-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--rail-text); opacity: 0.78; margin-bottom: 10px; font-weight: 700; }
     .sb-stat { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; font-size: 12px; }
     .sb-stat:last-child { margin-bottom: 0; }
     .sb-stat strong { color: #f8fafc; font-family: var(--font-mono); font-size: 13px; }
 
-    .sb-footer {
-      margin-top: auto;
-      padding: 14px;
-      border-top: 1px solid var(--rail-border);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .sb-avatar {
-      width: 34px; height: 34px; border-radius: 50%;
-      background: var(--grad); color: #fff; font-weight: 800; font-size: 12px;
-      display: grid; place-items: center; flex-shrink: 0;
-    }
+    .sb-footer { margin-top: auto; padding: 14px; border-top: 1px solid var(--rail-border); display: flex; align-items: center; gap: 10px; }
+    .sb-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: #fff; font-weight: 800; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; }
     .sb-user-meta { min-width: 0; flex: 1; }
     .sb-user-name { color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sb-user-role { font-size: 11px; color: #7e8a9f; }
-    .sb-logout {
-      background: transparent; border: 1px solid var(--rail-border); color: var(--rail-text);
-      padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 11px; font-weight: 600;
-    }
-    .sb-logout:hover { color: #fff; border-color: var(--orange); }
+    .sb-user-role { font-family: var(--font-type); font-size: 10.5px; color: var(--rail-text); }
+    .sb-logout { background: transparent; border: 1px solid var(--rail-border); color: var(--rail-text); padding: 6px 9px; border-radius: 7px; cursor: pointer; font-family: var(--font-type); font-size: 11px; font-weight: 700; }
+    .sb-logout:hover { color: #fff; border-color: var(--accent-2); }
 
-    /* Main Workspace */
     .main-area { min-width: 0; display: flex; flex-direction: column; }
     .accent-line { height: 3px; background: var(--grad); }
-
     .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 28px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 13px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .topbar-left h1 { font-size: 20px; margin: 0; letter-spacing: -0.35px; }
+    .topbar-left h1 { font-size: 20px; margin: 0; letter-spacing: -0.3px; }
     .topbar-left p { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    .tz-picker {
-      font-family: var(--font-ui); font-size: 12px; font-weight: 600;
-      padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border-strong);
-      background: var(--surface); color: var(--ink);
-    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .content { padding: 24px 28px 44px; max-width: 1320px; width: 100%; }
     .page-view { display: none; }
     .page-view.active { display: block; }
 
-    /* Cards & Grids */
     .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 22px;
-      box-shadow: var(--shadow-sm);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px 22px; box-shadow: var(--shadow-sm);
     }
-    .panel-head {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
-      gap: 10px; margin-bottom: 14px;
-    }
-    .panel-title { font-size: 14.5px; font-weight: 700; margin: 0; letter-spacing: -0.15px; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .panel-title { font-size: 14.5px; font-weight: 700; margin: 0; }
     .panel-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
 
-    /* Crisp KPI Tiles (Ref 1 hierarchy, AeroDose palette) */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--ink);
-      border-radius: 10px;
-      padding: 18px 20px;
-      box-shadow: var(--shadow-sm);
-    }
-    .kpi.cyan { border-top-color: var(--cyan); }
-    .kpi.orange { border-top-color: var(--orange); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--ink); border-radius: 10px; padding: 18px 20px; box-shadow: var(--shadow-sm); }
+    .kpi.cyan { border-top-color: var(--accent); }
+    .kpi.orange { border-top-color: var(--accent-2); }
     .kpi.ok { border-top-color: var(--ok); }
     .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .kpi-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
     .kpi-value { font-family: var(--font-mono); font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--ink); }
     .kpi-value small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 3px; }
     .kpi-foot { margin-top: 9px; font-size: 12px; color: var(--muted); }
 
-    /* Overview layout (Ref 2 split) */
     .split-2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; margin-bottom: 20px; }
     .even-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
     @media (max-width: 1020px) { .split-2, .even-2 { grid-template-columns: 1fr; } }
 
     .chart-box { position: relative; height: 270px; width: 100%; }
     .chart-box canvas { display: block; width: 100%; height: 100%; }
-
     .chart-tip {
       position: absolute; pointer-events: none; display: none;
-      background: var(--rail); color: #fff; font-family: var(--font-mono);
-      font-size: 11px; line-height: 1.5; padding: 8px 10px; border-radius: 7px;
-      box-shadow: var(--shadow-md); white-space: nowrap; z-index: 10;
+      background: var(--rail); color: #f4f7fb; border: 1px solid var(--rail-border);
+      font-family: var(--font-type); font-size: 11px; line-height: 1.5;
+      padding: 8px 10px; border-radius: 7px; box-shadow: var(--shadow-md); white-space: nowrap; z-index: 10;
     }
 
-    /* Donut */
     .donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
     .donut-legend { width: 100%; display: flex; flex-direction: column; gap: 8px; }
     .dl-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
     .dl-left { display: flex; align-items: center; gap: 8px; }
     .dl-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
 
-    /* Horizontal bars (Ref 1 server-status style) */
     .hbar-row {
-      display: grid;
-      grid-template-columns: minmax(170px, 1.3fr) 2fr auto auto;
-      align-items: center;
-      gap: 16px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: minmax(170px, 1.3fr) 2fr auto auto;
+      align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border);
     }
     .hbar-row:last-child { border-bottom: none; }
     @media (max-width: 720px) { .hbar-row { grid-template-columns: 1fr; gap: 8px; } }
-    .hbar-track { height: 9px; background: #e9eef5; border-radius: 99px; overflow: hidden; }
+    .hbar-track { height: 9px; background: var(--track-bg); border-radius: 99px; overflow: hidden; }
     .hbar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
 
-    /* Chip selector pills */
     .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
     .chip-pill {
       padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-strong);
       background: var(--surface); font-family: var(--font-ui); font-size: 12.5px; font-weight: 600;
       color: var(--body); cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
     }
-    .chip-pill:hover { border-color: var(--cyan); }
-    .chip-pill.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .chip-pill:hover { border-color: var(--accent); }
+    .chip-pill.active { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 
-    /* Prediction Cards */
-    .pred-band {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
-    }
-    .pred-cell {
-      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px;
-    }
-    .pred-cell.mid { background: var(--cyan-soft); border-color: #b7e4fc; }
-    .pred-cell span { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+    .pred-band { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .pred-cell { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; }
+    .pred-cell.mid { background: var(--accent-soft); border-color: var(--accent); }
+    .pred-cell span { display: block; font-family: var(--font-type); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
     .pred-cell strong { display: block; font-family: var(--font-mono); font-size: 19px; margin-top: 3px; color: var(--ink); }
 
-    .range-track {
-      position: relative; height: 10px; background: #e9eef5; border-radius: 99px; margin: 12px 0 6px; overflow: hidden;
-    }
-    .range-span {
-      position: absolute; top: 0; bottom: 0;
-      background: linear-gradient(90deg, var(--orange), var(--cyan));
-      border-radius: 99px;
-    }
+    .range-track { position: relative; height: 10px; background: var(--track-bg); border-radius: 99px; margin: 12px 0 6px; overflow: hidden; }
+    .range-span { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 99px; }
     .reason-note {
-      background: var(--surface-alt); border-left: 3px solid var(--cyan);
+      background: var(--surface-alt); border-left: 3px solid var(--accent);
       padding: 9px 12px; border-radius: 0 7px 7px 0; font-size: 12.5px; color: var(--body); margin: 12px 0;
     }
-    .reason-note.trimmed { border-left-color: var(--orange); background: var(--orange-soft); color: #7c2d12; }
+    .reason-note.trimmed { border-left-color: var(--accent-2); background: var(--accent-2-soft); color: var(--ink); }
 
-    /* ML Coming Soon Frame */
-    .ml-frame { position: relative; }
     .ml-wireframe {
       margin: 14px 0; padding: 16px; border: 1.5px dashed var(--border-strong);
-      border-radius: 9px; background: repeating-linear-gradient(-45deg, #fafbfd, #fafbfd 10px, #f4f6f9 10px, #f4f6f9 20px);
+      border-radius: 9px; background: var(--surface-alt);
     }
     .feature-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .f-chip {
-      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 6px;
-      background: var(--surface); border: 1px solid var(--border); color: var(--body);
-    }
+    .f-chip { font-family: var(--font-type); font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); color: var(--body); }
 
-    /* Tables */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { padding: 10px 13px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th {
-      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.55px;
-      color: var(--muted); background: var(--surface-alt); font-weight: 700;
-    }
+    th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.55px; color: var(--muted); background: var(--surface-alt); font-weight: 700; }
     tr:last-child td { border-bottom: none; }
-    tr.win-selected td { background: var(--cyan-soft); font-weight: 600; }
+    tr.win-selected td { background: var(--accent-soft); font-weight: 600; }
     tr.win-trimmed td { color: var(--muted); }
 
-    /* Warning / Undo Callouts */
-    .callout {
-      padding: 13px 15px; border-radius: 9px; font-size: 12.5px; line-height: 1.55; margin-bottom: 14px;
-    }
-    .callout.warn { background: var(--orange-soft); border: 1px solid #fdcba8; color: #7c2d12; }
-    .callout.danger { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
+    .callout { padding: 13px 15px; border-radius: 9px; font-size: 12.5px; line-height: 1.55; margin-bottom: 14px; }
+    .callout.warn { background: var(--accent-2-soft); border: 1px solid var(--accent-2); color: var(--ink); }
+    .callout.danger { background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger); }
     .callout ul { margin: 6px 0 0 18px; padding: 0; }
 
-    /* Profile Card */
     .profile-hero { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
-    .profile-avatar {
-      width: 60px; height: 60px; border-radius: 50%; background: var(--grad);
-      color: #fff; font-weight: 800; font-size: 20px; display: grid; place-items: center;
-    }
+    .profile-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--grad); color: #fff; font-family: var(--font-serif); font-weight: 700; font-size: 20px; display: grid; place-items: center; }
 
-    /* Modals */
-    .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(24, 28, 35, 0.56);
-      z-index: 200; place-items: center; padding: 20px;
-    }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(10, 14, 22, 0.62); z-index: 200; place-items: center; padding: 20px; }
     .modal-bg.show { display: grid; }
-    .modal-card {
-      width: 100%; max-width: 460px; background: #fff; border-radius: 14px;
-      padding: 24px 26px; box-shadow: var(--shadow-lg);
-    }
+    .modal-card { width: 100%; max-width: 460px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; box-shadow: var(--shadow-lg); }
     .modal-card h3 { margin: 0 0 8px; font-size: 18px; }
   </style>
 </head>
 <body>
-  <div id="floatTip"></div>
-
   <!-- ===================================================================
-       1. LOGIN SCREEN
+       1. ANIMATED SPLIT LOGIN + FORGOT PASSWORD FLOW
        =================================================================== -->
   <div class="login-shell" id="loginView">
-    <div class="login-brand-side">
-      <div class="brand-mark-row">
-        <div class="brand-tile"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
-        <span>AeroDose</span>
-      </div>
-      <div class="login-hero-copy">
-        <div class="brand-rule"></div>
-        <h1>Know what’s left in every cylinder, before service slows down.</h1>
-        <p>
-          Non-invasive LPG weighing with adaptive consumption forecasting, instant swap tracking,
-          and resilient offline buffering built for commercial kitchens.
-        </p>
-      </div>
-      <div class="login-side-foot">AeroDose Prototype &bull; Simulated telemetry clearly marked</div>
+    <div class="login-theme-float">
+      <select class="theme-select" data-ad-theme-select data-tip="Preview AeroDose color palettes right on the login screen">
+        <option value="signature">Theme: AeroDose</option>
+        <option value="nord">Theme: Nord</option>
+        <option value="tokyonight">Theme: Tokyo Night</option>
+        <option value="gruvbox">Theme: Gruvbox</option>
+        <option value="catppuccin">Theme: Catppuccin</option>
+      </select>
+      <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
     </div>
 
     <div class="login-form-side">
       <div class="login-panel">
-        <img class="login-mobile-logo" src="/brand/aerodose-lockup.jpg" alt="AeroDose" />
-        <h2>Sign in</h2>
-        <p class="sub">Enter your initials or AeroChip credentials to continue.</p>
-
-        <div class="seg-tabs">
-          <button class="seg-tab active" id="tabInitials" type="button" data-tip="Sign in using your account initials (or email) and password">User Initials</button>
-          <button class="seg-tab" id="tabChip" type="button" data-tip="Sign in directly to a single AeroChip using its ID and key">AeroChip Key</button>
+        <div class="login-brand-mini">
+          <img src="/brand/aerodose-icon.png" alt="AeroDose" />
+          <span>AeroDose</span>
         </div>
 
-        <form id="loginForm">
-          <div id="userFields">
-            <label class="field-label">Initials or Email</label>
-            <input type="text" id="uIdent" placeholder="e.g. CU or AK" autocomplete="username" />
-            <label class="field-label">Password</label>
-            <input type="password" id="uPass" placeholder="Enter your password" autocomplete="current-password" />
+        <!-- STEP A: SIGN IN -->
+        <div class="auth-step active" id="authLogin">
+          <h2>Login</h2>
+          <p class="sub">Sign in with your account initials or scan your AeroChip sticker.</p>
+
+          <div class="seg-tabs">
+            <button class="seg-tab active" id="tabInitials" type="button" data-tip="Sign in using your account initials (or email) and password">User Initials</button>
+            <button class="seg-tab" id="tabChip" type="button" data-tip="Sign in directly to a single AeroChip using its ID and key">AeroChip Key</button>
           </div>
 
-          <div id="chipFields" style="display:none;">
-            <label class="field-label">AeroChip ID</label>
-            <input type="text" id="cId" placeholder="e.g. meow00" />
-            <label class="field-label">AeroChip Key</label>
-            <input type="text" id="cKey" placeholder="e.g. MEOW00-KEY" />
+          <form id="loginForm">
+            <div id="userFields">
+              <label class="field-label">Initials or Email</label>
+              <input type="text" id="uIdent" placeholder="e.g. VK, CU, or AK" autocomplete="username" />
+              <label class="field-label">Password</label>
+              <div class="input-wrap">
+                <input type="password" id="uPass" placeholder="Enter your password" autocomplete="current-password" />
+                <button class="eye-btn" type="button" data-eye="uPass" data-tip="Show or hide password text">Show</button>
+              </div>
+              <div class="forgot-row">
+                <button class="link-btn" type="button" id="openForgotBtn" data-tip="Reset a forgotten account password using a 6-digit verification code">Forgot Password?</button>
+              </div>
+            </div>
+
+            <div id="chipFields" style="display:none;">
+              <label class="field-label">AeroChip ID</label>
+              <input type="text" id="cId" placeholder="e.g. meow00" />
+              <label class="field-label">AeroChip Key</label>
+              <input type="text" id="cKey" placeholder="e.g. MEOW00-KEY" />
+            </div>
+
+            <button class="btn btn-cta" type="submit" style="width:100%;margin-top:16px;padding:11.5px;font-size:14px;" data-tip="Validate credentials and open your role-specific dashboard">Sign in</button>
+            <div class="form-msg err" id="loginErr"></div>
+          </form>
+
+          <div class="qr-box" data-tip="Each AeroChip sticker holds an aerodose://pair link with its ID and key">
+            <strong>Have a QR code on your AeroChip?</strong><br />
+            Scan it using your phone’s QR scanner app, or paste your <code class="mono">aerodose://pair?...</code> link:
+            <input type="text" id="qrInput" placeholder="aerodose://pair?id=meow00&key=..." style="margin-top:8px;font-family:var(--font-mono);font-size:12px;" />
+          </div>
+        </div>
+
+        <!-- STEP B: FORGOT PASSWORD — REQUEST CODE -->
+        <div class="auth-step" id="authForgotReq">
+          <h2>Reset password</h2>
+          <p class="sub">Enter your account initials, name, or email to generate a 6-digit reset code.</p>
+          <form id="forgotReqForm">
+            <label class="field-label">Initials, Name, or Email</label>
+            <input type="text" id="fpIdent" placeholder="e.g. VK or kitchen@aerodose.local" required />
+            <button class="btn btn-cta" type="submit" style="width:100%;margin-top:18px;padding:11px;" data-tip="Generate a time-limited 6-digit reset code valid for 15 minutes">Send Reset Code</button>
+            <div class="form-msg err" id="fpReqErr"></div>
+          </form>
+          <div style="margin-top:14px;text-align:center;">
+            <button class="link-btn" type="button" onclick="showAuthStep('authLogin')" data-tip="Return to the Sign In screen">Back to Login</button>
+          </div>
+        </div>
+
+        <!-- STEP C: FORGOT PASSWORD — OTP & NEW PASSWORD -->
+        <div class="auth-step" id="authForgotVerify">
+          <h2>Enter reset code</h2>
+          <p class="sub" id="fpVerifySub">Code sent for your account (expires in 15 minutes).</p>
+
+          <div class="demo-code-card" id="fpDemoCard" style="display:none;" data-tip="Shown only in local prototype mode since no SMTP mail server is attached yet">
+            <div>
+              <div style="font-family:var(--font-type);font-size:10px;text-transform:uppercase;color:var(--muted);">Local Demo Code</div>
+              <div class="demo-code-val" id="fpDemoCode">000000</div>
+            </div>
+            <button class="btn btn-sm" type="button" id="fpAutofillBtn" data-tip="Fill the 6-digit boxes with the generated local demo code">Autofill</button>
           </div>
 
-          <button class="btn btn-ink" type="submit" style="width:100%;margin-top:18px;padding:11px;">Sign In</button>
-          <div class="form-msg err" id="loginErr"></div>
-        </form>
+          <form id="forgotVerifyForm">
+            <label class="field-label">6-Digit Code</label>
+            <div class="otp-row" id="otpRow">
+              <input class="otp-box" maxlength="1" inputmode="numeric" aria-label="Digit 1" />
+              <input class="otp-box" maxlength="1" inputmode="numeric" aria-label="Digit 2" />
+              <input class="otp-box" maxlength="1" inputmode="numeric" aria-label="Digit 3" />
+              <input class="otp-box" maxlength="1" inputmode="numeric" aria-label="Digit 4" />
+              <input class="otp-box" maxlength="1" inputmode="numeric" aria-label="Digit 5" />
+              <input class="otp-box" maxlength="1" inputmode="numeric" aria-label="Digit 6" />
+            </div>
+            <label class="field-label">New Password</label>
+            <div class="input-wrap">
+              <input type="password" id="fpNewPass" placeholder="At least 4 characters" required />
+              <button class="eye-btn" type="button" data-eye="fpNewPass" data-tip="Show or hide new password">Show</button>
+            </div>
+            <label class="field-label">Confirm Password</label>
+            <input type="password" id="fpConfirmPass" placeholder="Repeat new password" required />
+            <button class="btn btn-cta" type="submit" style="width:100%;margin-top:16px;padding:11px;" data-tip="Verify your code and save the new scrypt-hashed password">Update Password</button>
+            <div class="form-msg err" id="fpVerifyErr"></div>
+          </form>
+          <div style="margin-top:12px;text-align:center;">
+            <button class="link-btn" type="button" onclick="showAuthStep('authForgotReq')" data-tip="Request a fresh reset code">Try another account</button>
+          </div>
+        </div>
 
-        <div class="qr-box" data-tip="Each AeroChip sticker holds an aerodose://pair link with its ID and key">
-          <strong>Have a QR code on your AeroChip?</strong><br />
-          Use your phone’s <strong>QR code scanner app</strong> to scan it, or paste your
-          <code class="mono">aerodose://pair?...</code> link here:
-          <input type="text" id="qrInput" placeholder="aerodose://pair?id=meow00&key=..." style="margin-top:8px;font-family:var(--font-mono);font-size:12px;" />
+        <!-- STEP D: PASSWORD RESET SUCCESS -->
+        <div class="auth-step" id="authForgotDone" style="text-align:center;">
+          <svg class="check-circle" viewBox="0 0 56 56" fill="none">
+            <circle class="check-ring" cx="28" cy="28" r="24" stroke-width="3.5" />
+            <path class="check-mark" d="m17 29 7 7 15-16" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h2>Password updated</h2>
+          <p class="sub">Your account password has been reset cleanly. You can sign in immediately.</p>
+          <button class="btn btn-cta" type="button" id="fpBackLoginBtn" style="width:100%;margin-top:8px;padding:11px;">Return to Login</button>
         </div>
       </div>
+    </div>
+
+    <div class="login-art-side">
+      <div class="art-orb orb-orange"></div>
+      <div class="art-orb orb-cyan"></div>
+      <img class="art-flame-float" src="/brand/media/cutout-flame.png" alt="" />
+      <div style="position:relative;z-index:2;font-family:var(--font-type);font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:rgba(255,255,255,0.78);">
+        Commercial Kitchen LPG Telemetry
+      </div>
+      <div class="art-copy">
+        <div class="brand-rule"></div>
+        <h1>Know what’s left in every cylinder, before service slows down.</h1>
+        <p>Non-invasive weighing with adaptive consumption forecasting, offline flash buffering, and role-aware owner and kitchen portals.</p>
+      </div>
+      <div class="art-foot">AeroDose Prototype — Simulated telemetry clearly labeled</div>
     </div>
   </div>
 
   <!-- ===================================================================
-       2. AUTHENTICATED USER PORTAL
+       2. AUTHENTICATED CUSTOMER PORTAL
        =================================================================== -->
   <div class="app-shell" id="appShell">
-    <!-- Charcoal Sidebar (Ref 1 inspired) -->
     <aside class="sidebar">
       <div class="sb-head">
         <div class="sb-logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
@@ -661,11 +607,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
         Analysis &amp; Predictions
       </button>
-      <button class="nav-btn" data-page="manage" data-tip="Pair new AeroDoses, remove chips safely with a 7-day undo window">
+      <button class="nav-btn" data-page="manage" data-tip="Pair new AeroDoses or remove chips safely with a 7-day undo window">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="7" cy="17" r="1"/></svg>
         Manage AeroDoses
       </button>
-      <button class="nav-btn" data-page="profile" data-tip="Account details, timezone preference, and password settings">
+      <button class="nav-btn" data-page="profile" data-tip="Account details, theme preference, timezone, and password settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
         Profile
       </button>
@@ -688,7 +634,6 @@
       </div>
     </aside>
 
-    <!-- Main Area -->
     <div class="main-area">
       <div class="accent-line"></div>
       <div class="topbar">
@@ -697,8 +642,16 @@
           <p id="pageSub">Real-time overview across your linked AeroDoses</p>
         </div>
         <div class="topbar-right">
-          <span class="badge b-cyan b-plain" data-tip="Simulated prototype data — not certified for safety-critical leak detection">Simulated Prototype</span>
-          <select class="tz-picker" id="tzSelect" data-tip="Switch timezone for all charts, timestamps, and tables">
+          <span class="badge b-cyan b-plain" data-tip="Simulated prototype data — not certified for leak detection or shutoff">Simulated Prototype</span>
+          <select class="theme-select" data-ad-theme-select data-tip="Choose your preferred color theme across the portal">
+            <option value="signature">Theme: AeroDose</option>
+            <option value="nord">Theme: Nord</option>
+            <option value="tokyonight">Theme: Tokyo Night</option>
+            <option value="gruvbox">Theme: Gruvbox</option>
+            <option value="catppuccin">Theme: Catppuccin</option>
+          </select>
+          <button class="mode-toggle" type="button" data-ad-mode-toggle>Dark Mode</button>
+          <select class="theme-select" id="tzSelect" data-tip="Switch timezone for all charts, timestamps, and tables">
             <option value="Asia/Kolkata">IST (+05:30)</option>
             <option value="UTC">UTC</option>
             <option value="local">Browser Local</option>
@@ -707,10 +660,19 @@
       </div>
 
       <div class="content">
-        <!-- =================== PAGE: HOME =================== -->
+        <!-- HOME -->
         <div class="page-view active" id="view-home">
+          <div class="hero-banner" data-tip="Live kitchen LPG inventory overview across every linked AeroDose">
+            <div>
+              <div class="hb-eyebrow">Kitchen Overview</div>
+              <h2 class="hb-title" id="homeBannerTitle">Your gas inventory at a glance.</h2>
+              <p class="hb-desc">Track remaining LPG across connected cylinders, spot active burn shifts early, and manage swaps without interrupting service.</p>
+            </div>
+            <button class="btn btn-primary" onclick="goPage('analysis')" data-tip="Open adaptive probabilistic depletion forecasts">Open Analysis</button>
+          </div>
+
           <div class="kpi-grid">
-            <div class="kpi cyan" data-tip="Sum of estimated LPG remaining across cylinders that have a verified empty tare weight set">
+            <div class="kpi cyan" data-tip="Sum of estimated LPG remaining across cylinders with verified empty tare weights">
               <div class="kpi-top"><span class="kpi-label">Total Usable LPG</span></div>
               <div class="kpi-value" id="kpiTotalLpg">—<small>kg</small></div>
               <div class="kpi-foot" id="kpiLpgNote">Set tare weights to include all chips</div>
@@ -718,9 +680,9 @@
             <div class="kpi ok" data-tip="Number of AeroChips currently sending fresh readings within the last 15 seconds">
               <div class="kpi-top"><span class="kpi-label">Active AeroChips</span></div>
               <div class="kpi-value" id="kpiOnline">0<small>/ 0</small></div>
-              <div class="kpi-foot" id="kpiChipBreakdown">0 paused &bull; 0 offline</div>
+              <div class="kpi-foot" id="kpiChipBreakdown">0 paused, 0 offline</div>
             </div>
-            <div class="kpi orange" data-tip="Combined adaptive P50 burn rate (kg/hour) across all actively consuming cylinders">
+            <div class="kpi orange" data-tip="Combined adaptive P50 burn rate (kg/hour) across actively consuming cylinders">
               <div class="kpi-top"><span class="kpi-label">Combined Burn Rate</span></div>
               <div class="kpi-value" id="kpiBurn">—<small>kg/hr</small></div>
               <div class="kpi-foot">Adaptive regime-aware estimate</div>
@@ -732,6 +694,8 @@
             </div>
           </div>
 
+          <div class="insights-grid" id="customerInsights"></div>
+
           <div class="split-2">
             <div class="panel">
               <div class="panel-head">
@@ -739,7 +703,7 @@
                   <h2 class="panel-title">Consumption Trend</h2>
                   <p class="panel-sub" id="homeChartSub">Smooth spline of recent cylinder weight readings</p>
                 </div>
-                <select class="tz-picker" id="homeChartChip" data-tip="Filter the trend curve to a specific AeroChip"></select>
+                <select class="theme-select" id="homeChartChip" data-tip="Filter the trend curve to a specific AeroChip"></select>
               </div>
               <div class="chart-box" id="homeChartBox">
                 <canvas id="homeChart"></canvas>
@@ -755,7 +719,7 @@
                 </div>
               </div>
               <div class="donut-wrap">
-                <canvas id="donutCanvas" width="210" height="210" style="width:210px;height:210px;" data-tip="Share of remaining LPG held by each cylinder with a verified tare weight"></canvas>
+                <canvas id="donutCanvas" width="210" height="210" style="width:210px;height:210px;" data-tip="Share of remaining LPG held by each cylinder with verified tare weight"></canvas>
                 <div class="donut-legend" id="donutLegend"></div>
               </div>
             </div>
@@ -765,14 +729,14 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">AeroDose Fleet Status</h2>
-                <p class="panel-sub">Click Inspect to open deep analysis &amp; adaptive predictions</p>
+                <p class="panel-sub">Click Inspect to open deep analysis and adaptive predictions</p>
               </div>
             </div>
             <div id="fleetBars"></div>
           </div>
         </div>
 
-        <!-- =================== PAGE: ANALYSIS =================== -->
+        <!-- ANALYSIS -->
         <div class="page-view" id="view-analysis">
           <div class="pill-row" id="analysisPills"></div>
 
@@ -791,52 +755,36 @@
           </div>
 
           <div class="even-2">
-            <!-- PROBABILISTIC PREDICTION (LIVE) -->
             <div class="panel">
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">Probabilistic Prediction</h2>
-                  <p class="panel-sub">Dynamic adaptive-timeframe OLS regression (live)</p>
+                  <p class="panel-sub">Dynamic adaptive-timeframe OLS regression</p>
                 </div>
-                <span class="badge b-online b-plain" data-tip="Active backend calculation choosing the widest statistically steady timeframe">Live Engine</span>
+                <span class="badge b-online b-plain" data-tip="Active backend engine choosing the widest statistically steady timeframe">Live Engine</span>
               </div>
-
               <div class="pred-band">
-                <div class="pred-cell" data-tip="P10 (10th percentile): conservative fast-burn estimate — 10% chance of emptying sooner than this">
-                  <span>P10 &bull; Fastest</span>
-                  <strong id="prP10">—</strong>
-                </div>
-                <div class="pred-cell mid" data-tip="P50 (median): expected time remaining at the chosen window’s regression burn rate">
-                  <span>P50 &bull; Expected</span>
-                  <strong id="prP50">—</strong>
-                </div>
-                <div class="pred-cell" data-tip="P90 (90th percentile): slower-burn estimate if recent demand eases">
-                  <span>P90 &bull; Longest</span>
-                  <strong id="prP90">—</strong>
-                </div>
+                <div class="pred-cell" data-tip="P10: conservative fast-burn estimate (10% chance of emptying sooner)"><span>P10 Fastest</span><strong id="prP10">—</strong></div>
+                <div class="pred-cell mid" data-tip="P50: expected median time left at the selected window burn rate"><span>P50 Expected</span><strong id="prP50">—</strong></div>
+                <div class="pred-cell" data-tip="P90: slower-burn estimate if recent demand eases"><span>P90 Longest</span><strong id="prP90">—</strong></div>
               </div>
-
-              <div class="range-track" data-tip="Visual spread between fast-burn (orange, P10) and slow-burn (cyan, P90) depletion estimates">
-                <div class="range-span" id="prRangeBar" style="left:15%;width:70%;"></div>
+              <div class="range-track" data-tip="Spread between fast-burn (orange) and slow-burn (cyan) estimates">
+                <div class="range-span" style="left:15%;width:70%;"></div>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);" class="mono">
                 <span id="prRateText">Rate: —</span>
                 <span id="prFitText">R²: —</span>
               </div>
-
-              <div class="reason-note" id="prReason" data-tip="Explains how the engine avoided both idle-baseline dilution and narrow-window noise spikes">
-                Waiting for sufficient readings…
-              </div>
-
+              <div class="reason-note" id="prReason" data-tip="Explains how the adaptive window avoids both stale idle hours and noisy spikes">Waiting for sufficient readings…</div>
               <div class="table-wrap" style="margin-top:12px;">
                 <table>
                   <thead>
                     <tr>
-                      <th data-tip="Candidate lookback window tested backwards from the newest reading">Window</th>
-                      <th data-tip="Number of valid synced readings inside this window">Pts</th>
-                      <th data-tip="OLS slope burn rate in kg/hour">Rate</th>
-                      <th data-tip="Linearity fit (1.00 = steady straight consumption; lower = noisy or shifting)">R²</th>
-                      <th data-tip="Split-half check comparing first half vs second half of the window">Regime</th>
+                      <th data-tip="Candidate lookback window tested backwards from the latest reading">Window</th>
+                      <th data-tip="Valid synced readings inside window">Pts</th>
+                      <th data-tip="OLS slope burn rate in kg/hr">Rate</th>
+                      <th data-tip="Linearity fit R² (1.0 = steady consumption)">R²</th>
+                      <th data-tip="Split-half homogeneity check result">Regime</th>
                     </tr>
                   </thead>
                   <tbody id="winTableBody"></tbody>
@@ -844,56 +792,50 @@
               </div>
             </div>
 
-            <!-- ML-ASSISTED PREDICTION (FRONTEND FRAMEWORK, BACKEND COMING SOON) -->
-            <div class="panel ml-frame">
+            <div class="panel">
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">ML-Assisted Prediction</h2>
-                  <p class="panel-sub">Multi-feature demand &amp; depletion forecasting framework</p>
+                  <p class="panel-sub">Multi-feature demand forecasting framework</p>
                 </div>
-                <span class="badge b-paused b-plain" data-tip="UI architecture is ready; model training backend will connect once pilot data accumulates">Coming Soon</span>
+                <span class="badge b-paused b-plain" data-tip="Frontend framework ready; training backend connects once pilot data accumulates">Coming Soon</span>
               </div>
-
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                 <div class="seg-tabs" style="margin:0;flex:1;min-width:190px;grid-template-columns:repeat(3,1fr);">
                   <button class="seg-tab active ml-horizon" type="button" data-h="6h">Next 6h</button>
                   <button class="seg-tab ml-horizon" type="button" data-h="24h">Next 24h</button>
                   <button class="seg-tab ml-horizon" type="button" data-h="7d">Next 7d</button>
                 </div>
-                <select class="tz-picker" id="mlModelSelect" data-tip="Planned scikit-learn / boosting models evaluated chronologically against the probabilistic baseline">
+                <select class="theme-select" id="mlModelSelect" data-tip="Planned ML models benchmarked chronologically against the Probabilistic Engine">
                   <option value="ridge">Ridge Regression</option>
                   <option value="hgb">Gradient Boosting</option>
                   <option value="rf">Random Forest</option>
                 </select>
               </div>
-
               <div class="ml-wireframe">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <strong style="font-size:13px;" id="mlPreviewTitle">Forecast Horizon: Next 6h &bull; Ridge Regression</strong>
+                  <strong style="font-size:13px;" id="mlPreviewTitle">Forecast Horizon: Next 6h (Ridge Regression)</strong>
                   <span class="mono" style="font-size:11px;color:var(--muted);">Backend pending</span>
                 </div>
                 <p style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.55;">
-                  This feature will be coming soon. Once enough chronological kitchen data is collected,
-                  the ML service will compare time-aware models against the live Probabilistic Engine on held-out MAE &amp; RMSE.
+                  This feature will be coming soon. Once sufficient chronological kitchen telemetry accumulates,
+                  time-aware ML models will be evaluated against the live Probabilistic Engine on MAE and RMSE.
                 </p>
                 <div class="feature-chips">
-                  <span class="f-chip" data-tip="Cyclical encoding of IST hour (sin/cos) captures breakfast, lunch, and dinner peaks">Hour sin/cos</span>
-                  <span class="f-chip" data-tip="Weekday vs weekend demand differences">Day of Week</span>
-                  <span class="f-chip" data-tip="Recent rolling consumption averages (1h, 3h, 24h)">Rolling Lags</span>
-                  <span class="f-chip" data-tip="Local holiday & rush-event indicators">Holiday / Events</span>
-                  <span class="f-chip" data-tip="Optional experimental surface/ambient temperature context">Temp (Optional)</span>
+                  <span class="f-chip" data-tip="Cyclical IST hour encoding captures meal service peaks">Hour sin/cos</span>
+                  <span class="f-chip" data-tip="Weekday vs weekend kitchen demand patterns">Day of Week</span>
+                  <span class="f-chip" data-tip="Rolling 1h, 3h, and 24h burn averages">Rolling Lags</span>
+                  <span class="f-chip" data-tip="Holiday and rush-event markers">Events</span>
                 </div>
               </div>
-
               <div class="pred-band">
-                <div class="pred-cell" data-tip="Will populate once the ML backend endpoint is connected"><span>Predicted Burn</span><strong style="color:var(--muted);">TBD</strong></div>
-                <div class="pred-cell" data-tip="Will populate once chronological model validation runs"><span>Model MAE</span><strong style="color:var(--muted);">TBD</strong></div>
-                <div class="pred-cell" data-tip="Will indicate whether ML beats the live Probabilistic baseline"><span>vs Baseline</span><strong style="color:var(--muted);">Pending</strong></div>
+                <div class="pred-cell" data-tip="Populates once ML backend is wired up"><span>Predicted Burn</span><strong style="color:var(--muted);">TBD</strong></div>
+                <div class="pred-cell" data-tip="Populates once chronological validation runs"><span>Model MAE</span><strong style="color:var(--muted);">TBD</strong></div>
+                <div class="pred-cell" data-tip="Compares ML error against live Probabilistic baseline"><span>vs Baseline</span><strong style="color:var(--muted);">Pending</strong></div>
               </div>
             </div>
           </div>
 
-          <!-- Detailed Readings Table -->
           <div class="panel">
             <div class="panel-head">
               <div>
@@ -906,11 +848,11 @@
                 <thead>
                   <tr>
                     <th data-tip="Timestamp adjusted to your selected timezone">Measured At</th>
-                    <th data-tip="Total weight of cylinder + gas on the weighing platform">Gross (kg)</th>
-                    <th data-tip="Gross mass minus verified empty cylinder tare">Est. LPG (kg)</th>
-                    <th data-tip="Burst spread (max - min across 5 samples); higher means vibration or handling">Spread</th>
-                    <th data-tip="Sensor quality classification from AeroChip firmware">Quality</th>
-                    <th data-tip="Live upload or replayed from AeroChip’s 10-byte flash ring buffer">Source</th>
+                    <th data-tip="Total weight on the weighing platform">Gross (kg)</th>
+                    <th data-tip="Gross minus verified empty cylinder tare">Est. LPG (kg)</th>
+                    <th data-tip="Spread across 5-sample burst">Spread</th>
+                    <th data-tip="Signal quality flag from firmware">Quality</th>
+                    <th data-tip="Live upload or flash ring replay">Source</th>
                   </tr>
                 </thead>
                 <tbody id="anReadingsBody"></tbody>
@@ -919,10 +861,18 @@
           </div>
         </div>
 
-        <!-- =================== PAGE: MANAGE AERODOSES =================== -->
+        <!-- MANAGE AERODOSES -->
         <div class="page-view" id="view-manage">
+          <div class="hero-banner cyl-style" data-tip="Safely pair or detach AeroDoses with a 7-day undo window">
+            <div>
+              <div class="hb-eyebrow" style="color:#ffd1a6;">Device Management</div>
+              <h2 class="hb-title">Manage Linked AeroDoses</h2>
+              <p class="hb-desc">Swap cylinder labels, update empty tare weights, pause logging remotely, or safely detach a device with seven days to undo.</p>
+            </div>
+          </div>
+
           <div class="callout warn" id="chipModeNotice" style="display:none;">
-            <strong>Single-Chip Login Mode:</strong> You signed in with an AeroChip Key. Sign in with your User Initials account to add/remove AeroDoses or manage undo history.
+            <strong>Single-Chip Login Mode:</strong> Sign in with your User Initials account to add or remove AeroDoses.
           </div>
 
           <div class="split-2">
@@ -930,7 +880,7 @@
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">Your Linked AeroDoses</h2>
-                  <p class="panel-sub">Rename cylinders, pause logging, or safely remove from your profile</p>
+                  <p class="panel-sub">Manage active cylinders linked to your profile</p>
                 </div>
               </div>
               <div id="manageChipsList"></div>
@@ -940,7 +890,7 @@
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">Add an AeroDose</h2>
-                  <p class="panel-sub">Pair using its ID + Key or paste a QR link</p>
+                  <p class="panel-sub">Pair using ID and Key or paste a QR link</p>
                 </div>
               </div>
               <form id="addChipForm">
@@ -958,19 +908,18 @@
             </div>
           </div>
 
-          <!-- 7-Day Undo Shelf -->
           <div class="panel" id="undoPanel">
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">Recently Removed (7-Day Undo Window)</h2>
-                <p class="panel-sub">Changed your mind? Restore any removed AeroDose before its 7-day grace period expires.</p>
+                <p class="panel-sub">Restore any removed AeroDose before its seven-day grace period ends</p>
               </div>
             </div>
             <div id="undoList"></div>
           </div>
         </div>
 
-        <!-- =================== PAGE: PROFILE =================== -->
+        <!-- PROFILE -->
         <div class="page-view" id="view-profile">
           <div class="even-2">
             <div class="panel">
@@ -997,7 +946,7 @@
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">Change Password</h2>
-                  <p class="panel-sub">Passwords are stored securely using salted scrypt hashing.</p>
+                  <p class="panel-sub">Passwords are stored using salted scrypt hashing</p>
                 </div>
               </div>
               <form id="pwForm">
@@ -1017,13 +966,11 @@
     </div>
   </div>
 
-  <!-- =================== CYLINDER SWAP MODAL =================== -->
+  <!-- CYLINDER SWAP MODAL -->
   <div class="modal-bg" id="swapModal">
     <div class="modal-card">
       <h3>Update / Replace Cylinder</h3>
-      <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">
-        Enter the new cylinder’s label and empty tare weight so estimated LPG remaining stays accurate.
-      </p>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">Enter the new cylinder label and empty tare weight so estimated LPG remaining stays accurate.</p>
       <form id="swapForm">
         <input type="hidden" id="swapChipId" />
         <label class="field-label">Cylinder Name</label>
@@ -1038,17 +985,17 @@
     </div>
   </div>
 
-  <!-- =================== REMOVE AEROCHIP WARNING MODAL =================== -->
+  <!-- REMOVE WARNING MODAL -->
   <div class="modal-bg" id="removeModal">
     <div class="modal-card">
       <h3 style="color:var(--danger);">Remove AeroDose from Profile?</h3>
       <div class="callout danger" style="margin-top:12px;">
-        <strong>Please read carefully before removing <span class="mono" id="rmChipLabel"></span>:</strong>
+        <strong>Read carefully before removing <span class="mono" id="rmChipLabel"></span>:</strong>
         <ul>
-          <li>This AeroDose will immediately disappear from your Home overview, stock totals, and Analysis charts.</li>
-          <li>Historical readings stay safely preserved in the database (not wiped).</li>
-          <li>You will have <strong>7 days</strong> to click <strong>Undo Remove</strong> inside <em>Manage AeroDoses</em>.</li>
-          <li>After 7 days, you must re-pair the chip using its ID &amp; Key or QR sticker.</li>
+          <li>This AeroDose will disappear from your Home overview, stock totals, and Analysis charts.</li>
+          <li>Historical readings stay safely preserved in the database.</li>
+          <li>You have <strong>7 days</strong> to click <strong>Undo Remove</strong> inside Manage AeroDoses.</li>
+          <li>After 7 days, re-pair using its ID and Key or QR sticker.</li>
         </ul>
       </div>
       <form id="removeForm">
@@ -1066,8 +1013,6 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const PALETTE = ["#00a8f3", "#ff7a2f", "#181c23", "#0d9488", "#6366f1", "#eab308"];
-
     const state = {
       loginMode: "user",
       page: "home",
@@ -1079,21 +1024,32 @@
       tz: localStorage.getItem("ad_tz") || "Asia/Kolkata",
       pollTimer: null,
       mlHorizon: "6h",
+      fpIdent: "",
+      fpDemoCode: "",
     };
 
+    AeroDoseTheme.initControls("light");
     $("tzSelect").value = state.tz;
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
-
+    function paletteColors() {
+      return [
+        AeroDoseTheme.cssVar("--accent", "#00a8f3"),
+        AeroDoseTheme.cssVar("--accent-2", "#ff7a2f"),
+        AeroDoseTheme.cssVar("--ok", "#0d9488"),
+        AeroDoseTheme.cssVar("--warn", "#d97706"),
+        "#818cf8",
+        "#ec4899",
+      ];
+    }
     function inferCapacityKg(cylName) {
       const s = String(cylName || "");
       if (s.includes("47.5")) return 47.5;
       if (s.includes("14.2")) return 14.2;
       return 19.0;
     }
-
     function fmtTs(tsStr, shortOnly = false) {
       if (!tsStr) return "—";
       if (tsStr.startsWith("UNSYNCED_")) return shortOnly ? tsStr.replace("UNSYNCED_", "up ") : tsStr;
@@ -1103,7 +1059,6 @@
       if (shortOnly) return d.toLocaleTimeString("en-GB", { ...opts, hour12: false });
       return d.toLocaleString("en-CA", { ...opts, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false }).replace(", ", " ");
     }
-
     function statusBadge(st) {
       const tipMap = {
         ONLINE: "Sending fresh readings within the last 15 seconds",
@@ -1114,39 +1069,112 @@
       const cls = st === "ONLINE" ? "b-online" : st === "PAUSED" ? "b-paused" : st === "STALE" ? "b-stale" : "b-offline";
       return `<span class="badge ${cls}" data-tip="${tipMap[st] || st}">${st}</span>`;
     }
-
     function openModal(id) { $(id).classList.add("show"); }
     function closeModal(id) { $(id).classList.remove("show"); }
 
-    /* ---------------- Global Custom Hover Tooltip ---------------- */
-    const tipEl = $("floatTip");
-    document.addEventListener("mouseover", (e) => {
-      const target = e.target.closest("[data-tip]");
-      if (!target) return;
-      tipEl.textContent = target.dataset.tip;
-      tipEl.classList.add("show");
+    /* ---------------- Password Show/Hide ---------------- */
+    document.querySelectorAll("[data-eye]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const inp = $(btn.dataset.eye);
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        btn.textContent = show ? "Hide" : "Show";
+      });
     });
-    document.addEventListener("mousemove", (e) => {
-      if (!tipEl.classList.contains("show")) return;
-      const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-      let x = e.clientX + 14, y = e.clientY + 14;
-      if (x + w > window.innerWidth - 10) x = e.clientX - w - 14;
-      if (y + h > window.innerHeight - 10) y = e.clientY - h - 12;
-      tipEl.style.left = x + "px";
-      tipEl.style.top = y + "px";
+
+    /* ---------------- Auth Step Transitions & Forgot Password ---------------- */
+    function showAuthStep(stepId) {
+      document.querySelectorAll(".auth-step").forEach((s) => s.classList.remove("active"));
+      $(stepId).classList.add("active");
+    }
+    $("openForgotBtn").addEventListener("click", () => {
+      $("fpIdent").value = $("uIdent").value.trim();
+      $("fpReqErr").textContent = "";
+      showAuthStep("authForgotReq");
     });
-    document.addEventListener("mouseout", (e) => {
-      if (e.target.closest("[data-tip]")) tipEl.classList.remove("show");
+
+    const otpBoxes = Array.from(document.querySelectorAll("#otpRow .otp-box"));
+    otpBoxes.forEach((box, idx) => {
+      box.addEventListener("input", () => {
+        box.value = box.value.replace(/\D/g, "").slice(0, 1);
+        if (box.value && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+      });
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !box.value && idx > 0) otpBoxes[idx - 1].focus();
+      });
+      box.addEventListener("paste", (e) => {
+        const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+        if (digits.length) {
+          e.preventDefault();
+          otpBoxes.forEach((b, i) => { b.value = digits[i] || ""; });
+          otpBoxes[Math.min(5, digits.length - 1)].focus();
+        }
+      });
+    });
+
+    $("forgotReqForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("fpReqErr").textContent = "";
+      const ident = $("fpIdent").value.trim();
+      const resp = await fetch("/api/v1/portal/forgot-password", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: ident }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) { $("fpReqErr").textContent = data.error || "Account not found."; return; }
+      state.fpIdent = ident;
+      state.fpDemoCode = data.demo_code || "";
+      $("fpVerifySub").textContent = `Reset code generated for ${data.masked_email} (expires in ${data.ttl_minutes} minutes).`;
+      if (data.demo_code) {
+        $("fpDemoCard").style.display = "flex";
+        $("fpDemoCode").textContent = data.demo_code;
+      } else {
+        $("fpDemoCard").style.display = "none";
+      }
+      otpBoxes.forEach((b) => { b.value = ""; });
+      $("fpVerifyErr").textContent = "";
+      showAuthStep("authForgotVerify");
+      setTimeout(() => otpBoxes[0].focus(), 120);
+    });
+
+    $("fpAutofillBtn").addEventListener("click", () => {
+      otpBoxes.forEach((b, i) => { b.value = state.fpDemoCode[i] || ""; });
+      $("fpNewPass").focus();
+    });
+
+    $("forgotVerifyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = $("fpVerifyErr");
+      err.textContent = "";
+      const code = otpBoxes.map((b) => b.value).join("");
+      const np = $("fpNewPass").value;
+      const cp = $("fpConfirmPass").value;
+      if (code.length !== 6) { err.textContent = "Enter all 6 digits of your reset code."; return; }
+      if (np !== cp) { err.textContent = "Passwords do not match."; return; }
+      const resp = await fetch("/api/v1/portal/reset-password", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: state.fpIdent, code, new_password: np }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) { err.textContent = data.error || "Reset failed."; return; }
+      e.target.reset();
+      showAuthStep("authForgotDone");
+    });
+
+    $("fpBackLoginBtn").addEventListener("click", () => {
+      $("uIdent").value = state.fpIdent;
+      $("uPass").value = "";
+      showAuthStep("authLogin");
+      $("uPass").focus();
     });
 
     /* ---------------- Navigation ---------------- */
     const PAGE_META = {
       home: ["Home", "Real-time overview across your linked AeroDoses"],
-      analysis: ["Analysis & Predictions", "Per-AeroChip readings, adaptive probabilistic forecast & ML preview"],
-      manage: ["Manage AeroDoses", "Add or safely remove AeroChips (7-day undo window)"],
-      profile: ["Profile & Security", "Account details, timezone preference & password"],
+      analysis: ["Analysis & Predictions", "Per-AeroChip readings, adaptive probabilistic forecast, and ML preview"],
+      manage: ["Manage AeroDoses", "Add or safely remove AeroChips with a 7-day undo window"],
+      profile: ["Profile & Security", "Account details, timezone preference, and password"],
     };
-
     function goPage(page) {
       state.page = page;
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
@@ -1171,22 +1199,14 @@
 
     async function doLogin(payload) {
       const resp = await fetch("/api/v1/portal/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await resp.json();
-      if (!resp.ok) {
-        $("loginErr").textContent = data.error || "Sign in failed";
-        return;
-      }
-      if (data.role === "owner") {
-        window.location.href = "/";
-        return;
-      }
+      if (!resp.ok) { $("loginErr").textContent = data.error || "Sign in failed"; return; }
+      if (data.role === "owner") { window.location.href = "/"; return; }
       startApp();
     }
-
     $("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
       $("loginErr").textContent = "";
@@ -1196,27 +1216,24 @@
         doLogin({ mode: "chip", aerochip_id: $("cId").value.trim(), chip_key: $("cKey").value.trim() });
       }
     });
-
     $("qrInput").addEventListener("input", () => {
       const v = $("qrInput").value.trim();
       if (!v.includes("id=") || !v.includes("key=")) return;
       const qs = new URLSearchParams(v.split("?")[1] || v);
       if (qs.get("id") && qs.get("key")) {
-        switchLoginTab("chip");
-        $("cId").value = qs.get("id");
-        $("cKey").value = qs.get("key");
+        switchLoginTab("chip"); $("cId").value = qs.get("id"); $("cKey").value = qs.get("key");
         doLogin({ mode: "chip", aerochip_id: qs.get("id"), chip_key: qs.get("key") });
       }
     });
-
     $("logoutBtn").addEventListener("click", async () => {
       await fetch("/api/v1/portal/logout", { method: "POST" });
       clearInterval(state.pollTimer);
       $("appShell").classList.remove("show");
       $("loginView").style.display = "grid";
+      showAuthStep("authLogin");
     });
 
-    /* ---------------- Smooth Bezier Spline Canvas Chart ---------------- */
+    /* ---------------- Theme-Aware Charts ---------------- */
     function drawSplineChart(canvasId, boxId, tipId, rows, useLpgIfPossible) {
       const canvas = $(canvasId), box = $(boxId), tip = $(tipId);
       if (!canvas || !box || box.clientWidth === 0) return;
@@ -1224,15 +1241,19 @@
       const w = box.clientWidth, h = box.clientHeight;
       canvas.width = w * dpr; canvas.height = h * dpr;
       const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, w, h);
+      ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+
+      const accent = AeroDoseTheme.cssVar("--accent", "#00a8f3");
+      const accent2 = AeroDoseTheme.cssVar("--accent-2", "#ff7a2f");
+      const warn = AeroDoseTheme.cssVar("--warn", "#d97706");
+      const grid = AeroDoseTheme.cssVar("--chart-grid", "#e8ecf2");
+      const muted = AeroDoseTheme.cssVar("--muted", "#5d687b");
 
       if (!rows || !rows.length) {
-        ctx.fillStyle = "#6b7688"; ctx.font = "13px 'Helvetica Neue', Helvetica, Arial, sans-serif";
+        ctx.fillStyle = muted; ctx.font = "13px 'Helvetica Neue', Helvetica, Arial, sans-serif";
         ctx.textAlign = "center"; ctx.fillText("Waiting for telemetry readings…", w / 2, h / 2);
         return;
       }
-
       const useLpg = useLpgIfPossible && rows.every((r) => r.est_lpg_kg !== null && r.est_lpg_kg !== undefined);
       const vals = rows.map((r) => Number(useLpg ? r.est_lpg_kg : r.gross_mass_kg));
       let minV = Math.min(...vals), maxV = Math.max(...vals);
@@ -1244,9 +1265,8 @@
       const xAt = (i) => rows.length === 1 ? pad.left + pw / 2 : pad.left + (i / (rows.length - 1)) * pw;
       const yAt = (v) => pad.top + ((maxV - v) / (maxV - minV)) * ph;
 
-      // Subtle dashed grid
-      ctx.strokeStyle = "#e8ecf2"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-      ctx.fillStyle = "#6b7688"; ctx.font = "11px 'JetBrains Mono', monospace";
+      ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.fillStyle = muted; ctx.font = "11px 'JetBrains Mono', monospace";
       ctx.textAlign = "right"; ctx.textBaseline = "middle";
       for (let g = 0; g <= 4; g++) {
         const v = minV + (g / 4) * (maxV - minV), y = yAt(v);
@@ -1256,18 +1276,13 @@
       ctx.setLineDash([]);
 
       const pts = vals.map((v, i) => ({ x: xAt(i), y: yAt(v), v, r: rows[i] }));
-
       if (pts.length > 1) {
-        // Smooth cubic curve
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 0; i < pts.length - 1; i++) {
           const cx = (pts[i].x + pts[i + 1].x) / 2;
           ctx.bezierCurveTo(cx, pts[i].y, cx, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y);
         }
-        ctx.strokeStyle = "#00a8f3"; ctx.lineWidth = 2.5; ctx.stroke();
-
-        // Gradient fill
+        ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.lineTo(pts[pts.length - 1].x, h - pad.bottom);
         ctx.lineTo(pts[0].x, h - pad.bottom);
         ctx.closePath();
@@ -1276,40 +1291,29 @@
         grad.addColorStop(1, "rgba(0, 168, 243, 0.0)");
         ctx.fillStyle = grad; ctx.fill();
       }
-
-      // Markers for swap / noisy points
       pts.forEach((p, idx) => {
-        const q = p.r.quality;
-        if (q === "STEP_CHANGE") {
-          ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = "#ff7a2f"; ctx.fill();
+        if (p.r.quality === "STEP_CHANGE") {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2); ctx.fillStyle = accent2; ctx.fill();
           ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-        } else if (q === "OK_NOISY") {
-          ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = "#f59e0b"; ctx.fill();
+        } else if (p.r.quality === "OK_NOISY") {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = warn; ctx.fill();
         } else if (idx === pts.length - 1 || pts.length <= 24) {
-          ctx.beginPath(); ctx.arc(p.x, p.y, idx === pts.length - 1 ? 4.5 : 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = "#00a8f3"; ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x, p.y, idx === pts.length - 1 ? 4.5 : 2.5, 0, Math.PI * 2); ctx.fillStyle = accent; ctx.fill();
         }
       });
 
-      // X-axis labels
-      ctx.fillStyle = "#6b7688"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
       [...new Set([0, Math.floor((pts.length - 1) / 2), pts.length - 1])].forEach((i) => {
         ctx.fillText(fmtTs(rows[i].measured_at, true), pts[i].x, h - pad.bottom + 8);
       });
 
-      // Interactive hover tooltip
       canvas.onmousemove = (e) => {
         const rect = canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         let best = pts[0], bd = Infinity;
         for (const p of pts) { const d = Math.abs(p.x - mx); if (d < bd) { bd = d; best = p; } }
         if (!best || bd > 26) { tip.style.display = "none"; return; }
-        tip.innerHTML =
-          `<strong>${useLpg ? best.r.est_lpg_kg : best.r.gross_mass_kg} kg</strong> (${useLpg ? "est. LPG" : "gross"})<br>` +
-          `${fmtTs(best.r.measured_at)}<br>` +
-          `quality: ${best.r.quality} • ${best.r.source}`;
+        tip.innerHTML = `${useLpg ? best.r.est_lpg_kg : best.r.gross_mass_kg} kg (${useLpg ? "est. LPG" : "gross"})<br>${fmtTs(best.r.measured_at)}<br>${best.r.quality} | ${best.r.source}`;
         tip.style.display = "block";
         const left = best.x + 12 + tip.offsetWidth > rect.width ? best.x - tip.offsetWidth - 12 : best.x + 12;
         tip.style.left = Math.max(6, left) + "px";
@@ -1320,42 +1324,42 @@
 
     function drawDonut(chips) {
       const canvas = $("donutCanvas"), ctx = canvas.getContext("2d");
-      const dpr = window.devicePixelRatio || 1;
-      const size = 210;
+      const dpr = window.devicePixelRatio || 1, size = 210;
       canvas.width = size * dpr; canvas.height = size * dpr;
       ctx.scale(dpr, dpr); ctx.clearRect(0, 0, size, size);
 
+      const cols = paletteColors();
       const withLpg = chips.filter((c) => c.est_lpg_kg !== null && c.est_lpg_kg > 0);
       const total = withLpg.reduce((a, c) => a + c.est_lpg_kg, 0);
       const cx = size / 2, cy = size / 2, r = 74, lw = 24;
 
       if (!withLpg.length || total <= 0) {
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = "#e5e9f0"; ctx.lineWidth = lw; ctx.stroke();
-        ctx.fillStyle = "#6b7688"; ctx.font = "600 13px 'Helvetica Neue', Helvetica, Arial, sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Set tare", cx, cy);
+        ctx.strokeStyle = AeroDoseTheme.cssVar("--track-bg", "#e5e9f0"); ctx.lineWidth = lw; ctx.stroke();
+        ctx.fillStyle = AeroDoseTheme.cssVar("--muted", "#6b7688");
+        ctx.font = "600 12px 'Courier Prime', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("Set tare", cx, cy);
         $("donutLegend").innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;">Add cylinder tare weights to see stock share.</div>`;
         return;
       }
-
       let angle = -Math.PI / 2;
       withLpg.forEach((c, i) => {
         const slice = (c.est_lpg_kg / total) * Math.PI * 2;
         ctx.beginPath(); ctx.arc(cx, cy, r, angle, angle + slice - 0.03);
-        ctx.strokeStyle = PALETTE[i % PALETTE.length]; ctx.lineWidth = lw; ctx.stroke();
+        ctx.strokeStyle = cols[i % cols.length]; ctx.lineWidth = lw; ctx.stroke();
         angle += slice;
       });
-
-      ctx.fillStyle = "#181c23"; ctx.font = "700 22px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(`${total.toFixed(1)}`, cx, cy - 7);
-      ctx.fillStyle = "#6b7688"; ctx.font = "600 11px 'Helvetica Neue', Helvetica, Arial, sans-serif";
-      ctx.fillText("kg LPG total", cx, cy + 14);
+      ctx.fillStyle = AeroDoseTheme.cssVar("--ink", "#181c23");
+      ctx.font = "700 22px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`${total.toFixed(1)}`, cx, cy - 7);
+      ctx.fillStyle = AeroDoseTheme.cssVar("--muted", "#6b7688");
+      ctx.font = "600 10.5px 'Courier Prime', monospace"; ctx.fillText("kg LPG total", cx, cy + 14);
 
       $("donutLegend").innerHTML = withLpg.map((c, i) => {
         const pct = ((c.est_lpg_kg / total) * 100).toFixed(0);
         return `<div class="dl-row" data-tip="${esc(c.chip_name)}: ${c.est_lpg_kg.toFixed(2)} kg estimated LPG remaining">
-          <span class="dl-left"><i class="dl-swatch" style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(c.chip_name)}</span>
-          <span class="mono" style="color:var(--muted);">${c.est_lpg_kg.toFixed(1)} kg &bull; ${pct}%</span>
+          <span class="dl-left"><i class="dl-swatch" style="background:${cols[i % cols.length]}"></i>${esc(c.chip_name)}</span>
+          <span class="mono" style="color:var(--muted);">${c.est_lpg_kg.toFixed(1)} kg (${pct}%)</span>
         </div>`;
       }).join("");
     }
@@ -1364,12 +1368,13 @@
     function renderAll() {
       const s = state.session, chips = state.chips;
       if (!s) return;
+      const cols = paletteColors();
 
-      // Sidebar identity & summary
       const initials = s.mode === "user" ? (s.initials || s.name.slice(0, 2).toUpperCase()) : s.aerochip_id.slice(0, 2).toUpperCase();
       $("sbAvatar").textContent = initials;
       $("sbName").textContent = s.mode === "user" ? s.name : s.aerochip_id;
       $("sbRole").textContent = s.mode === "user" ? "Customer Account" : "Single-Chip Session";
+      $("homeBannerTitle").textContent = s.mode === "user" ? `Welcome back, ${s.name}.` : `${s.aerochip_id} overview.`;
 
       const lpgChips = chips.filter((c) => c.est_lpg_kg !== null);
       const totalLpg = lpgChips.reduce((a, c) => a + c.est_lpg_kg, 0);
@@ -1383,11 +1388,10 @@
       $("sbRate").textContent = `${totalBurn.toFixed(2)} kg/h`;
       $("sbUndo").textContent = state.removedChips.length;
 
-      // ---- HOME ----
       $("kpiTotalLpg").innerHTML = lpgChips.length ? `${totalLpg.toFixed(2)}<small>kg</small>` : `—<small>kg</small>`;
       $("kpiLpgNote").textContent = `${lpgChips.length} of ${chips.length} chips have verified tare`;
       $("kpiOnline").innerHTML = `${online}<small>/ ${chips.length}</small>`;
-      $("kpiChipBreakdown").textContent = `${paused} paused • ${offline} offline/stale`;
+      $("kpiChipBreakdown").textContent = `${paused} paused, ${offline} offline or stale`;
       $("kpiBurn").innerHTML = `${totalBurn.toFixed(2)}<small>kg/hr</small>`;
 
       const withEta = chips.filter((c) => c.probabilistic && c.probabilistic.eta_p50_hrs !== null)
@@ -1400,13 +1404,47 @@
         $("kpiSoonestChip").textContent = "No active depletion forecast";
       }
 
-      // Home chart dropdown
+      // Customer plain-English Insights
+      const ins = [];
+      if (withEta.length) {
+        ins.push({
+          cls: withEta[0].probabilistic.eta_p50_hrs < 12 ? "orange" : "cyan",
+          title: `Soonest empty cylinder: ${withEta[0].chip_name}`,
+          detail: `Expected P50 remaining time is ${withEta[0].probabilistic.eta_p50} based on recent steady burn.`,
+        });
+      }
+      const shifted = chips.filter((c) => c.probabilistic && c.probabilistic.regime_trimmed);
+      if (shifted.length) {
+        ins.push({
+          cls: "warn",
+          title: `Consumption shift trimmed on ${shifted[0].chip_name}`,
+          detail: `Older static hours were excluded automatically so the current burn estimate stays accurate.`,
+        });
+      }
+      const noTare = chips.filter((c) => c.tare_weight_kg === null);
+      if (noTare.length) {
+        ins.push({
+          cls: "warn",
+          title: `${noTare.length} cylinder(s) need tare weight`,
+          detail: `Set empty weight in Manage AeroDoses to calculate remaining LPG and depletion time.`,
+        });
+      }
+      if (!ins.length && chips.length) {
+        ins.push({ cls: "ok", title: "All linked AeroDoses look steady", detail: "Continue monitoring consumption patterns inside Analysis & Predictions." });
+      }
+      $("customerInsights").innerHTML = ins.map((i) => `
+        <div class="insight-card ${i.cls}" data-tip="Live observation computed from your linked AeroDose telemetry">
+          <div class="insight-title">${esc(i.title)}</div>
+          <p class="insight-detail">${esc(i.detail)}</p>
+        </div>`).join("");
+
+      // Home chart
       const sel = $("homeChartChip");
       if (chips.length) {
         if (!state.homeChipId || !chips.some((c) => c.aerochip_id === state.homeChipId)) state.homeChipId = chips[0].aerochip_id;
         sel.innerHTML = chips.map((c) => `<option value="${esc(c.aerochip_id)}" ${c.aerochip_id === state.homeChipId ? "selected" : ""}>${esc(c.chip_name)}</option>`).join("");
         const hc = chips.find((c) => c.aerochip_id === state.homeChipId);
-        $("homeChartSub").textContent = `${hc.cylinder_name} • ${hc.probabilistic.window_label}`;
+        $("homeChartSub").textContent = `${hc.cylinder_name} (${hc.probabilistic.window_label})`;
         if (state.page === "home") drawSplineChart("homeChart", "homeChartBox", "homeChartTip", hc.history, true);
       } else {
         sel.innerHTML = `<option>No chips</option>`;
@@ -1417,13 +1455,13 @@
       $("fleetBars").innerHTML = chips.length ? chips.map((c, i) => {
         const cap = inferCapacityKg(c.cylinder_name);
         const pct = c.est_lpg_kg !== null ? Math.min(100, Math.max(0, (c.est_lpg_kg / cap) * 100)) : 0;
-        const barColor = c.est_lpg_kg !== null && pct < 20 ? "var(--orange)" : PALETTE[i % PALETTE.length];
+        const barColor = c.est_lpg_kg !== null && pct < 20 ? "var(--accent-2)" : cols[i % cols.length];
         return `<div class="hbar-row">
           <div>
             <div style="font-weight:700;font-size:13.5px;">${esc(c.chip_name)}</div>
-            <div class="mono" style="font-size:11px;color:var(--muted);">${esc(c.aerochip_id)} &bull; ${esc(c.cylinder_name)}</div>
+            <div class="mono" style="font-size:11px;color:var(--muted);">${esc(c.aerochip_id)}</div>
           </div>
-          <div data-tip="${c.est_lpg_kg !== null ? `${c.est_lpg_kg.toFixed(2)} kg / ~${cap} kg est. capacity (${pct.toFixed(0)}%)` : 'Gross weight only — set cylinder tare to calculate fill %'}">
+          <div data-tip="${c.est_lpg_kg !== null ? `${c.est_lpg_kg.toFixed(2)} kg of ~${cap} kg capacity` : 'Set empty cylinder tare to calculate fill %'}">
             <div class="hbar-track"><div class="hbar-fill" style="width:${c.est_lpg_kg !== null ? pct : 0}%;background:${barColor};"></div></div>
             <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;" class="mono">
               <span>${c.est_lpg_kg !== null ? `${c.est_lpg_kg.toFixed(2)} kg LPG` : (c.latest_gross_kg !== null ? `${c.latest_gross_kg.toFixed(2)} kg gross` : "no data")}</span>
@@ -1431,11 +1469,11 @@
             </div>
           </div>
           ${statusBadge(c.status)}
-          <button class="btn btn-sm" onclick="inspectChip('${esc(c.aerochip_id)}')" data-tip="Open detailed readings & adaptive prediction analysis">Inspect &rarr;</button>
+          <button class="btn btn-sm" onclick="inspectChip('${esc(c.aerochip_id)}')" data-tip="Open detailed readings and adaptive prediction analysis">Inspect &rarr;</button>
         </div>`;
-      }).join("") : `<div style="color:var(--muted);font-size:13px;padding:12px 0;">No AeroDoses linked yet. Go to <strong>Manage AeroDoses</strong> to pair one.</div>`;
+      }).join("") : `<div style="color:var(--muted);font-size:13px;padding:12px 0;">No AeroDoses linked yet. Open Manage AeroDoses to pair one.</div>`;
 
-      // ---- ANALYSIS ----
+      // ANALYSIS
       if (!state.selectedChipId || !chips.some((c) => c.aerochip_id === state.selectedChipId)) {
         state.selectedChipId = chips.length ? chips[0].aerochip_id : "";
       }
@@ -1446,10 +1484,10 @@
       const ac = chips.find((c) => c.aerochip_id === state.selectedChipId);
       if (ac) {
         $("anTitle").textContent = `${ac.chip_name} — ${ac.cylinder_name}`;
-        $("anSub").textContent = `${ac.aerochip_id} • ${ac.tare_weight_kg !== null ? `Tare ${ac.tare_weight_kg.toFixed(2)} kg` : "Tare not set"} • ${ac.seconds_since_seen !== null ? `${ac.seconds_since_seen}s ago` : "no readings yet"}`;
+        $("anSub").textContent = `${ac.tare_weight_kg !== null ? `Tare ${ac.tare_weight_kg.toFixed(2)} kg` : "Tare not set"}${ac.seconds_since_seen !== null ? `, updated ${ac.seconds_since_seen}s ago` : ""}`;
         $("anActions").innerHTML = `
           ${statusBadge(ac.status)}
-          <button class="btn btn-sm ${ac.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(ac.aerochip_id)}')" data-tip="Two-way toggle: tells AeroChip to pause/resume recording">${ac.logging_enabled ? "Pause Logging" : "Resume Logging"}</button>
+          <button class="btn btn-sm ${ac.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(ac.aerochip_id)}')" data-tip="Two-way command to pause or resume recording">${ac.logging_enabled ? "Pause Logging" : "Resume Logging"}</button>
           <button class="btn btn-sm" onclick="openSwap('${esc(ac.aerochip_id)}', '${esc(ac.cylinder_name)}', ${ac.tare_weight_kg === null ? "null" : ac.tare_weight_kg})" data-tip="Record a cylinder replacement and update tare weight">I Replaced Cylinder</button>
         `;
         if (state.page === "analysis") drawSplineChart("anChart", "anChartBox", "anChartTip", ac.history, true);
@@ -1459,7 +1497,7 @@
         $("prP50").textContent = p.eta_p50 || "—";
         $("prP90").textContent = p.eta_p90 || "—";
         $("prRateText").textContent = p.rate_p50 !== null && p.rate_p50 !== undefined ? `P50 Rate: ${p.rate_p50.toFixed(2)} kg/hr (${p.window_label})` : `Window: ${p.window_label || "—"}`;
-        $("prFitText").textContent = p.r2 !== null && p.r2 !== undefined ? `R²: ${p.r2.toFixed(2)} • ${p.pts_used} pts` : "—";
+        $("prFitText").textContent = p.r2 !== null && p.r2 !== undefined ? `R²: ${p.r2.toFixed(2)} (${p.pts_used} pts)` : "—";
         const rn = $("prReason");
         rn.textContent = p.reason || "Collecting data…";
         rn.className = "reason-note" + (p.regime_trimmed ? " trimmed" : "");
@@ -1472,8 +1510,7 @@
             <td class="mono">${w.rate_kg_hr.toFixed(3)} kg/h</td>
             <td class="mono">${w.r2.toFixed(2)}</td>
             <td>${w.selected ? "Selected" : (w.homogeneous ? "Steady" : esc(w.regime_note))}</td>
-          </tr>
-        `).join("") : `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Need ≥5 minutes of synced readings to compare windows.</td></tr>`;
+          </tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Need ≥5 minutes of synced readings to compare windows.</td></tr>`;
 
         const recent = [...(ac.history || [])].reverse().slice(0, 25);
         $("anReadingsBody").innerHTML = recent.length ? recent.map((r) => `
@@ -1484,11 +1521,10 @@
             <td class="mono">${r.sample_spread_kg !== null && r.sample_spread_kg !== undefined ? Number(r.sample_spread_kg).toFixed(3) : "—"}</td>
             <td><span class="badge ${r.quality === "OK_STABLE" ? "b-online" : r.quality === "STEP_CHANGE" ? "b-stale" : "b-paused"} b-plain">${esc(r.quality)}</span></td>
             <td>${esc(r.source)}</td>
-          </tr>
-        `).join("") : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No readings yet.</td></tr>`;
+          </tr>`).join("") : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No readings yet.</td></tr>`;
       }
 
-      // ---- MANAGE ----
+      // MANAGE
       const isUser = s.mode === "user";
       $("chipModeNotice").style.display = isUser ? "none" : "block";
       $("addChipPanel").style.display = isUser ? "block" : "none";
@@ -1498,15 +1534,14 @@
         <div class="hbar-row" style="grid-template-columns:1fr auto;">
           <div>
             <div style="font-weight:700;font-size:14px;">${esc(c.chip_name)} ${statusBadge(c.status)}</div>
-            <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:3px;">${esc(c.aerochip_id)} &bull; ${esc(c.cylinder_name)} &bull; ${c.tare_weight_kg !== null ? `tare ${c.tare_weight_kg.toFixed(2)} kg` : "tare unset"}</div>
+            <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:3px;">${esc(c.aerochip_id)} | ${esc(c.cylinder_name)} | ${c.tare_weight_kg !== null ? `tare ${c.tare_weight_kg.toFixed(2)} kg` : "tare unset"}</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm" onclick="openSwap('${esc(c.aerochip_id)}', '${esc(c.cylinder_name)}', ${c.tare_weight_kg === null ? "null" : c.tare_weight_kg})">Cylinder</button>
             <button class="btn btn-sm ${c.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(c.aerochip_id)}')">${c.logging_enabled ? "Pause" : "Resume"}</button>
             ${isUser ? `<button class="btn btn-sm btn-danger-ghost" onclick="openRemove('${esc(c.aerochip_id)}', '${esc(c.chip_name)}')" data-tip="Safely detach from your profile with a 7-day undo window">Remove</button>` : ""}
           </div>
-        </div>
-      `).join("") : `<div style="color:var(--muted);font-size:13px;">No AeroDoses linked to your profile.</div>`;
+        </div>`).join("") : `<div style="color:var(--muted);font-size:13px;">No AeroDoses linked to your profile.</div>`;
 
       $("undoList").innerHTML = state.removedChips.length ? state.removedChips.map((rc) => {
         const msLeft = new Date(rc.undo_until).getTime() - Date.now();
@@ -1515,13 +1550,13 @@
         return `<div class="hbar-row" style="grid-template-columns:1fr auto;">
           <div>
             <div style="font-weight:700;">${esc(rc.chip_name)} <span class="mono" style="color:var(--muted);font-size:12px;">(${esc(rc.aerochip_id)})</span></div>
-            <div style="font-size:12px;color:var(--orange-dark);margin-top:2px;">Removed ${fmtTs(rc.removed_at)} &bull; <strong>${daysLeft}d ${hrsLeft}h left to undo</strong></div>
+            <div style="font-size:12px;color:var(--accent-2-dark);margin-top:2px;">Removed ${fmtTs(rc.removed_at)} — <strong>${daysLeft}d ${hrsLeft}h left to undo</strong></div>
           </div>
           <button class="btn btn-sm btn-ok" onclick="undoRemove('${esc(rc.aerochip_id)}')" data-tip="Immediately restore this AeroDose back to your profile">Undo Remove</button>
         </div>`;
       }).join("") : `<div style="color:var(--muted);font-size:13px;">No recently removed AeroDoses.</div>`;
 
-      // ---- PROFILE ----
+      // PROFILE
       $("profAvatar").textContent = initials;
       $("profName").textContent = s.mode === "user" ? s.name : `AeroChip ${s.aerochip_id}`;
       $("profEmail").textContent = s.mode === "user" ? s.email : "Direct device login (no user account)";
@@ -1532,147 +1567,92 @@
       $("pwPanel").style.display = isUser ? "block" : "none";
     }
 
-    /* ---------------- Actions ---------------- */
     function inspectChip(id) { state.selectedChipId = id; goPage("analysis"); }
     function selectAnalysisChip(id) { state.selectedChipId = id; renderAll(); }
-
-    async function toggleLog(id) {
-      await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" });
-      loadData();
-    }
+    async function toggleLog(id) { await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" }); loadData(); }
 
     function openSwap(id, cylName, tare) {
-      $("swapChipId").value = id;
-      $("swapName").value = cylName || "";
-      $("swapTare").value = tare !== null && tare !== undefined ? tare : "";
+      $("swapChipId").value = id; $("swapName").value = cylName || ""; $("swapTare").value = tare !== null && tare !== undefined ? tare : "";
       openModal("swapModal");
     }
     $("swapForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       await fetch(`/api/v1/portal/chips/${encodeURIComponent($("swapChipId").value)}/swap-cylinder`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cylinder_name: $("swapName").value.trim(), tare_weight_kg: $("swapTare").value }),
       });
-      closeModal("swapModal");
-      loadData();
+      closeModal("swapModal"); loadData();
     });
 
     function openRemove(id, name) {
-      $("rmChipId").value = id;
-      $("rmChipLabel").textContent = `${name} (${id})`;
-      $("rmConfirmWord").textContent = id;
-      $("rmConfirmInput").value = "";
-      $("rmSubmitBtn").disabled = true;
-      $("rmMsg").textContent = "";
+      $("rmChipId").value = id; $("rmChipLabel").textContent = `${name} (${id})`;
+      $("rmConfirmWord").textContent = id; $("rmConfirmInput").value = ""; $("rmSubmitBtn").disabled = true; $("rmMsg").textContent = "";
       openModal("removeModal");
     }
-    $("rmConfirmInput").addEventListener("input", () => {
-      $("rmSubmitBtn").disabled = $("rmConfirmInput").value.trim() !== $("rmChipId").value;
-    });
+    $("rmConfirmInput").addEventListener("input", () => { $("rmSubmitBtn").disabled = $("rmConfirmInput").value.trim() !== $("rmChipId").value; });
     $("removeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = $("rmChipId").value;
-      const resp = await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/remove`, { method: "POST" });
+      const resp = await fetch(`/api/v1/portal/chips/${encodeURIComponent($("rmChipId").value)}/remove`, { method: "POST" });
       const data = await resp.json();
       if (!resp.ok) { $("rmMsg").textContent = data.error || "Failed"; return; }
-      closeModal("removeModal");
-      loadData();
+      closeModal("removeModal"); loadData();
     });
-
-    async function undoRemove(id) {
-      await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/undo-remove`, { method: "POST" });
-      loadData();
-    }
+    async function undoRemove(id) { await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/undo-remove`, { method: "POST" }); loadData(); }
 
     $("addQr").addEventListener("input", () => {
-      const v = $("addQr").value.trim();
-      if (!v.includes("id=") || !v.includes("key=")) return;
+      const v = $("addQr").value.trim(); if (!v.includes("id=") || !v.includes("key=")) return;
       const qs = new URLSearchParams(v.split("?")[1] || v);
-      if (qs.get("id")) $("addId").value = qs.get("id");
-      if (qs.get("key")) $("addKey").value = qs.get("key");
+      if (qs.get("id")) $("addId").value = qs.get("id"); if (qs.get("key")) $("addKey").value = qs.get("key");
     });
     $("addChipForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const resp = await fetch("/api/v1/portal/chips/add", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          aerochip_id: $("addId").value.trim(),
-          chip_key: $("addKey").value.trim(),
-          chip_name: $("addName").value.trim(),
-        }),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aerochip_id: $("addId").value.trim(), chip_key: $("addKey").value.trim(), chip_name: $("addName").value.trim() }),
       });
-      const data = await resp.json();
-      const msg = $("addChipMsg");
+      const data = await resp.json(); const msg = $("addChipMsg");
       if (!resp.ok) { msg.className = "form-msg err"; msg.textContent = data.error || "Failed"; return; }
       msg.className = "form-msg ok"; msg.textContent = `Added ${data.chip.chip_name}!`;
-      e.target.reset();
-      loadData();
+      e.target.reset(); loadData();
     });
 
     $("pwForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const msg = $("pwMsg");
-      if ($("pwNew").value !== $("pwConfirm").value) {
-        msg.className = "form-msg err"; msg.textContent = "New passwords do not match."; return;
-      }
+      e.preventDefault(); const msg = $("pwMsg");
+      if ($("pwNew").value !== $("pwConfirm").value) { msg.className = "form-msg err"; msg.textContent = "New passwords do not match."; return; }
       const resp = await fetch("/api/v1/portal/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ current_password: $("pwOld").value, new_password: $("pwNew").value }),
       });
       const data = await resp.json();
       if (!resp.ok) { msg.className = "form-msg err"; msg.textContent = data.error || "Failed"; return; }
-      msg.className = "form-msg ok"; msg.textContent = "Password updated successfully!";
-      e.target.reset();
+      msg.className = "form-msg ok"; msg.textContent = "Password updated successfully!"; e.target.reset();
     });
 
-    // ML preview interactive controls
     document.querySelectorAll(".ml-horizon").forEach((b) => {
       b.addEventListener("click", () => {
         document.querySelectorAll(".ml-horizon").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        state.mlHorizon = b.dataset.h;
-        updateMlTitle();
+        b.classList.add("active"); state.mlHorizon = b.dataset.h; updateMlTitle();
       });
     });
     $("mlModelSelect").addEventListener("change", updateMlTitle);
     function updateMlTitle() {
       const m = $("mlModelSelect").selectedOptions[0].textContent;
-      $("mlPreviewTitle").textContent = `Forecast Horizon: Next ${state.mlHorizon} • ${m}`;
+      $("mlPreviewTitle").textContent = `Forecast Horizon: Next ${state.mlHorizon} (${m})`;
     }
-
     $("homeChartChip").addEventListener("change", () => { state.homeChipId = $("homeChartChip").value; renderAll(); });
-    $("tzSelect").addEventListener("change", () => {
-      state.tz = $("tzSelect").value;
-      localStorage.setItem("ad_tz", state.tz);
-      renderAll();
-    });
+    $("tzSelect").addEventListener("change", () => { state.tz = $("tzSelect").value; localStorage.setItem("ad_tz", state.tz); renderAll(); });
+    window.addEventListener("ad-theme-change", renderAll);
     window.addEventListener("resize", renderAll);
 
-    /* ---------------- Data Polling ---------------- */
     async function loadData() {
       const resp = await fetch("/api/v1/portal/data", { cache: "no-store" });
-      if (resp.status === 401) {
-        $("appShell").classList.remove("show");
-        $("loginView").style.display = "grid";
-        return;
-      }
+      if (resp.status === 401) { $("appShell").classList.remove("show"); $("loginView").style.display = "grid"; return; }
       const data = await resp.json();
-      state.session = data.session;
-      state.chips = data.chips || [];
-      state.removedChips = data.removed_chips || [];
-      $("loginView").style.display = "none";
-      $("appShell").classList.add("show");
+      state.session = data.session; state.chips = data.chips || []; state.removedChips = data.removed_chips || [];
+      $("loginView").style.display = "none"; $("appShell").classList.add("show");
       renderAll();
     }
-
-    function startApp() {
-      loadData();
-      clearInterval(state.pollTimer);
-      state.pollTimer = setInterval(loadData, 2500);
-    }
+    function startApp() { loadData(); clearInterval(state.pollTimer); state.pollTimer = setInterval(loadData, 2500); }
 
     (async function init() {
       const qs = new URLSearchParams(window.location.search);

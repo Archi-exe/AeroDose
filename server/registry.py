@@ -130,6 +130,15 @@ class Registry:
                     key TEXT PRIMARY KEY,
                     value INTEGER NOT NULL DEFAULT 0
                 );
+
+                CREATE TABLE IF NOT EXISTS password_reset_tokens (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    email TEXT NOT NULL,
+                    code_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    used INTEGER NOT NULL DEFAULT 0
+                );
                 """
             )
             # Safe migration for existing DBs created before initials existed
@@ -398,6 +407,86 @@ class Registry:
                 "UPDATE users SET password_hash = ? WHERE user_id = ?",
                 (hash_password(new_password), row["user_id"]),
             )
+
+    def _find_user_row(self, conn: sqlite3.Connection, identifier: str) -> sqlite3.Row | None:
+        ident = (identifier or "").strip()
+        if not ident:
+            return None
+        return conn.execute(
+            """
+            SELECT * FROM users
+            WHERE lower(email) = lower(?)
+               OR upper(initials) = upper(?)
+               OR lower(name) = lower(?)
+            LIMIT 1
+            """,
+            (ident, ident, ident),
+        ).fetchone()
+
+    def create_password_reset(self, identifier: str, ttl_minutes: int = 15) -> dict:
+        with self._lock, self._connect() as conn:
+            user = self._find_user_row(conn, identifier)
+            if not user:
+                raise ValueError("No account matches those initials, name, or email.")
+            code = f"{secrets.randbelow(900000) + 100000}"
+            code_hash = hash_password(code)
+            now = datetime.now(IST_TZ)
+            created_at = now.strftime("%Y-%m-%dT%H:%M:%S+05:30")
+            expires_at = (now + timedelta(minutes=ttl_minutes)).strftime("%Y-%m-%dT%H:%M:%S+05:30")
+            conn.execute(
+                "UPDATE password_reset_tokens SET used = 1 WHERE lower(email) = lower(?) AND used = 0",
+                (user["email"],),
+            )
+            conn.execute(
+                """
+                INSERT INTO password_reset_tokens (email, code_hash, created_at, expires_at, used)
+                VALUES (?, ?, ?, ?, 0)
+                """,
+                (user["email"], code_hash, created_at, expires_at),
+            )
+            return {
+                "email": user["email"],
+                "name": user["name"],
+                "initials": user["initials"],
+                "code": code,
+                "expires_at": expires_at,
+                "ttl_minutes": ttl_minutes,
+            }
+
+    def reset_password_with_code(self, identifier: str, code: str, new_password: str) -> dict:
+        code = (code or "").strip()
+        if not code or len(code) != 6 or not code.isdigit():
+            raise ValueError("Enter the 6-digit numeric reset code.")
+        if len(new_password or "") < 4:
+            raise ValueError("New password must be at least 4 characters.")
+        now_iso = utc_now_iso()
+        with self._lock, self._connect() as conn:
+            user = self._find_user_row(conn, identifier)
+            if not user:
+                raise ValueError("Account not found for that identifier.")
+            tok = conn.execute(
+                """
+                SELECT * FROM password_reset_tokens
+                WHERE lower(email) = lower(?) AND used = 0 AND expires_at > ?
+                ORDER BY id DESC LIMIT 1
+                """,
+                (user["email"], now_iso),
+            ).fetchone()
+            if not tok or not verify_password(code, tok["code_hash"]):
+                raise ValueError("Invalid or expired reset code.")
+            conn.execute(
+                "UPDATE users SET password_hash = ? WHERE user_id = ?",
+                (hash_password(new_password), user["user_id"]),
+            )
+            conn.execute("UPDATE password_reset_tokens SET used = 1 WHERE id = ?", (tok["id"],))
+            return {"email": user["email"], "name": user["name"], "initials": user["initials"]}
+
+    def get_chip_measurement_counts(self) -> dict[str, int]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT aerochip_id, COUNT(*) AS cnt FROM measurements GROUP BY aerochip_id"
+            ).fetchall()
+            return {r["aerochip_id"]: int(r["cnt"]) for r in rows}
 
     def get_recent_measurements(self, aerochip_id: str, limit: int = 80) -> list[dict]:
         with self._lock, self._connect() as conn:

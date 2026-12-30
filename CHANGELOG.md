@@ -4,6 +4,29 @@
 
 ---
 
+## [2026-12-30] — Remade Owner Console, 5×2 Theme System, Forgot-Password Flow & Blended Flame/Cylinder Media
+
+### Added
+- `docs/brand/media/` processed photographic assets created from user-supplied references:
+  - `banner-login.jpg` (cyan/orange swirl merged with blue burner ring and wispy flame)
+  - `banner-hero-dark.jpg` (multi-burner dark stove + blue ring + AeroDose glow)
+  - `banner-hero-light.jpg` (airy light wash with soft flame & burner fade)
+  - `banner-cylinders-dark.jpg` (isolated yellow LPG cylinder rack fading seamlessly into slate/cyan/orange gradient)
+  - `cutout-cylinders.png`, `cutout-burner.png`, `cutout-flame.png` (transparent gradient-masked cutouts)
+- `server/static/aerodose-theme.css` & `server/static/aerodose-theme.js`: shared design tokens for **5 curated palettes** (`AeroDose Signature`, `Nord`, `Tokyo Night`, `Gruvbox`, `Catppuccin`) × **Light & Dark modes**, synced via `localStorage` across Owner Console, Registry, and Customer Portal, plus global editorial `Courier Prime` hover tooltips (`#floatTip`).
+- `server/registry.py` & `server/server.py`:
+  - `password_reset_tokens` table + `create_password_reset()` / `reset_password_with_code()` (6-digit code, 15-min expiry, scrypt-hashed, single-use) and `POST /api/v1/portal/forgot-password` + `POST /api/v1/portal/reset-password` (returns clearly labeled `demo_code` in local prototype mode since no SMTP server is attached).
+  - Enhanced `GET /api/v1/dashboard` with bidirectional `users` linkage array (per-user linked chips, aggregate LPG, burn rate, online/paused/offline counts, packet counts, soonest empty), `unassigned_chips`, `clock_health`, and plain-English `insights` (zero gas-leak detection claims).
+
+### Changed
+- `server/static/dashboard.html`: completely remade to match the polished sidebar design with 4 tabs (`Overview`, `Users & Links`, `Telemetry & Storage`, `Registry & QR`), gradient banners, per-user cards + instant owner reassignment lookup table, light/dark + theme selector, editorial tooltips on every control/column, and fleet insights.
+- `server/static/registry.html`: restyled to share the exact same theme system, cylinder banner, and editorial typography.
+- `server/static/portal.html`: upgraded login screen to a split animated layout with drifting CSS gradient orbs + breathing flame cutout + password show/hide toggle + animated 3-step Forgot Password flow (6-digit OTP boxes + SVG checkmark success); added 5×2 theme switcher, hero/cylinder banners, and Customer Home Insights strip.
+- `server/static/kitchen.html` & `docs/index.html`: removed small grey bullet-separated (`•`) subheadings across the entire site.
+
+### Why
+- Fulfilled user request to confirm & expose bidirectional AeroUser ↔ AeroDose linkage, remake Owner dashboards with Light/Dark modes and multiple curated themes, add an animated Forgot Password flow, blend uploaded burner/flame/cylinder imagery seamlessly into banners and cutouts, add editorial-font tooltips everywhere, and eliminate AI-esque bullet-separated grey subtitles.
+
 ## [2026-12-30] — Switched all web pages to editorial typography & themed link shades
 
 ### Changed
