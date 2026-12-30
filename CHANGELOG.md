@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-30] — Added collapsible sidebar & seamless login border gradient merge
+
+### Changed
+- `server/static/aerodose-theme.css` & `server/static/aerodose-theme.js`: added shared `.sb-toggle` button and `.app-shell.sb-collapsed` transition persisted in `localStorage` (`ad_sb_collapsed`), dispatching a `resize` event after collapse/expand so Canvas charts redraw at full width.
+- `server/static/portal.html` & `server/static/dashboard.html`: placed the sidebar hide/show icon button in the topbar next to the page title.
+- `server/static/portal.html`: added a wide horizontal `::before` gradient mask on `.login-art-side` dissolving the rotating background photo seamlessly into `var(--canvas)` in both Light and Dark modes, plus a subtle frosted backdrop on `.login-panel`.
+
+### Why
+- User requested making the sidebar hideable and fading/merging the seam between the login image and the login prompt smoothly via gradient.
+
 ## [2026-12-30] — Locked login to AeroDose theme, icon mode toggle, Profile theme swatches & rotating login photos
 
 ### Added

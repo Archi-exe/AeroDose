@@ -292,6 +292,44 @@
 .sw-dots { display: flex; gap: 5px; align-items: center; }
 .sw-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.28); }
 
+/* ---------- Collapsible Sidebar Controls ---------- */
+.sb-toggle {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+.sb-toggle:hover { border-color: var(--accent); background: var(--surface-alt); color: var(--accent); }
+.sb-toggle svg { width: 17px; height: 17px; display: block; }
+
+.app-shell {
+  transition: grid-template-columns 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-shell.sb-collapsed {
+  grid-template-columns: 0px 1fr !important;
+}
+.app-shell.sb-collapsed .sidebar {
+  width: 0 !important;
+  min-width: 0 !important;
+  opacity: 0;
+  overflow: hidden !important;
+  border-right-width: 0 !important;
+  pointer-events: none;
+}
+@media (max-width: 920px) {
+  .app-shell.sb-collapsed .sidebar {
+    display: none !important;
+  }
+}
+
 /* ---------- Gradient Banner Header ---------- */
 .hero-banner {
   position: relative;

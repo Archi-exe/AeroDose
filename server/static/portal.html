@@ -136,16 +136,48 @@
       display: flex; gap: 6px; align-items: center;
     }
 
+    .login-art-side {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--canvas);
+      background-image: url("/brand/media/banner-login.jpg");
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 46px 50px 46px 110px;
+      color: #f4f7fb;
+    }
+    /* Seamless horizontal gradient merge dissolving the photo straight into --canvas */
+    .login-art-side::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        var(--canvas) 0%,
+        color-mix(in srgb, var(--canvas) 82%, transparent) 16%,
+        color-mix(in srgb, var(--canvas) 40%, transparent) 34%,
+        color-mix(in srgb, var(--canvas) 8%, transparent) 54%,
+        transparent 72%
+      );
+    }
     .login-form-side {
       display: grid;
       place-items: center;
-      padding: 68px 28px 36px;
+      padding: 68px 18px 36px 28px;
       background: var(--canvas);
+      position: relative;
+      z-index: 3;
     }
     .login-panel {
       width: 100%;
       max-width: 430px;
-      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 34px 32px 28px;
@@ -236,20 +268,7 @@
     }
     .qr-box strong { color: var(--ink); }
 
-    /* Right Animated Flame Artwork Side */
-    .login-art-side {
-      position: relative;
-      overflow: hidden;
-      background-color: #090d14;
-      background-image: url("/brand/media/banner-login.jpg");
-      background-size: cover;
-      background-position: center;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 46px 50px;
-      color: #f4f7fb;
-    }
+    /* Right Animated Flame Artwork Side (already defined above with gradient border merge) */
     .art-orb {
       position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; opacity: 0.42;
       animation: driftOrb 11s ease-in-out infinite alternate;
@@ -630,9 +649,12 @@
     <div class="main-area">
       <div class="accent-line"></div>
       <div class="topbar">
-        <div class="topbar-left">
-          <h1 id="pageTitle">Home</h1>
-          <p id="pageSub">Real-time overview across your linked AeroDoses</p>
+        <div class="topbar-left" style="display:flex;align-items:center;gap:12px;">
+          <button class="sb-toggle" type="button" data-ad-sb-toggle data-tip="Hide navigation sidebar"></button>
+          <div>
+            <h1 id="pageTitle">Home</h1>
+            <p id="pageSub">Real-time overview across your linked AeroDoses</p>
+          </div>
         </div>
         <div class="topbar-right">
           <span class="badge b-cyan b-plain" data-tip="Simulated prototype data — not certified for leak detection or shutoff">Simulated Prototype</span>

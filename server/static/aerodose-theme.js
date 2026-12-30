@@ -3,6 +3,7 @@
   const THEME_KEY = "ad_theme";
   const MODE_KEY = "ad_mode";
   const LOGIN_BG_KEY = "ad_login_bg_idx";
+  const SB_KEY = "ad_sb_collapsed";
   const VALID_THEMES = ["signature", "nord", "tokyonight", "gruvbox", "catppuccin"];
   const LOGIN_BGS = [
     "/brand/media/banner-login.jpg",
@@ -21,6 +22,31 @@
 
   const SUN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`;
   const MOON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  const SB_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>`;
+
+  function applySidebar(collapsed) {
+    document.querySelectorAll(".app-shell").forEach((sh) => sh.classList.toggle("sb-collapsed", collapsed));
+    document.querySelectorAll("[data-ad-sb-toggle]").forEach((btn) => {
+      if (!btn.innerHTML.trim()) btn.innerHTML = SB_SVG;
+      btn.setAttribute("aria-label", collapsed ? "Show sidebar" : "Hide sidebar");
+      btn.setAttribute("aria-expanded", String(!collapsed));
+      btn.setAttribute("data-tip", collapsed ? "Show navigation sidebar" : "Hide navigation sidebar");
+    });
+  }
+
+  function initSidebar() {
+    const collapsed = localStorage.getItem(SB_KEY) === "1";
+    applySidebar(collapsed);
+    document.querySelectorAll("[data-ad-sb-toggle]").forEach((btn) => {
+      btn.innerHTML = SB_SVG;
+      btn.addEventListener("click", () => {
+        const next = localStorage.getItem(SB_KEY) !== "1";
+        localStorage.setItem(SB_KEY, next ? "1" : "0");
+        applySidebar(next);
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+      });
+    });
+  }
 
   let signatureLocked = false;
 
@@ -93,6 +119,7 @@
       });
     });
     document.querySelectorAll("[data-ad-theme-swatches]").forEach((el) => renderThemeSwatches(el));
+    initSidebar();
   }
 
   function cssVar(name, fallback) {
