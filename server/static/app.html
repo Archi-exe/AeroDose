@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AeroDose" />
+  <title>AeroDose Mobile</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/brand/app-icon-192.png" />
+  <link rel="apple-touch-icon" href="/brand/app-icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:wght@700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=9" />
+  <script src="/static/aerodose-theme.js?v=9" defer></script>
+  <script src="/static/aerodose-calendar.js?v=1" defer></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: var(--font-ui);
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: contain;
+    }
+    [data-mode="dark"] body { background: #000000; }
+
+    /* Center neatly as a sleek mobile viewport even if previewed on desktop */
+    .phone-frame {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      position: relative;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+    }
+
+    /* Wordmark matching exact sampled AeroDose gradient */
+    .m-wordmark {
+      font-family: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+      font-size: 46px; font-weight: 700; letter-spacing: -0.025em; line-height: 1;
+      margin: 0; color: var(--ink);
+    }
+    [data-mode="dark"] .m-wordmark { color: #ffffff; }
+    .m-wordmark .dose-grad {
+      display: inline-block;
+      background: linear-gradient(90deg,#010101 0%,#010102 15%,#020922 21%,#032260 27%,#0360a3 33%,#05caeb 39%,#03a3d4 44%,#035fb0 50%,#042baa 56%,#131b4d 62%,#341c34 67%,#762b1f 72%,#c04611 76%,#da6929 81%,#cc4e04 86%,#6e2905 91%,#220d02 95%,#030302 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      -webkit-text-stroke: 0.35px rgba(255,255,255,0.14);
+    }
+
+    /* Mobile Header */
+    .m-header {
+      position: sticky; top: 0; z-index: 30;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: color-mix(in srgb, var(--canvas) 84%, transparent);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--card-border);
+    }
+    .m-header-left { display: flex; align-items: center; gap: 10px; }
+    .m-header-left img { width: 28px; height: 28px; object-fit: contain; }
+    .m-header-title { font-family: var(--font-serif); font-size: 18px; font-weight: 700; margin: 0; }
+    .m-offline-bar {
+      display: none; text-align: center; font-size: 11.5px; font-weight: 600;
+      padding: 6px 12px; background: rgba(255, 122, 47, 0.18); color: #ffad78;
+      border-bottom: 1px solid rgba(255, 122, 47, 0.35);
+    }
+    .m-offline-bar.show { display: block; }
+
+    /* Views */
+    .m-view { display: none; padding: 14px 14px 20px; }
+    .m-view.active { display: block; animation: adViewFade 0.2s ease; }
+
+    /* Login */
+    .m-login {
+      min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+      padding: calc(28px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+    }
+    .m-login-top { text-align: center; margin-bottom: 24px; }
+    .m-login-top img { width: 52px; height: 52px; object-fit: contain; margin-bottom: 10px; }
+    .m-login-sub { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; }
+
+    /* Cards */
+    .m-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-top-color: var(--card-border-top);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+    .m-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .m-card-title { font-family: var(--font-serif); font-size: 15.5px; font-weight: 700; margin: 0; }
+
+    /* Hero LPG Ring Card */
+    .hero-lpg {
+      display: flex; align-items: center; gap: 18px; padding: 18px;
+    }
+    .hero-lpg-stats { flex: 1; min-width: 0; }
+    .hero-lpg-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .hero-lpg-val { font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; font-variant-numeric: tabular-nums; margin: 4px 0; }
+    .hero-lpg-val small { font-size: 15px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+    .hero-lpg-note { font-size: 12px; color: var(--muted); }
+
+    /* 2x2 KPI Grid */
+    .m-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .m-kpi {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-top-color: var(--card-border-top);
+      border-radius: 14px; padding: 14px 15px; box-shadow: var(--shadow-sm);
+    }
+    .m-kpi span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .m-kpi strong { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.025em; }
+    .m-kpi strong small { font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+
+    /* Cylinder Card */
+    .cyl-card {
+      padding: 15px 16px; border-radius: 14px; margin-bottom: 11px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+    }
+    .cyl-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .cyl-name { font-size: 15px; font-weight: 700; }
+    .cyl-meta { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .cyl-track { height: 9px; border-radius: 99px; background: var(--track-bg); overflow: hidden; margin: 8px 0 6px; }
+    .cyl-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+    .cyl-foot { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-bottom: 10px; }
+    .cyl-btns { display: flex; gap: 8px; }
+    .cyl-btns .btn { flex: 1; padding: 8px 10px; font-size: 12px; }
+
+    /* Controls */
+    .btn {
+      font-family: var(--font-ui); font-size: 13.5px; font-weight: 600;
+      padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-cta { background: linear-gradient(100deg, #ff7a2f, #ff9549 52%, #00a8f3); border: none; color: #fff; }
+    .btn-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .btn-orange { background: var(--accent-2-soft); border-color: var(--accent-2); color: var(--accent-2-dark); }
+    .btn-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    label.f-lbl { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 12px 0 5px; }
+    input, select.f-inp {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--ink); font-family: var(--font-ui); font-size: 14px;
+    }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 10px; }
+    .seg button { border: none; background: transparent; color: var(--muted); font-weight: 600; font-size: 13px; padding: 8px; border-radius: 7px; cursor: pointer; }
+    .seg button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .b-online { background: var(--ok-soft); color: var(--ok); }
+    .b-paused { background: var(--warn-soft); color: var(--warn); }
+    .b-stale { background: var(--accent-2-soft); color: var(--accent-2-dark); }
+    .b-offline { background: var(--danger-soft); color: var(--danger); }
+
+    /* Chip pills horizontal scroll */
+    .chip-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+    .c-pill {
+      flex-shrink: 0; padding: 7px 14px; border-radius: 99px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--body); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .c-pill.active { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+
+    /* Chart */
+    .m-chart-box { position: relative; height: 220px; width: 100%; }
+    .m-chart-box canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+    .m-chart-tip {
+      position: absolute; pointer-events: none; display: none;
+      background: var(--rail); color: #f4f7fb; font-size: 11px; padding: 6px 9px;
+      border-radius: 7px; border: 1px solid var(--rail-border); white-space: nowrap; z-index: 12;
+    }
+
+    /* Forecast band */
+    .fc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .fc-cell { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .fc-cell.mid { background: var(--accent-soft); border-color: var(--accent); }
+    .fc-cell span { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .fc-cell strong { display: block; font-size: 18px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    /* QR Scanner Viewfinder */
+    .qr-stage {
+      position: relative; width: 100%; aspect-ratio: 1; max-height: 310px;
+      border-radius: 16px; overflow: hidden; background: #050608;
+      border: 1px solid var(--card-border); display: grid; place-items: center;
+      margin-bottom: 12px;
+    }
+    .qr-stage video { width: 100%; height: 100%; object-fit: cover; }
+    .qr-reticle {
+      position: absolute; width: 64%; height: 64%; border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+    }
+
+    /* Bottom Tab Bar */
+    .tabbar {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 520px; z-index: 60;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--surface) 88%, #000000);
+      backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-top: 1px solid var(--card-border);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-family: var(--font-ui); font-size: 10px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 4px 2px; cursor: pointer;
+    }
+    .tab-btn svg { width: 21px; height: 21px; }
+    .tab-btn.active { color: var(--accent); }
+    .tab-btn.scan-btn .scan-ico {
+      width: 38px; height: 38px; border-radius: 12px; margin-top: -14px;
+      background: linear-gradient(135deg, #00a8f3, #ff7a2f); color: #fff;
+      display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0, 168, 243, 0.35);
+    }
+
+    /* Bottom Sheet Modal */
+    .sheet-bg {
+      display: none; position: fixed; inset: 0; z-index: 120;
+      background: rgba(0, 0, 0, 0.68); align-items: flex-end; justify-content: center;
+    }
+    .sheet-bg.show { display: flex; }
+    .sheet-card {
+      width: 100%; max-width: 520px; background: var(--surface); color: var(--ink);
+      border-top-left-radius: 22px; border-top-right-radius: 22px;
+      border-top: 1px solid var(--card-border-top);
+      padding: 18px 20px calc(22px + env(safe-area-inset-bottom));
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: var(--border-strong); margin: 0 auto 14px; }
+    .m-msg { font-size: 12.5px; margin-top: 8px; min-height: 16px; }
+    .m-msg.err { color: var(--danger); }
+    .m-msg.ok { color: var(--ok); }
+  </style>
+</head>
+<body>
+  <div id="adBootSplash" aria-hidden="true"><div class="boot-ring"></div></div>
+
+  <div class="phone-frame">
+    <!-- =================== LOGIN VIEW =================== -->
+    <div class="m-login" id="loginView">
+      <div style="position:fixed;top:calc(12px + env(safe-area-inset-top));right:16px;z-index:20;">
+        <button class="mode-toggle" type="button" data-ad-mode-toggle></button>
+      </div>
+      <div class="m-login-top">
+        <img src="/brand/aerodose-icon.webp" alt="AeroDose" decoding="async" />
+        <h1 class="m-wordmark">Aero<span class="dose-grad">Dose</span></h1>
+        <p class="m-login-sub">Know what’s left in every cylinder.</p>
+      </div>
+
+      <div class="m-card" style="padding:20px;">
+        <div class="seg">
+          <button type="button" class="active" id="ltUser">Initials</button>
+          <button type="button" id="ltChip">Chip Key</button>
+        </div>
+
+        <form id="loginForm">
+          <div id="lfUser">
+            <label class="f-lbl">Initials or Email</label>
+            <input type="text" id="lIdent" placeholder="e.g. VK, CU, or AK" autocomplete="username" />
+            <label class="f-lbl">Password</label>
+            <input type="password" id="lPass" placeholder="Password" autocomplete="current-password" />
+          </div>
+          <div id="lfChip" style="display:none;">
+            <label class="f-lbl">AeroChip ID</label>
+            <input type="text" id="lChipId" placeholder="e.g. meow00" />
+            <label class="f-lbl">AeroChip Key</label>
+            <input type="text" id="lChipKey" placeholder="e.g. MEOW00-KEY" />
+          </div>
+          <button type="submit" class="btn btn-cta" style="width:100%;margin-top:16px;padding:12px;">Sign in</button>
+          <div class="m-msg err" id="loginErr"></div>
+        </form>
+
+        <div style="margin-top:12px;border-top:1px dashed var(--border-strong);padding-top:12px;">
+          <label class="f-lbl" style="margin-top:0;">Paste QR pairing link</label>
+          <input type="text" id="lQrPaste" placeholder="aerodose://pair?id=..." style="font-family:var(--font-mono);font-size:12px;" />
+        </div>
+        <div style="text-align:center;margin-top:12px;">
+          <a href="/" style="font-size:12px;color:var(--muted);">Open Desktop Portal &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================== AUTHENTICATED MOBILE APP =================== -->
+    <div id="appView" style="display:none;">
+      <header class="m-header">
+        <div class="m-header-left">
+          <img src="/brand/aerodose-icon.webp" alt="AeroDose" decoding="async" />
+          <h1 class="m-header-title" id="hdrTitle">Home</h1>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="mode-toggle" type="button" data-ad-mode-toggle></button>
+        </div>
+      </header>
+      <div class="m-offline-bar" id="offlineBar">Offline — showing last cached readings</div>
+
+      <!-- TAB 1: HOME -->
+      <section class="m-view active" id="tab-home">
+        <div class="m-card hero-lpg">
+          <canvas id="mRing" width="112" height="112" style="width:96px;height:96px;flex-shrink:0;"></canvas>
+          <div class="hero-lpg-stats">
+            <div class="hero-lpg-label">Total Usable LPG</div>
+            <div class="hero-lpg-val" id="mTotalLpg">—<small>kg</small></div>
+            <div class="hero-lpg-note" id="mLpgNote">Verified tare</div>
+          </div>
+        </div>
+
+        <div class="m-kpis">
+          <div class="m-kpi">
+            <span>Active Chips</span>
+            <strong id="mActive">0<small>/ 0</small></strong>
+          </div>
+          <div class="m-kpi">
+            <span>Burn Rate</span>
+            <strong id="mBurn">0.00<small>kg/h</small></strong>
+          </div>
+          <div class="m-kpi">
+            <span>Soonest Empty</span>
+            <strong id="mSoonest">—</strong>
+          </div>
+          <div class="m-kpi">
+            <span>Undo Shelf</span>
+            <strong id="mUndo">0</strong>
+          </div>
+        </div>
+
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2 class="m-card-title" id="mHomeListTitle">Cylinders</h2>
+            <span class="badge b-online" id="mRoleBadge">Live</span>
+          </div>
+          <div id="mCylList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CHARTS & ORANGE CALENDAR -->
+      <section class="m-view" id="tab-charts">
+        <div class="chip-scroll" id="mChartPills"></div>
+
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2 class="m-card-title" id="mChartTitle">Consumption</h2>
+            <div id="mCalPicker"></div>
+          </div>
+          <div class="m-chart-box" id="mChartBox">
+            <canvas id="mChart"></canvas>
+            <div class="m-chart-tip" id="mChartTip"></div>
+          </div>
+        </div>
+
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2 class="m-card-title">Probabilistic Forecast</h2>
+            <span class="badge b-online" id="mWinBadge">Adaptive</span>
+          </div>
+          <div class="fc-grid">
+            <div class="fc-cell"><span>P10 Fast</span><strong id="mfP10">—</strong></div>
+            <div class="fc-cell mid"><span>P50 Est.</span><strong id="mfP50">—</strong></div>
+            <div class="fc-cell"><span>P90 Slow</span><strong id="mfP90">—</strong></div>
+          </div>
+          <div id="mfReason" style="font-size:12px;color:var(--muted);line-height:1.45;margin-top:8px;">Waiting for readings…</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CAMERA QR SCANNER -->
+      <section class="m-view" id="tab-scan">
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2 class="m-card-title">Scan AeroChip QR</h2>
+            <button class="btn btn-sm btn-primary" type="button" id="startCamBtn">Start Camera</button>
+          </div>
+          <div class="qr-stage">
+            <video id="qrVideo" playsinline muted></video>
+            <div class="qr-reticle"></div>
+            <div id="qrCamHint" style="position:absolute;bottom:10px;font-size:11.5px;color:#dbe6f4;background:rgba(0,0,0,0.65);padding:4px 10px;border-radius:99px;">Tap Start Camera to scan sticker</div>
+          </div>
+          <div class="m-msg" id="qrStatus"></div>
+        </div>
+
+        <div class="m-card">
+          <h2 class="m-card-title" style="margin-bottom:6px;">Pair Manually</h2>
+          <form id="pairForm">
+            <label class="f-lbl">QR Link (optional auto-fill)</label>
+            <input type="text" id="pQr" placeholder="aerodose://pair?id=..." style="font-family:var(--font-mono);font-size:12px;" />
+            <label class="f-lbl">AeroChip ID</label>
+            <input type="text" id="pId" placeholder="tandoor-01" required />
+            <label class="f-lbl">AeroChip Key</label>
+            <input type="text" id="pKey" placeholder="TANDOOR-01-SIM" required />
+            <label class="f-lbl">Friendly Name</label>
+            <input type="text" id="pName" placeholder="Main Tandoor" />
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:14px;">Pair to Profile</button>
+            <div class="m-msg" id="pairMsg"></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: DEVICES & 7-DAY UNDO -->
+      <section class="m-view" id="tab-devices">
+        <div class="m-card">
+          <h2 class="m-card-title" style="margin-bottom:10px;">Linked AeroDoses</h2>
+          <div id="mDevList"></div>
+        </div>
+
+        <div class="m-card" id="mUndoCard">
+          <h2 class="m-card-title" style="margin-bottom:8px;">7-Day Undo Shelf</h2>
+          <div id="mUndoList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PROFILE & APP SETTINGS -->
+      <section class="m-view" id="tab-profile">
+        <div class="m-card" style="display:flex;align-items:center;gap:14px;">
+          <div id="mpAvatar" style="width:48px;height:48px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:16px;display:grid;place-items:center;flex-shrink:0;">AD</div>
+          <div style="min-width:0;flex:1;">
+            <div id="mpName" style="font-weight:700;font-size:16px;">—</div>
+            <div id="mpEmail" style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+          </div>
+          <span class="badge b-online" id="mpRole">User</span>
+        </div>
+
+        <div class="m-card" id="installCard" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-weight:700;font-size:14px;">Install AeroDose App</div>
+              <div style="font-size:12px;color:var(--muted);">Add to your home screen for full-screen launch.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="installBtn" type="button">Install</button>
+          </div>
+        </div>
+
+        <div class="m-card">
+          <h2 class="m-card-title" style="margin-bottom:8px;">Themes</h2>
+          <div data-ad-theme-swatches></div>
+        </div>
+
+        <div class="m-card">
+          <h2 class="m-card-title" style="margin-bottom:8px;">Timezone</h2>
+          <select class="f-inp" id="mTzSelect">
+            <option value="Asia/Kolkata">IST (+05:30)</option>
+            <option value="UTC">UTC</option>
+            <option value="local">Phone Local Time</option>
+          </select>
+        </div>
+
+        <div class="m-card" id="mPwCard">
+          <h2 class="m-card-title" style="margin-bottom:4px;">Change Password</h2>
+          <form id="mPwForm">
+            <label class="f-lbl">Current Password</label>
+            <input type="password" id="mpOld" required />
+            <label class="f-lbl">New Password</label>
+            <input type="password" id="mpNew" required />
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:12px;">Update Password</button>
+            <div class="m-msg" id="mpPwMsg"></div>
+          </form>
+        </div>
+
+        <div style="display:flex;gap:10px;">
+          <a href="/" class="btn" style="flex:1;">Desktop View</a>
+          <button type="button" class="btn btn-danger" id="mLogoutBtn" style="flex:1;">Sign Out</button>
+        </div>
+      </section>
+
+      <!-- BOTTOM TAB BAR -->
+      <nav class="tabbar" aria-label="Primary Navigation">
+        <button class="tab-btn active" data-tab="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          Home
+        </button>
+        <button class="tab-btn" data-tab="charts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+          Charts
+        </button>
+        <button class="tab-btn scan-btn" data-tab="scan">
+          <span class="scan-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:20px;height:20px;"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></span>
+          Scan
+        </button>
+        <button class="tab-btn" data-tab="devices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+          Devices
+        </button>
+        <button class="tab-btn" data-tab="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+          Profile
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- SWAP CYLINDER BOTTOM SHEET -->
+  <div class="sheet-bg" id="swapSheet">
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <h3 style="font-family:var(--font-serif);margin:0 0 6px;">Replace Cylinder</h3>
+      <form id="mSwapForm">
+        <input type="hidden" id="msId" />
+        <label class="f-lbl">Cylinder Label</label>
+        <input type="text" id="msCyl" required />
+        <label class="f-lbl">Empty Tare Weight (kg)</label>
+        <input type="number" step="0.01" id="msTare" />
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Save</button>
+          <button type="button" class="btn" onclick="document.getElementById('swapSheet').classList.remove('show')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const st = {
+      loginMode: "user",
+      tab: "home",
+      session: null,
+      isOwner: false,
+      chips: [],
+      removed: [],
+      selChip: "",
+      dateRows: null,
+      dateLabel: null,
+      tz: localStorage.getItem("ad_tz") || "Asia/Kolkata",
+      pollTimer: null,
+      camStream: null,
+      scanLoop: null,
+      deferredInstall: null,
+    };
+    let mCal = null;
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      st.deferredInstall = e;
+      $("installCard").style.display = "block";
+    });
+    $("installBtn").addEventListener("click", async () => {
+      if (!st.deferredInstall) return;
+      st.deferredInstall.prompt();
+      await st.deferredInstall.userChoice;
+      st.deferredInstall = null;
+      $("installCard").style.display = "none";
+    });
+
+    function inferCap(cyl) {
+      const s = String(cyl || "");
+      return s.includes("47.5") ? 47.5 : s.includes("14.2") ? 14.2 : 19.0;
+    }
+    function fmtTs(ts, short = false) {
+      if (!ts) return "—";
+      if (ts.startsWith("UNSYNCED_")) return short ? ts.replace("UNSYNCED_", "up ") : ts;
+      const d = new Date(ts); if (isNaN(d.getTime())) return ts;
+      const o = st.tz === "local" ? {} : { timeZone: st.tz };
+      return short
+        ? d.toLocaleTimeString("en-GB", { ...o, hour12: false })
+        : d.toLocaleString("en-CA", { ...o, month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12: false });
+    }
+    function badge(s) {
+      const cls = s === "ONLINE" ? "b-online" : s === "PAUSED" ? "b-paused" : s === "STALE" ? "b-stale" : "b-offline";
+      return `<span class="badge ${cls}">${esc(s)}</span>`;
+    }
+
+    // Login tabs
+    $("ltUser").addEventListener("click", () => {
+      st.loginMode = "user"; $("ltUser").classList.add("active"); $("ltChip").classList.remove("active");
+      $("lfUser").style.display = "block"; $("lfChip").style.display = "none";
+    });
+    $("ltChip").addEventListener("click", () => {
+      st.loginMode = "chip"; $("ltChip").classList.add("active"); $("ltUser").classList.remove("active");
+      $("lfChip").style.display = "block"; $("lfUser").style.display = "none";
+    });
+    async function doLogin(payload) {
+      const r = await fetch("/api/v1/portal/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const d = await r.json();
+      if (!r.ok) { $("loginErr").textContent = d.error || "Sign in failed"; return; }
+      st.isOwner = d.role === "owner";
+      startApp();
+    }
+    $("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault(); $("loginErr").textContent = "";
+      if (st.loginMode === "user") doLogin({ mode: "user", identifier: $("lIdent").value.trim(), password: $("lPass").value });
+      else doLogin({ mode: "chip", aerochip_id: $("lChipId").value.trim(), chip_key: $("lChipKey").value.trim() });
+    });
+    $("lQrPaste").addEventListener("input", () => {
+      const v = $("lQrPaste").value.trim(); if (!v.includes("id=") || !v.includes("key=")) return;
+      const qs = new URLSearchParams(v.split("?")[1] || v);
+      if (qs.get("id") && qs.get("key")) doLogin({ mode: "chip", aerochip_id: qs.get("id"), chip_key: qs.get("key") });
+    });
+    $("mLogoutBtn").addEventListener("click", async () => {
+      stopCam(); await fetch("/api/v1/portal/logout", { method: "POST" });
+      clearInterval(st.pollTimer); $("appView").style.display = "none"; $("loginView").style.display = "flex";
+      if (window.AeroDoseTheme) AeroDoseTheme.lockSignature(true);
+    });
+
+    // Bottom Navigation
+    const TITLES = { home: "Home", charts: "Charts", scan: "QR Scanner", devices: "Devices", profile: "Profile" };
+    function goTab(tab) {
+      st.tab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".m-view").forEach((v) => v.classList.toggle("active", v.id === "tab-" + tab));
+      $("hdrTitle").textContent = TITLES[tab];
+      if (tab !== "scan") stopCam();
+      render();
+    }
+    document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => goTab(b.dataset.tab)));
+
+    // Camera QR Scanner (BarcodeDetector with manual fallback)
+    function stopCam() {
+      clearInterval(st.scanLoop);
+      if (st.camStream) { st.camStream.getTracks().forEach((t) => t.stop()); st.camStream = null; }
+      $("qrVideo").srcObject = null;
+      $("startCamBtn").textContent = "Start Camera";
+    }
+    $("startCamBtn").addEventListener("click", async () => {
+      if (st.camStream) { stopCam(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        $("qrStatus").className = "m-msg err";
+        $("qrStatus").textContent = "Camera requires HTTPS or localhost. Use manual paste below.";
+        return;
+      }
+      try {
+        st.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        $("qrVideo").srcObject = st.camStream;
+        await $("qrVideo").play();
+        $("startCamBtn").textContent = "Stop Camera";
+        $("qrCamHint").textContent = "Point at AeroChip QR sticker";
+        if ("BarcodeDetector" in window) {
+          const det = new BarcodeDetector({ formats: ["qr_code"] });
+          st.scanLoop = setInterval(async () => {
+            try {
+              const codes = await det.detect($("qrVideo"));
+              if (codes && codes.length) {
+                const raw = codes[0].rawValue || "";
+                if (raw.includes("id=") && raw.includes("key=")) {
+                  stopCam();
+                  const qs = new URLSearchParams(raw.split("?")[1] || raw);
+                  $("pId").value = qs.get("id"); $("pKey").value = qs.get("key");
+                  $("qrStatus").className = "m-msg ok"; $("qrStatus").textContent = `Scanned ${qs.get("id")}! Tap Pair below.`;
+                }
+              }
+            } catch (_) {}
+          }, 400);
+        } else {
+          $("qrStatus").className = "m-msg";
+          $("qrStatus").textContent = "Live camera active. Paste URI below if browser lacks QR auto-detect.";
+        }
+      } catch (e) {
+        $("qrStatus").className = "m-msg err"; $("qrStatus").textContent = "Camera permission denied.";
+      }
+    });
+
+    $("pQr").addEventListener("input", () => {
+      const v = $("pQr").value.trim(); if (!v.includes("id=") || !v.includes("key=")) return;
+      const qs = new URLSearchParams(v.split("?")[1] || v);
+      if (qs.get("id")) $("pId").value = qs.get("id"); if (qs.get("key")) $("pKey").value = qs.get("key");
+    });
+    $("pairForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const r = await fetch("/api/v1/portal/chips/add", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aerochip_id: $("pId").value.trim(), chip_key: $("pKey").value.trim(), chip_name: $("pName").value.trim() }),
+      });
+      const d = await r.json();
+      $("pairMsg").className = "m-msg " + (r.ok ? "ok" : "err");
+      $("pairMsg").textContent = r.ok ? `Paired ${d.chip.chip_name}!` : (d.error || "Failed");
+      if (r.ok) { e.target.reset(); loadData(); }
+    });
+
+    // Charts
+    function drawRing(totalLpg, capSum) {
+      const c = $("mRing"), ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+      const s = 96; c.width = s * dpr; c.height = s * dpr; ctx.scale(dpr, dpr); ctx.clearRect(0, 0, s, s);
+      const pct = capSum > 0 ? Math.min(1, Math.max(0, totalLpg / capSum)) : 0;
+      const cx = s / 2, cy = s / 2, r = 38, lw = 10;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(128,138,156,0.22)"; ctx.lineWidth = lw; ctx.stroke();
+      const g = ctx.createLinearGradient(0, 0, s, s);
+      g.addColorStop(0, "#00a8f3"); g.addColorStop(1, "#ff7a2f");
+      ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+      ctx.strokeStyle = g; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.stroke();
+      ctx.fillStyle = window.AeroDoseTheme ? AeroDoseTheme.cssVar("--ink", "#fff") : "#fff";
+      ctx.font = "700 17px 'Helvetica Neue', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`${Math.round(pct * 100)}%`, cx, cy);
+    }
+
+    function drawChart(rows) {
+      const canvas = $("mChart"), box = $("mChartBox"), tip = $("mChartTip");
+      if (!canvas || !box || box.clientWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1, w = box.clientWidth, h = box.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+      const muted = window.AeroDoseTheme ? AeroDoseTheme.cssVar("--muted", "#888") : "#888";
+      const accent = window.AeroDoseTheme ? AeroDoseTheme.cssVar("--accent", "#00a8f3") : "#00a8f3";
+      const grid = window.AeroDoseTheme ? AeroDoseTheme.cssVar("--chart-grid", "#222") : "#222";
+
+      if (!rows || !rows.length) {
+        ctx.fillStyle = muted; ctx.font = "13px 'Helvetica Neue', sans-serif";
+        ctx.textAlign = "center"; ctx.fillText("No readings yet", w / 2, h / 2); return;
+      }
+      const useLpg = rows.every((r) => r.est_lpg_kg !== null && r.est_lpg_kg !== undefined);
+      const vals = rows.map((r) => Number(useLpg ? r.est_lpg_kg : r.gross_mass_kg));
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      if (minV === maxV) { minV = Math.max(0, minV - 1); maxV += 1; } else { const padM = (maxV - minV) * 0.16; minV = Math.max(0, minV - padM); maxV += padM; }
+
+      const pad = { t: 16, r: 12, b: 24, l: 40 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const xAt = (i) => rows.length === 1 ? pad.l + pw / 2 : pad.l + (i / (rows.length - 1)) * pw;
+      const yAt = (v) => pad.t + ((maxV - v) / (maxV - minV)) * ph;
+
+      ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.fillStyle = muted; ctx.font = "10.5px 'JetBrains Mono', monospace"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      for (let g = 0; g <= 3; g++) {
+        const v = minV + (g / 3) * (maxV - minV), y = yAt(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillText(v.toFixed(1), pad.l - 6, y);
+      }
+      ctx.setLineDash([]);
+      const pts = rows.map((r, i) => ({ x: xAt(i), y: yAt(vals[i]), r, v: vals[i] }));
+      if (pts.length > 1) {
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const cx = (pts[i].x + pts[i + 1].x) / 2;
+          ctx.bezierCurveTo(cx, pts[i].y, cx, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y);
+        }
+        ctx.strokeStyle = accent; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.lineTo(pts[pts.length - 1].x, h - pad.b); ctx.lineTo(pts[0].x, h - pad.b); ctx.closePath();
+        const gr = ctx.createLinearGradient(0, pad.t, 0, h - pad.b);
+        gr.addColorStop(0, "rgba(0,168,243,0.22)"); gr.addColorStop(1, "rgba(0,168,243,0)");
+        ctx.fillStyle = gr; ctx.fill();
+      }
+      ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      [...new Set([0, pts.length - 1])].forEach((i) => ctx.fillText(fmtTs(rows[i].measured_at, true), pts[i].x, h - pad.b + 6));
+
+      const showTip = (clientX) => {
+        const rect = canvas.getBoundingClientRect(), mx = clientX - rect.left;
+        let best = pts[0], bd = Infinity;
+        for (const p of pts) { const d = Math.abs(p.x - mx); if (d < bd) { bd = d; best = p; } }
+        tip.innerHTML = `${best.v.toFixed(2)} kg<br>${fmtTs(best.r.measured_at)}`;
+        tip.style.display = "block";
+        tip.style.left = Math.max(4, Math.min(rect.width - tip.offsetWidth - 4, best.x - tip.offsetWidth / 2)) + "px";
+        tip.style.top = Math.max(4, best.y - tip.offsetHeight - 8) + "px";
+      };
+      canvas.ontouchmove = (e) => { if (e.touches[0]) showTip(e.touches[0].clientX); };
+      canvas.onmousemove = (e) => showTip(e.clientX);
+      canvas.onmouseleave = () => { tip.style.display = "none"; };
+      canvas.ontouchend = () => setTimeout(() => { tip.style.display = "none"; }, 1200);
+    }
+
+    function render() {
+      const chips = st.chips;
+      const withLpg = chips.filter((c) => c.est_lpg_kg !== null && c.est_lpg_kg !== undefined);
+      const totalLpg = withLpg.reduce((a, c) => a + Number(c.est_lpg_kg || 0), 0);
+      const capSum = withLpg.reduce((a, c) => a + inferCap(c.cylinder_name), 0);
+      const online = chips.filter((c) => c.status === "ONLINE").length;
+      const burn = chips.reduce((a, c) => a + (Number(c.burn_rate_kg_hr) || 0), 0);
+      const soonest = [...chips].filter((c) => c.probabilistic && c.probabilistic.eta_p50_hrs !== null)
+        .sort((a, b) => a.probabilistic.eta_p50_hrs - b.probabilistic.eta_p50_hrs)[0];
+
+      $("mTotalLpg").innerHTML = withLpg.length ? `${totalLpg.toFixed(1)}<small>kg</small>` : `—<small>kg</small>`;
+      $("mLpgNote").textContent = `${withLpg.length} of ${chips.length} verified tare`;
+      $("mActive").innerHTML = `${online}<small>/ ${chips.length}</small>`;
+      $("mBurn").innerHTML = `${burn.toFixed(2)}<small>kg/h</small>`;
+      $("mSoonest").textContent = soonest ? soonest.probabilistic.eta_p50 : "—";
+      $("mUndo").textContent = st.removed.length;
+      $("mRoleBadge").textContent = st.isOwner ? "Owner Fleet" : "Live";
+      $("mHomeListTitle").textContent = st.isOwner ? "All Fleet Cylinders" : "Cylinders";
+      if (st.tab === "home") drawRing(totalLpg, capSum);
+
+      const cylHtml = chips.length ? chips.map((c) => {
+        const cap = inferCap(c.cylinder_name);
+        const lpg = c.est_lpg_kg !== null && c.est_lpg_kg !== undefined ? Number(c.est_lpg_kg) : null;
+        const pct = lpg !== null ? Math.min(100, Math.max(0, (lpg / cap) * 100)) : 0;
+        const col = pct < 20 ? "#ff7a2f" : "#00a8f3";
+        return `<div class="cyl-card">
+          <div class="cyl-top">
+            <div><div class="cyl-name">${esc(c.chip_name)}</div><div class="cyl-meta">${esc(c.aerochip_id)}${c.owner_name ? " · " + esc(c.owner_name) : ""}</div></div>
+            ${badge(c.status)}
+          </div>
+          <div class="cyl-track"><div class="cyl-fill" style="width:${pct}%;background:${col};"></div></div>
+          <div class="cyl-foot"><span>${lpg !== null ? `${lpg.toFixed(2)} kg LPG` : "Tare unset"}</span><span>${esc(c.eta_text || "—")}</span></div>
+          <div class="cyl-btns">
+            <button class="btn btn-sm" onclick="openChipCharts('${esc(c.aerochip_id)}')">Charts</button>
+            <button class="btn btn-sm ${c.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(c.aerochip_id)}')">${c.logging_enabled ? "Pause" : "Resume"}</button>
+            <button class="btn btn-sm" onclick="openSwap('${esc(c.aerochip_id)}','${esc(c.cylinder_name)}',${c.tare_weight_kg ?? "null"})">Swap</button>
+          </div>
+        </div>`;
+      }).join("") : `<div style="color:var(--muted);font-size:13px;">No AeroDoses linked yet. Tap Scan to pair one.</div>`;
+      $("mCylList").innerHTML = cylHtml;
+
+      // Charts tab
+      if (!st.selChip || !chips.some((c) => c.aerochip_id === st.selChip)) st.selChip = chips[0] ? chips[0].aerochip_id : "";
+      $("mChartPills").innerHTML = chips.map((c) => `<button class="c-pill ${c.aerochip_id === st.selChip ? "active" : ""}" onclick="pickChip('${esc(c.aerochip_id)}')">${esc(c.chip_name)}</button>`).join("");
+      const ac = chips.find((c) => c.aerochip_id === st.selChip);
+      if (ac) {
+        $("mChartTitle").textContent = st.dateLabel ? `${ac.chip_name} (${st.dateLabel})` : ac.chip_name;
+        const p = ac.probabilistic || {};
+        $("mfP10").textContent = p.eta_p10 || "—";
+        $("mfP50").textContent = p.eta_p50 || "—";
+        $("mfP90").textContent = p.eta_p90 || "—";
+        $("mWinBadge").textContent = p.window_label || "Adaptive";
+        $("mfReason").textContent = p.reason || "Collecting baseline readings…";
+        if (st.tab === "charts") drawChart(st.dateRows !== null ? st.dateRows : (ac.history || []));
+      }
+
+      // Devices tab
+      $("mDevList").innerHTML = chips.length ? chips.map((c) => `
+        <div class="cyl-card">
+          <div class="cyl-top">
+            <div><div class="cyl-name">${esc(c.chip_name)}</div><div class="cyl-meta">${esc(c.aerochip_id)} · ${esc(c.cylinder_name)}</div></div>
+            ${badge(c.status)}
+          </div>
+          <div class="cyl-btns">
+            <button class="btn btn-sm" onclick="openSwap('${esc(c.aerochip_id)}','${esc(c.cylinder_name)}',${c.tare_weight_kg ?? "null"})">Cylinder</button>
+            <button class="btn btn-sm ${c.logging_enabled ? "btn-orange" : "btn-ok"}" onclick="toggleLog('${esc(c.aerochip_id)}')">${c.logging_enabled ? "Pause" : "Resume"}</button>
+            ${!st.isOwner && st.session && st.session.mode === "user" ? `<button class="btn btn-sm btn-danger" onclick="removeChip('${esc(c.aerochip_id)}')">Remove</button>` : ""}
+          </div>
+        </div>`).join("") : `<div style="color:var(--muted);font-size:13px;">No AeroDoses.</div>`;
+
+      $("mUndoCard").style.display = !st.isOwner && st.removed.length ? "block" : "none";
+      $("mUndoList").innerHTML = st.removed.map((rc) => `
+        <div class="cyl-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div><div class="cyl-name">${esc(rc.chip_name)}</div><div class="cyl-meta">${esc(rc.aerochip_id)}</div></div>
+          <button class="btn btn-sm btn-ok" onclick="undoRemove('${esc(rc.aerochip_id)}')">Undo</button>
+        </div>`).join("");
+
+      // Profile
+      const s = st.session || {};
+      $("mpAvatar").textContent = s.initials || (s.aerochip_id || "AD").slice(0, 2).toUpperCase();
+      $("mpName").textContent = s.name || s.aerochip_id || "User";
+      $("mpEmail").textContent = s.email || "Single-Chip Login";
+      $("mpRole").textContent = st.isOwner ? "Owner" : (s.mode === "user" ? "Customer" : "Chip");
+      $("mPwCard").style.display = s.mode === "user" ? "block" : "none";
+    }
+
+    function pickChip(id) { st.selChip = id; st.dateRows = null; st.dateLabel = null; if (mCal) mCal.clear(); render(); }
+    function openChipCharts(id) { pickChip(id); goTab("charts"); }
+    async function toggleLog(id) {
+      const url = st.isOwner ? `/api/v1/aerochips/${encodeURIComponent(id)}/toggle-logging` : `/api/v1/portal/chips/${encodeURIComponent(id)}/toggle-logging`;
+      await fetch(url, { method: "POST" }); loadData();
+    }
+    function openSwap(id, cyl, tare) {
+      $("msId").value = id; $("msCyl").value = cyl || ""; $("msTare").value = tare ?? "";
+      $("swapSheet").classList.add("show");
+    }
+    $("mSwapForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = $("msId").value;
+      const url = st.isOwner ? `/api/v1/aerochips/${encodeURIComponent(id)}` : `/api/v1/portal/chips/${encodeURIComponent(id)}/swap-cylinder`;
+      await fetch(url, {
+        method: st.isOwner ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cylinder_name: $("msCyl").value.trim(), tare_weight_kg: $("msTare").value }),
+      });
+      $("swapSheet").classList.remove("show"); loadData();
+    });
+    async function removeChip(id) {
+      if (!confirm(`Detach ${id}? You have 7 days to undo.`)) return;
+      await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/remove`, { method: "POST" }); loadData();
+    }
+    async function undoRemove(id) {
+      await fetch(`/api/v1/portal/chips/${encodeURIComponent(id)}/undo-remove`, { method: "POST" }); loadData();
+    }
+    $("mPwForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const r = await fetch("/api/v1/portal/change-password", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ current_password: $("mpOld").value, new_password: $("mpNew").value }),
+      });
+      const d = await r.json();
+      $("mpPwMsg").className = "m-msg " + (r.ok ? "ok" : "err");
+      $("mpPwMsg").textContent = r.ok ? "Password updated!" : (d.error || "Failed");
+      if (r.ok) e.target.reset();
+    });
+    $("mTzSelect").value = st.tz;
+    $("mTzSelect").addEventListener("change", () => { st.tz = $("mTzSelect").value; localStorage.setItem("ad_tz", st.tz); render(); });
+    window.addEventListener("resize", render);
+
+    async function loadData() {
+      try {
+        const pr = await fetch("/api/v1/portal/data", { cache: "no-store" });
+        if (pr.status === 401) {
+          $("appView").style.display = "none"; $("loginView").style.display = "flex";
+          if (window.AeroDoseTheme) { AeroDoseTheme.lockSignature(true); AeroDoseTheme.hideBootSplash(); }
+          return;
+        }
+        const pd = await pr.json();
+        st.session = pd.session;
+        st.isOwner = pd.session && pd.session.role === "owner";
+        if (st.isOwner) {
+          const dr = await fetch("/api/v1/dashboard", { cache: "no-store" });
+          const dd = await dr.json();
+          const series = dd.series || [];
+          st.chips = (dd.stations || []).map((x) => ({
+            ...x,
+            tare_weight_kg: x.tare_weight_kg ? parseFloat(x.tare_weight_kg) : null,
+            est_lpg_kg: x.est_lpg_num,
+            history: series.filter((r) => r.aerochip_id === x.aerochip_id),
+            probabilistic: { eta_p10: "—", eta_p50: x.eta_p50, eta_p90: "—", eta_p50_hrs: x.eta_p50_hrs, window_label: "Fleet", reason: x.eta_text },
+          }));
+          st.removed = [];
+        } else {
+          st.chips = pd.chips || [];
+          st.removed = pd.removed_chips || [];
+        }
+        $("offlineBar").classList.remove("show");
+        if (window.AeroDoseTheme) { AeroDoseTheme.lockSignature(false); AeroDoseTheme.hideBootSplash(); }
+        $("loginView").style.display = "none"; $("appView").style.display = "block";
+        render();
+      } catch (_) {
+        $("offlineBar").classList.add("show");
+        if (window.AeroDoseTheme) AeroDoseTheme.hideBootSplash();
+      }
+    }
+
+    function startApp() {
+      loadData();
+      clearInterval(st.pollTimer);
+      st.pollTimer = setInterval(() => { if (!document.hidden) loadData(); }, 3000);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.AeroDoseTheme) {
+        AeroDoseTheme.initControls("dark");
+        AeroDoseTheme.lockSignature(true);
+      }
+      if (window.AeroDoseCalendar) {
+        mCal = AeroDoseCalendar.mount($("mCalPicker"), {
+          getChipId: () => st.selChip,
+          getTz: () => st.tz,
+          onSelectDate: (d, rows) => { st.dateLabel = d; st.dateRows = rows; render(); },
+        });
+      }
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("id") && qs.get("key")) doLogin({ mode: "chip", aerochip_id: qs.get("id"), chip_key: qs.get("key") });
+      else startApp();
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && st.session) loadData(); });
+  </script>
+</body>
+</html>

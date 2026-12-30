@@ -4,6 +4,26 @@
 
 ---
 
+## [2026-12-30] — Built installable AeroDose Mobile App (PWA at `/app`) with Camera QR Scanner & Orange Calendar
+
+### Added
+- `docs/brand/app-icon-192.png` & `docs/brand/app-icon-512.png`: crisp maskable PWA app icons on pitch-black background.
+- `server/static/manifest.json` & `server/static/sw.js`: standalone Web App Manifest + Service Worker (instant cache-first shell launch, network-first API with offline fallback).
+- `server/static/app.html`: dedicated native-feeling mobile app UI featuring:
+  - Full-screen mobile Login (exact vector `AeroDose` wordmark, Initials/Email + Chip Key + QR paste).
+  - 5-tab bottom navigation (`Home`, `Charts`, `Scan`, `Devices`, `Profile`) with safe-area insets.
+  - Hero LPG gauge ring, 2×2 KPI tiles, touch-friendly Cylinder cards (Pause/Resume, Swap bottom sheet, Charts jump).
+  - Live **Camera QR Scanner** (`getUserMedia` + `BarcodeDetector` with manual URI fallback).
+  - Touch-scrubbed spline charts + **Orange Activity Heatmap Calendar** (`aerodose-calendar.js`) + Probabilistic forecast band.
+  - 7-day Undo Shelf, Theme Swatches, Timezone, Change Password, **Install App** prompt (`beforeinstallprompt`), and Owner Fleet mode support.
+- `server/server.py`: added `GET /app`, `GET /manifest.json`, and `GET /sw.js` (`Service-Worker-Allowed: /`).
+
+### Changed
+- `server/static/dashboard.html`: added `Mobile App →` link in the sidebar Tools section.
+
+### Why
+- User requested a mobile app; because Node/npm are installed (no Flutter/Android SDK yet), an installable PWA delivers a real Android & iPhone home-screen app immediately with offline caching, QR camera scanning, and full parity with the backend — while keeping a clean upgrade path to Capacitor/React Native later for native BLE & Matter.
+
 ## [2026-12-30] — Added GitHub/LeetCode-style Orange Heatmap Calendar Date Picker for all graphs
 
 ### Added

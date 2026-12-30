@@ -90,6 +90,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_FILE = os.path.join(BASE_DIR, "static", "dashboard.html")
 REGISTRY_FILE = os.path.join(BASE_DIR, "static", "registry.html")
 PORTAL_FILE = os.path.join(BASE_DIR, "static", "portal.html")
+MOBILE_APP_FILE = os.path.join(BASE_DIR, "static", "app.html")
+MANIFEST_FILE = os.path.join(BASE_DIR, "static", "manifest.json")
+SW_FILE = os.path.join(BASE_DIR, "static", "sw.js")
 KITCHEN_FILE = os.path.join(BASE_DIR, "static", "kitchen.html")
 BRAND_DIR = os.path.normpath(os.path.join(BASE_DIR, "..", "docs", "brand"))
 CSV_FILE = os.path.abspath(
@@ -526,6 +529,24 @@ def portal_page():
 @app.route("/kitchen", methods=["GET"])
 def kitchen_page():
     return send_file(KITCHEN_FILE)
+
+
+@app.route("/app", methods=["GET"])
+def mobile_app_page():
+    return send_file(MOBILE_APP_FILE)
+
+
+@app.route("/manifest.json", methods=["GET"])
+def pwa_manifest():
+    return send_file(MANIFEST_FILE, mimetype="application/manifest+json")
+
+
+@app.route("/sw.js", methods=["GET"])
+def pwa_sw():
+    resp = send_file(SW_FILE, mimetype="application/javascript")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 @app.route("/api/v1/kitchen/setup", methods=["POST"])
