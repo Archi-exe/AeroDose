@@ -486,35 +486,303 @@ def portal_authorized_chips(sess: dict) -> list[dict]:
     return []
 
 
-def compute_burn_rate_and_eta(rows: list[dict], tare: float | None) -> tuple[float | None, str]:
-    """Honest baseline consumption rate (kg/hr) & range estimate from valid rows."""
+def _ols_rate(pts: list[dict]) -> dict | None:
+    """
+    Ordinary least squares linear regression of -mass (consumption) vs time (hours).
+    Returns slope (kg/hr), r2 (linearity 0..1), se (standard error of slope), pts, dt_hr.
+    """
+    n = len(pts)
+    if n < 3:
+        return None
+    t0 = int(pts[0]["unix_ts"])
+    xs = [(int(r["unix_ts"]) - t0) / 3600.0 for r in pts]
+    ys = [float(r["gross_mass_kg"]) for r in pts]
+    dt_hr = xs[-1] - xs[0]
+    if dt_hr <= 0:
+        return None
+
+    x_mean = sum(xs) / n
+    y_mean = sum(ys) / n
+    sxx = sum((x - x_mean) ** 2 for x in xs)
+    if sxx <= 1e-9:
+        return None
+    sxy = sum((x - x_mean) * (y - y_mean) for x, y in zip(xs, ys))
+    slope_y = sxy / sxx          # negative when consuming LPG
+    rate = -slope_y              # positive kg/hr when consuming LPG
+    intercept = y_mean - slope_y * x_mean
+
+    residuals = [y - (intercept + slope_y * x) for x, y in zip(xs, ys)]
+    sse = sum(e * e for e in residuals)
+    sst = sum((y - y_mean) ** 2 for y in ys)
+    r2 = max(0.0, 1.0 - (sse / sst)) if sst > 1e-9 else 1.0
+    se = ((sse / max(1, n - 2)) / sxx) ** 0.5 if n > 2 else 0.0
+    return {"pts": n, "dt_hr": dt_hr, "rate": rate, "r2": r2, "se": se}
+
+
+def compute_probabilistic_prediction(rows: list[dict], tare: float | None) -> dict:
+    """
+    Dynamic Adaptive-Timeframe Probabilistic Depletion Forecast.
+
+    Goal: Avoid BOTH failure modes:
+      - Too wide: stale idle hours dilute a newly-active burn rate (underestimates consumption).
+      - Too narrow: a handful of noisy points overreact to a brief spike (overestimates consumption).
+
+    Method:
+      1. Segment after the latest STEP_CHANGE (cylinder replacement).
+      2. Evaluate candidate lookback windows: 15m, 30m, 1h, 2h, 4h, 6h, Full segment.
+         Require >= 4 valid points and >= 5 minutes span.
+      3. Check split-half homogeneity for each window (compare OLS slope of first half vs
+         second half). A window crossing an idle->active or rate-shift boundary is marked
+         non-homogeneous so old static hours don't skew the active consumption rate.
+      4. Select the WIDEST homogeneous window (minimizing noise/SE without mixing regimes).
+         If no window is perfectly homogeneous, prefer the narrowest valid window >= 15m
+         matching the most recent active trend.
+      5. Derive P10 / P50 / P90 depletion times from the 80% slope interval (z = 1.2816).
+    """
+    last_swap_idx = -1
+    for i, r in enumerate(rows):
+        if r.get("quality") == "STEP_CHANGE":
+            last_swap_idx = i
+    seg = rows[last_swap_idx + 1:] if last_swap_idx >= 0 else rows
+
     valid = [
-        r for r in rows
+        r for r in seg
         if r.get("time_synced") and r.get("unix_ts") and r.get("quality") in ("OK_STABLE", "OK_NOISY")
     ]
-    if len(valid) < 2:
-        return None, "Not enough usage history yet"
+    if len(valid) < 4:
+        return {
+            "ready": False,
+            "window_label": "Insufficient data",
+            "reason": f"Need at least 4 stable readings since the last cylinder swap (currently {len(valid)}).",
+            "rate_p50": None,
+            "rate_p10": None,
+            "rate_p90": None,
+            "r2": None,
+            "se": None,
+            "pts_used": len(valid),
+            "dt_hr": 0.0,
+            "eta_p10": "—",
+            "eta_p50": "—",
+            "eta_p90": "—",
+            "eta_p10_hrs": None,
+            "eta_p50_hrs": None,
+            "eta_p90_hrs": None,
+            "summary": "Collecting baseline readings…",
+            "windows": [],
+            "regime_trimmed": False,
+        }
 
-    first, last = valid[0], valid[-1]
-    dt_hr = (int(last["unix_ts"]) - int(first["unix_ts"])) / 3600.0
-    if dt_hr < (1.0 / 60.0):  # Need at least 1 minute of span
-        return None, "Collecting baseline…"
+    latest_ts = int(valid[-1]["unix_ts"])
+    latest_mass = float(valid[-1]["gross_mass_kg"])
 
-    consumed = float(first["gross_mass_kg"]) - float(last["gross_mass_kg"])
-    rate = consumed / dt_hr
-    if rate <= 0.01:
-        return 0.0, "Idle / minimal recent burn"
+    candidates = [
+        ("15 min", 900),
+        ("30 min", 1800),
+        ("1 hr", 3600),
+        ("2 hr", 7200),
+        ("4 hr", 14400),
+        ("6 hr", 21600),
+        ("Full segment", None),
+    ]
+
+    window_results = []
+    seen_sigs = set()
+    for lbl, sec in candidates:
+        pts = valid if sec is None else [r for r in valid if int(r["unix_ts"]) >= latest_ts - sec]
+        if len(pts) < 4:
+            continue
+        sig = (int(pts[0]["unix_ts"]), int(pts[-1]["unix_ts"]), len(pts))
+        if sec is None and sig in seen_sigs:
+            continue
+        fit = _ols_rate(pts)
+        if not fit or fit["dt_hr"] < (5.0 / 60.0):
+            continue
+        seen_sigs.add(sig)
+
+        # Split-half homogeneity test (detects idle -> burning or sudden rate shifts)
+        homogeneous = True
+        half_note = "Steady"
+        if len(pts) >= 6:
+            mid = len(pts) // 2
+            f1 = _ols_rate(pts[:mid + 1])
+            f2 = _ols_rate(pts[mid:])
+            if f1 and f2 and f1["dt_hr"] >= (2.0 / 60.0) and f2["dt_hr"] >= (2.0 / 60.0):
+                r1, r2_rate = max(0.0, f1["rate"]), max(0.0, f2["rate"])
+                ref_max = max(r1, r2_rate)
+                # Large relative divergence or idle->active jump flags a regime change
+                if ref_max > 0.08 and abs(r1 - r2_rate) > max(0.08, 0.45 * ref_max):
+                    homogeneous = False
+                    if r2_rate > r1 * 1.6:
+                        half_note = "Rate rising"
+                    elif r1 > r2_rate * 1.6:
+                        half_note = "Rate falling"
+                    else:
+                        half_note = "Shifting"
+
+        window_results.append({
+            "label": lbl,
+            "pts": fit["pts"],
+            "dt_hr": round(fit["dt_hr"], 2),
+            "rate": fit["rate"],
+            "rate_display": round(max(0.0, fit["rate"]), 3),
+            "r2": round(fit["r2"], 3),
+            "se": round(fit["se"], 3),
+            "homogeneous": homogeneous,
+            "regime_note": half_note,
+            "selected": False,
+        })
+
+    if not window_results:
+        return {
+            "ready": False,
+            "window_label": "Span < 5 min",
+            "reason": "Need at least 5 minutes of synced readings to avoid acute narrow-window noise.",
+            "rate_p50": None,
+            "rate_p10": None,
+            "rate_p90": None,
+            "r2": None,
+            "se": None,
+            "pts_used": len(valid),
+            "dt_hr": 0.0,
+            "eta_p10": "—",
+            "eta_p50": "—",
+            "eta_p90": "—",
+            "eta_p10_hrs": None,
+            "eta_p50_hrs": None,
+            "eta_p90_hrs": None,
+            "summary": "Collecting ≥5 min span…",
+            "windows": [],
+            "regime_trimmed": False,
+        }
+
+    # Prefer the WIDEST homogeneous window (minimizes noise without mixing regimes)
+    homo_windows = [w for w in window_results if w["homogeneous"]]
+    widest_overall = window_results[-1]
+
+    if homo_windows:
+        chosen = homo_windows[-1]
+        trimmed = chosen["label"] != widest_overall["label"]
+        if trimmed:
+            reason = (
+                f"Auto-selected {chosen['label']} ({chosen['pts']} pts, {chosen['dt_hr']:.1f}h) — "
+                f"excluded older {widest_overall['label']} data because consumption shifted ({widest_overall['regime_note'].lower()})."
+            )
+        else:
+            reason = (
+                f"Auto-selected {chosen['label']} ({chosen['pts']} pts, {chosen['dt_hr']:.1f}h) — "
+                f"trend is statistically steady across the full lookback (R²={chosen['r2']:.2f})."
+            )
+    else:
+        # All windows show shifting rates: pick the shortest window with >= 6 pts (or shortest overall)
+        stable_min = next((w for w in window_results if w["pts"] >= 6), window_results[0])
+        chosen = stable_min
+        trimmed = True
+        reason = (
+            f"All longer windows show rate shifts — using {chosen['label']} "
+            f"({chosen['pts']} pts) to track the current regime without over-reacting to single spikes."
+        )
+
+    chosen["selected"] = True
+    rate_p50 = max(0.0, chosen["rate"])
+
+    # Clean up windows payload for JSON response
+    clean_windows = [
+        {
+            "label": w["label"],
+            "pts": w["pts"],
+            "dt_hr": w["dt_hr"],
+            "rate_kg_hr": w["rate_display"],
+            "r2": w["r2"],
+            "se": w["se"],
+            "homogeneous": w["homogeneous"],
+            "regime_note": w["regime_note"],
+            "selected": w["selected"],
+        }
+        for w in window_results
+    ]
+
+    if rate_p50 <= 0.01:
+        return {
+            "ready": True,
+            "window_label": chosen["label"],
+            "reason": reason,
+            "rate_p50": 0.0,
+            "rate_p10": 0.0,
+            "rate_p90": 0.0,
+            "r2": chosen["r2"],
+            "se": chosen["se"],
+            "pts_used": chosen["pts"],
+            "dt_hr": chosen["dt_hr"],
+            "eta_p10": "Idle",
+            "eta_p50": "Idle",
+            "eta_p90": "Idle",
+            "eta_p10_hrs": None,
+            "eta_p50_hrs": None,
+            "eta_p90_hrs": None,
+            "summary": "Idle / minimal recent burn",
+            "windows": clean_windows,
+            "regime_trimmed": trimmed,
+        }
+
+    # 80% central confidence interval (P10 to P90, z = 1.2816) combining SE_slope & safety floor
+    margin = max(rate_p50 * 0.14, min(rate_p50 * 0.70, 1.2816 * max(chosen["se"], rate_p50 * 0.08)))
+    rate_fast = rate_p50 + margin
+    rate_slow = max(0.015, rate_p50 * 0.30, rate_p50 - margin)
 
     if tare is None:
-        return round(rate, 2), f"~{rate:.2f} kg/hr (set tare for time left)"
+        return {
+            "ready": True,
+            "window_label": chosen["label"],
+            "reason": reason,
+            "rate_p50": round(rate_p50, 2),
+            "rate_p10": round(rate_fast, 2),
+            "rate_p90": round(rate_slow, 2),
+            "r2": chosen["r2"],
+            "se": chosen["se"],
+            "pts_used": chosen["pts"],
+            "dt_hr": chosen["dt_hr"],
+            "eta_p10": "Set tare",
+            "eta_p50": "Set tare",
+            "eta_p90": "Set tare",
+            "eta_p10_hrs": None,
+            "eta_p50_hrs": None,
+            "eta_p90_hrs": None,
+            "summary": f"~{rate_p50:.2f} kg/hr (set tare for time left)",
+            "windows": clean_windows,
+            "regime_trimmed": trimmed,
+        }
 
-    rem = max(0.0, float(last["gross_mass_kg"]) - tare)
-    hrs = rem / rate
-    low_h = max(0.1, hrs * 0.8)
-    high_h = hrs * 1.25
-    if high_h >= 48:
-        return round(rate, 2), f"~{low_h/24:.1f}–{high_h/24:.1f} days left"
-    return round(rate, 2), f"~{low_h:.1f}–{high_h:.1f} hrs left"
+    rem = max(0.0, latest_mass - tare)
+    h_p10 = rem / rate_fast
+    h_p50 = rem / rate_p50
+    h_p90 = rem / rate_slow
+
+    def fmt_hrs(h: float) -> str:
+        if h >= 48:
+            return f"{h / 24.0:.1f} d"
+        return f"{h:.1f} h"
+
+    return {
+        "ready": True,
+        "window_label": chosen["label"],
+        "reason": reason,
+        "rate_p50": round(rate_p50, 2),
+        "rate_p10": round(rate_fast, 2),
+        "rate_p90": round(rate_slow, 2),
+        "r2": chosen["r2"],
+        "se": chosen["se"],
+        "pts_used": chosen["pts"],
+        "dt_hr": chosen["dt_hr"],
+        "eta_p10": fmt_hrs(h_p10),
+        "eta_p50": fmt_hrs(h_p50),
+        "eta_p90": fmt_hrs(h_p90),
+        "eta_p10_hrs": round(h_p10, 2),
+        "eta_p50_hrs": round(h_p50, 2),
+        "eta_p90_hrs": round(h_p90, 2),
+        "summary": f"~{fmt_hrs(h_p10)} – {fmt_hrs(h_p90)} left",
+        "windows": clean_windows,
+        "regime_trimmed": trimmed,
+    }
 
 
 @app.route("/api/v1/portal/login", methods=["POST"])
@@ -562,11 +830,12 @@ def portal_data():
         return jsonify({"authenticated": False}), 401
 
     chips = portal_authorized_chips(sess)
+    removed_chips = REGISTRY.list_removed_chips_for_owner(sess.get("email", "")) if sess.get("mode") == "user" else []
     now_epoch = time.time()
     out_chips = []
     for c in chips:
         cid = c["aerochip_id"]
-        rows = REGISTRY.get_recent_measurements(cid, limit=80)
+        rows = REGISTRY.get_recent_measurements(cid, limit=120)
         info = CHIP_LAST_SEEN.get(cid)
         age = max(0, int(now_epoch - info["last_seen_epoch"])) if info else None
 
@@ -582,7 +851,7 @@ def portal_data():
         latest_gross = float(rows[-1]["gross_mass_kg"]) if rows else None
         tare = c["tare_weight_kg"]
         est_lpg = round(max(0.0, latest_gross - tare), 2) if (latest_gross is not None and tare is not None) else None
-        rate_kg_hr, eta_text = compute_burn_rate_and_eta(rows, tare)
+        prob = compute_probabilistic_prediction(rows, tare)
 
         out_chips.append({
             "aerochip_id": cid,
@@ -594,12 +863,78 @@ def portal_data():
             "seconds_since_seen": age,
             "latest_gross_kg": latest_gross,
             "est_lpg_kg": est_lpg,
-            "burn_rate_kg_hr": rate_kg_hr,
-            "eta_text": eta_text,
+            "burn_rate_kg_hr": prob["rate_p50"],
+            "eta_text": prob["summary"],
+            "probabilistic": prob,
             "history": rows,
         })
 
-    return jsonify({"authenticated": True, "session": sess, "chips": out_chips}), 200
+    return jsonify({
+        "authenticated": True,
+        "session": sess,
+        "chips": out_chips,
+        "removed_chips": removed_chips,
+    }), 200
+
+
+@app.route("/api/v1/portal/chips/add", methods=["POST"])
+def portal_add_chip():
+    sess = read_session()
+    if not sess or sess.get("mode") != "user":
+        return jsonify({"error": "User account login required to add AeroDoses"}), 401
+    p = request.get_json(silent=True) or {}
+    chip = REGISTRY.verify_chip_login(p.get("aerochip_id", ""), p.get("chip_key", ""))
+    if not chip:
+        return jsonify({"error": "Invalid AeroChip ID or Key"}), 401
+    updated = REGISTRY.update_chip(chip["aerochip_id"], {
+        "owner_email": sess["email"],
+        "chip_name": p.get("chip_name") or chip["chip_name"],
+        "removed_at": None,
+        "undo_until": None,
+        "previous_owner_email": "",
+    })
+    return jsonify({"ok": True, "chip": updated}), 200
+
+
+@app.route("/api/v1/portal/chips/<aerochip_id>/remove", methods=["POST"])
+def portal_remove_chip(aerochip_id: str):
+    sess = read_session()
+    if not sess or sess.get("mode") != "user":
+        return jsonify({"error": "User account login required"}), 401
+    try:
+        res = REGISTRY.soft_remove_chip_from_owner(aerochip_id, sess["email"], undo_days=7)
+        return jsonify({"ok": True, "removed": res}), 200
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/v1/portal/chips/<aerochip_id>/undo-remove", methods=["POST"])
+def portal_undo_remove(aerochip_id: str):
+    sess = read_session()
+    if not sess or sess.get("mode") != "user":
+        return jsonify({"error": "User account login required"}), 401
+    try:
+        res = REGISTRY.undo_remove_chip(aerochip_id, sess["email"])
+        return jsonify({"ok": True, "restored": res}), 200
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/v1/portal/change-password", methods=["POST"])
+def portal_change_password():
+    sess = read_session()
+    if not sess or sess.get("mode") != "user":
+        return jsonify({"error": "User account login required"}), 401
+    p = request.get_json(silent=True) or {}
+    try:
+        REGISTRY.change_user_password(
+            sess["email"],
+            p.get("current_password", ""),
+            p.get("new_password", ""),
+        )
+        return jsonify({"ok": True}), 200
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
 
 
 @app.route("/api/v1/portal/chips/<aerochip_id>/toggle-logging", methods=["POST"])

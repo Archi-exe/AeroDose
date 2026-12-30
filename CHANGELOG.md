@@ -4,6 +4,21 @@
 
 ---
 
+## [2026-12-30] — Redesigned Customer Web App (`/`) + Adaptive Probabilistic Forecast + 7-Day Undo + Profile
+
+### Changed
+- `server/static/portal.html`: complete redesign inspired by clean SaaS & charcoal-rail dashboards using the exact AeroDose logo palette (`#181c23` charcoal, `#00a8f3` cyan, `#ff7a2f` orange), **Plus Jakarta Sans** + **IBM Plex Mono** fonts, and custom floating hover tooltips (`data-tip`) across all controls/metrics/columns.
+  - **Home:** total usable LPG, active chip count, combined burn rate, soonest P50 empty, smooth Bezier spline trend chart, cylinder stock-share donut, and horizontal fleet status bars.
+  - **Analysis & Predictions:** per-AeroChip selector, detailed spline chart with swap/noise markers, **live Probabilistic Prediction** (P10/P50/P90 + `R²` + adaptive timeframe explanation + candidate window comparison table), **ML-Assisted Prediction frontend framework** (horizon/model selectors, planned features, honest `Coming Soon` badge), and recent readings table.
+  - **Manage AeroDoses:** pair via ID+Key or QR link, **multi-warning Remove modal** (requires typing chip ID), and **7-day Undo shelf** with countdown & 1-click restore.
+  - **Profile:** initials avatar, account summary, timezone preference, and **Change Password** form.
+  - **Split-panel Login:** charcoal brand panel + clean login form (`User Initials` / `AeroChip Key` / QR paste).
+- `server/server.py`: upgraded `compute_probabilistic_prediction()` to **OLS regression + `R²` + `SE_slope` + split-half regime-homogeneity detection** across `15m / 30m / 1h / 2h / 4h / 6h / Full segment` windows, returning P10/P50/P90 bounds and full window diagnostics. Added `/api/v1/portal/chips/add`, `/remove`, `/undo-remove`, and `/change-password`.
+- `server/registry.py`: added soft-remove columns (`removed_at`, `undo_until`, `previous_owner_email`), `list_removed_chips_for_owner()`, `soft_remove_chip_from_owner()`, `undo_remove_chip()`, and `change_user_password()`.
+
+### Why
+- Delivers a polished, non-generic, logo-faithful customer web app with real adaptive consumption forecasting (avoiding both idle-baseline dilution and narrow-window noise spikes), safe reversible device management, and an honest ML-assisted prediction framework ready for the backend model later.
+
 ## [2026-12-30] — Added Python Virtual Restaurant Simulator (`simulator/virtual_restaurant.py`)
 
 ### Added

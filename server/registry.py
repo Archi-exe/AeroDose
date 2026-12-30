@@ -93,6 +93,9 @@ class Registry:
                     cylinder_name TEXT NOT NULL DEFAULT 'Unassigned Cylinder',
                     tare_weight_kg REAL,
                     logging_enabled INTEGER NOT NULL DEFAULT 1,
+                    removed_at TEXT,
+                    undo_until TEXT,
+                    previous_owner_email TEXT DEFAULT '',
                     created_at TEXT NOT NULL,
                     last_seen_at TEXT
                 );
@@ -133,6 +136,13 @@ class Registry:
                 conn.execute("ALTER TABLE users ADD COLUMN initials TEXT NOT NULL DEFAULT ''")
             if "role" not in cols:
                 conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'")
+            chip_cols = {r["name"] for r in conn.execute("PRAGMA table_info(aerochips)").fetchall()}
+            if "removed_at" not in chip_cols:
+                conn.execute("ALTER TABLE aerochips ADD COLUMN removed_at TEXT")
+            if "undo_until" not in chip_cols:
+                conn.execute("ALTER TABLE aerochips ADD COLUMN undo_until TEXT")
+            if "previous_owner_email" not in chip_cols:
+                conn.execute("ALTER TABLE aerochips ADD COLUMN previous_owner_email TEXT DEFAULT ''")
 
     # ------------------------------------------------------------------ Users
     def create_user(self, name: str, email: str, password: str, initials: str = "", role: str = "customer") -> dict:
@@ -305,10 +315,82 @@ class Registry:
             return []
         with self._lock, self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM aerochips WHERE lower(owner_email) = ? ORDER BY created_at ASC",
+                "SELECT * FROM aerochips WHERE lower(owner_email) = ? AND removed_at IS NULL ORDER BY created_at ASC",
                 (owner_email,),
             ).fetchall()
             return [self._decorate_chip(r) for r in rows]
+
+    def list_removed_chips_for_owner(self, owner_email: str) -> list[dict]:
+        owner_email = (owner_email or "").strip().lower()
+        if not owner_email:
+            return []
+        now_iso = utc_now_iso()
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM aerochips
+                WHERE lower(previous_owner_email) = ?
+                  AND removed_at IS NOT NULL
+                  AND undo_until > ?
+                ORDER BY removed_at DESC
+                """,
+                (owner_email, now_iso),
+            ).fetchall()
+            return [self._decorate_chip(r) for r in rows]
+
+    def soft_remove_chip_from_owner(self, aerochip_id: str, owner_email: str, undo_days: int = 7) -> dict:
+        now = datetime.now(IST_TZ)
+        removed_at = now.strftime("%Y-%m-%dT%H:%M:%S+05:30")
+        undo_until = (now + timedelta(days=undo_days)).strftime("%Y-%m-%dT%H:%M:%S+05:30")
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                UPDATE aerochips
+                SET previous_owner_email = owner_email,
+                    owner_email = '',
+                    removed_at = ?,
+                    undo_until = ?
+                WHERE aerochip_id = ? AND lower(owner_email) = lower(?)
+                """,
+                (removed_at, undo_until, aerochip_id, owner_email),
+            )
+            if cur.rowcount == 0:
+                raise ValueError("AeroChip not found in your profile")
+            row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+            return self._decorate_chip(row)
+
+    def undo_remove_chip(self, aerochip_id: str, owner_email: str) -> dict:
+        now_iso = utc_now_iso()
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                UPDATE aerochips
+                SET owner_email = previous_owner_email,
+                    previous_owner_email = '',
+                    removed_at = NULL,
+                    undo_until = NULL
+                WHERE aerochip_id = ?
+                  AND lower(previous_owner_email) = lower(?)
+                  AND undo_until > ?
+                """,
+                (aerochip_id, owner_email, now_iso),
+            )
+            if cur.rowcount == 0:
+                raise ValueError("Undo window expired or chip not found")
+            row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+            return self._decorate_chip(row)
+
+    def change_user_password(self, email: str, current_password: str, new_password: str) -> None:
+        if len(new_password or "") < 4:
+            raise ValueError("New password must be at least 4 characters")
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT * FROM users WHERE lower(email) = lower(?)", (email,)).fetchone()
+            if not row or not verify_password(current_password or "", row["password_hash"]):
+                raise ValueError("Current password is incorrect")
+            conn.execute(
+                "UPDATE users SET password_hash = ? WHERE user_id = ?",
+                (hash_password(new_password), row["user_id"]),
+            )
 
     def get_recent_measurements(self, aerochip_id: str, limit: int = 80) -> list[dict]:
         with self._lock, self._connect() as conn:
@@ -340,6 +422,12 @@ class Registry:
             allowed["tare_weight_kg"] = None if val in (None, "") else float(val)
         if "logging_enabled" in fields:
             allowed["logging_enabled"] = 1 if bool(fields["logging_enabled"]) else 0
+        if "removed_at" in fields:
+            allowed["removed_at"] = fields["removed_at"]
+        if "undo_until" in fields:
+            allowed["undo_until"] = fields["undo_until"]
+        if "previous_owner_email" in fields:
+            allowed["previous_owner_email"] = fields["previous_owner_email"]
 
         if not allowed:
             chip = self.get_chip(aerochip_id)
