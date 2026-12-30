@@ -152,7 +152,7 @@
       color: #f4f7fb;
       will-change: auto;
     }
-    /* Left-to-right seamless dark gradient merge dissolving into AeroDose theme tones */
+    /* Merge sits cleanly ~25% from login border / ~75% before AeroDose so Dose is never buried in black */
     .login-art-side::before {
       content: "";
       position: absolute;
@@ -162,10 +162,9 @@
       background: linear-gradient(
         90deg,
         var(--canvas) 0%,
-        color-mix(in srgb, var(--canvas) 88%, #020408) 14%,
-        color-mix(in srgb, var(--canvas) 48%, #03070e) 32%,
-        color-mix(in srgb, #04101c 38%, transparent) 58%,
-        color-mix(in srgb, #140804 28%, transparent) 100%
+        color-mix(in srgb, var(--canvas) 62%, transparent) 12%,
+        color-mix(in srgb, var(--canvas) 18%, transparent) 24%,
+        transparent 38%
       );
     }
     .login-form-side {
@@ -291,13 +290,14 @@
       color: #ffffff;
       text-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
     }
-    /* Dose starts truly dark/black on the left, transitioning subtly into dark moody tones */
+    /* Dose gradient: pitch black -> bright blue -> dark blue -> orange (with subtle clarity rim) */
     .art-copy h1 .dose-grad {
-      background: linear-gradient(95deg, #06070a 0%, #161d28 24%, #0e3a52 54%, #10556e 76%, #6a3216 100%);
+      background: linear-gradient(92deg, #020305 0%, #0096e0 38%, #0a4270 68%, #de6620 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.72));
+      -webkit-text-stroke: 0.45px rgba(255, 255, 255, 0.22);
+      filter: drop-shadow(0 0 14px rgba(0, 140, 218, 0.26)) drop-shadow(0 4px 16px rgba(0, 0, 0, 0.78));
     }
     .brand-rule {
       height: 2px;
@@ -689,10 +689,7 @@
       <div class="topbar">
         <div class="topbar-left" style="display:flex;align-items:center;gap:12px;">
           <button class="sb-toggle" type="button" data-ad-sb-toggle data-tip="Hide navigation sidebar"></button>
-          <div>
-            <h1 id="pageTitle">Home</h1>
-            <p id="pageSub">Real-time overview across your linked AeroDoses</p>
-          </div>
+          <h1 id="pageTitle">Home</h1>
         </div>
         <div class="topbar-right">
           <span class="badge b-cyan b-plain" data-tip="Simulated prototype data — not certified for leak detection or shutoff">Simulated Prototype</span>
@@ -708,15 +705,6 @@
       <div class="content">
         <!-- HOME -->
         <div class="page-view active" id="view-home">
-          <div class="hero-banner" data-tip="Live kitchen LPG inventory overview across every linked AeroDose">
-            <div>
-              <div class="hb-eyebrow">Kitchen Overview</div>
-              <h2 class="hb-title" id="homeBannerTitle">Your gas inventory at a glance.</h2>
-              <p class="hb-desc">Track remaining LPG across connected cylinders, spot active burn shifts early, and manage swaps without interrupting service.</p>
-            </div>
-            <button class="btn btn-primary" onclick="goPage('analysis')" data-tip="Open adaptive probabilistic depletion forecasts">Open Analysis</button>
-          </div>
-
           <div class="kpi-grid">
             <div class="kpi" data-tip="Sum of estimated LPG remaining across cylinders with verified empty tare weights">
               <div class="kpi-top">
@@ -724,15 +712,14 @@
                 <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.5C8 7 6 10.5 6 14a6 6 0 0 0 12 0c0-3.5-2-7-6-11.5z"/></svg></span>
               </div>
               <div class="kpi-value" id="kpiTotalLpg">—<small>kg</small></div>
-              <div class="kpi-foot" id="kpiLpgNote">Set tare weights to include all chips</div>
+              <div class="kpi-foot" id="kpiLpgNote">Verified tare</div>
             </div>
-            <div class="kpi" data-tip="Number of AeroChips currently sending fresh readings within the last 15 seconds">
+            <div class="kpi" id="kpiOnlineCard" data-tip="Number of AeroChips currently sending fresh readings within the last 15 seconds">
               <div class="kpi-top">
                 <span class="kpi-label">Active AeroChips</span>
                 <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M19.1 4.9c3.9 3.9 3.9 10.3 0 14.2M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><circle cx="12" cy="12" r="2"/></svg></span>
               </div>
               <div class="kpi-value" id="kpiOnline">0<small>/ 0</small></div>
-              <div class="kpi-foot" id="kpiChipBreakdown">0 paused, 0 offline</div>
             </div>
             <div class="kpi" data-tip="Combined adaptive P50 burn rate (kg/hour) across actively consuming cylinders">
               <div class="kpi-top">
@@ -740,7 +727,6 @@
                 <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg></span>
               </div>
               <div class="kpi-value" id="kpiBurn">—<small>kg/hr</small></div>
-              <div class="kpi-foot">Adaptive regime-aware estimate</div>
             </div>
             <div class="kpi" data-tip="Cylinder projected to reach empty soonest based on its P50 probabilistic estimate">
               <div class="kpi-top">
@@ -748,7 +734,7 @@
                 <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
               </div>
               <div class="kpi-value" id="kpiSoonest">—</div>
-              <div class="kpi-foot" id="kpiSoonestChip">No active forecast yet</div>
+              <div class="kpi-foot" id="kpiSoonestChip">No active forecast</div>
             </div>
           </div>
 
@@ -757,10 +743,7 @@
           <div class="split-2">
             <div class="panel">
               <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Consumption Trend</h2>
-                  <p class="panel-sub" id="homeChartSub">Smooth spline of recent cylinder weight readings</p>
-                </div>
+                <h2 class="panel-title">Consumption Trend</h2>
                 <select class="theme-select" id="homeChartChip" data-tip="Filter the trend curve to a specific AeroChip"></select>
               </div>
               <div class="chart-box" id="homeChartBox">
@@ -771,10 +754,7 @@
 
             <div class="panel">
               <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Stock Share by Cylinder</h2>
-                  <p class="panel-sub">Estimated LPG share across tracked cylinders</p>
-                </div>
+                <h2 class="panel-title">Stock Share by Cylinder</h2>
               </div>
               <div class="donut-wrap">
                 <canvas id="donutCanvas" width="210" height="210" style="width:210px;height:210px;" data-tip="Share of remaining LPG held by each cylinder with verified tare weight"></canvas>
@@ -785,10 +765,7 @@
 
           <div class="panel">
             <div class="panel-head">
-              <div>
-                <h2 class="panel-title">AeroDose Fleet Status</h2>
-                <p class="panel-sub">Click Inspect to open deep analysis and adaptive predictions</p>
-              </div>
+              <h2 class="panel-title">AeroDose Fleet Status</h2>
             </div>
             <div id="fleetBars"></div>
           </div>
@@ -921,14 +898,6 @@
 
         <!-- MANAGE AERODOSES -->
         <div class="page-view" id="view-manage">
-          <div class="hero-banner cyl-style" data-tip="Safely pair or detach AeroDoses with a 7-day undo window">
-            <div>
-              <div class="hb-eyebrow" style="color:#ffd1a6;">Device Management</div>
-              <h2 class="hb-title">Manage Linked AeroDoses</h2>
-              <p class="hb-desc">Swap cylinder labels, update empty tare weights, pause logging remotely, or safely detach a device with seven days to undo.</p>
-            </div>
-          </div>
-
           <div class="callout warn" id="chipModeNotice" style="display:none;">
             <strong>Single-Chip Login Mode:</strong> Sign in with your User Initials account to add or remove AeroDoses.
           </div>
@@ -936,20 +905,14 @@
           <div class="split-2">
             <div class="panel">
               <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Your Linked AeroDoses</h2>
-                  <p class="panel-sub">Manage active cylinders linked to your profile</p>
-                </div>
+                <h2 class="panel-title">Linked AeroDoses</h2>
               </div>
               <div id="manageChipsList"></div>
             </div>
 
             <div class="panel" id="addChipPanel">
               <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Add an AeroDose</h2>
-                  <p class="panel-sub">Pair using ID and Key or paste a QR link</p>
-                </div>
+                <h2 class="panel-title">Add an AeroDose</h2>
               </div>
               <form id="addChipForm">
                 <label class="field-label">Paste QR Link (optional auto-fill)</label>
@@ -1248,17 +1211,16 @@
 
     /* ---------------- Navigation ---------------- */
     const PAGE_META = {
-      home: ["Home", "Real-time overview across your linked AeroDoses"],
-      analysis: ["Analysis & Predictions", "Per-AeroChip readings, adaptive probabilistic forecast, and ML preview"],
-      manage: ["Manage AeroDoses", "Add or safely remove AeroChips with a 7-day undo window"],
-      profile: ["Profile & Security", "Account details, timezone preference, and password"],
+      home: "Home",
+      analysis: "Analysis & Predictions",
+      manage: "Manage AeroDoses",
+      profile: "Profile",
     };
     function goPage(page) {
       state.page = page;
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
       document.querySelectorAll(".page-view").forEach((v) => v.classList.toggle("active", v.id === "view-" + page));
-      $("pageTitle").textContent = PAGE_META[page][0];
-      $("pageSub").textContent = PAGE_META[page][1];
+      $("pageTitle").textContent = PAGE_META[page];
       renderAll();
     }
     document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => goPage(b.dataset.page)));
@@ -1454,7 +1416,6 @@
       $("sbAvatar").textContent = initials;
       $("sbName").textContent = s.mode === "user" ? s.name : s.aerochip_id;
       $("sbRole").textContent = s.mode === "user" ? "Customer Account" : "Single-Chip Session";
-      $("homeBannerTitle").textContent = s.mode === "user" ? `Welcome back, ${s.name}.` : `${s.aerochip_id} overview.`;
 
       const lpgChips = chips.filter((c) => c.est_lpg_kg !== null);
       const totalLpg = lpgChips.reduce((a, c) => a + c.est_lpg_kg, 0);
@@ -1471,7 +1432,7 @@
       $("kpiTotalLpg").innerHTML = lpgChips.length ? `${totalLpg.toFixed(2)}<small>kg</small>` : `—<small>kg</small>`;
       $("kpiLpgNote").textContent = `${lpgChips.length} of ${chips.length} chips have verified tare`;
       $("kpiOnline").innerHTML = `${online}<small>/ ${chips.length}</small>`;
-      $("kpiChipBreakdown").textContent = `${paused} paused, ${offline} offline or stale`;
+      if ($("kpiOnlineCard")) $("kpiOnlineCard").setAttribute("data-tip", `${online} online, ${paused} paused, ${offline} offline or stale`);
       $("kpiBurn").innerHTML = `${totalBurn.toFixed(2)}<small>kg/hr</small>`;
 
       const withEta = chips.filter((c) => c.probabilistic && c.probabilistic.eta_p50_hrs !== null)
@@ -1524,7 +1485,6 @@
         if (!state.homeChipId || !chips.some((c) => c.aerochip_id === state.homeChipId)) state.homeChipId = chips[0].aerochip_id;
         sel.innerHTML = chips.map((c) => `<option value="${esc(c.aerochip_id)}" ${c.aerochip_id === state.homeChipId ? "selected" : ""}>${esc(c.chip_name)}</option>`).join("");
         const hc = chips.find((c) => c.aerochip_id === state.homeChipId);
-        $("homeChartSub").textContent = `${hc.cylinder_name} (${hc.probabilistic.window_label})`;
         if (state.page === "home") drawSplineChart("homeChart", "homeChartBox", "homeChartTip", hc.history, true);
       } else {
         sel.innerHTML = `<option>No chips</option>`;

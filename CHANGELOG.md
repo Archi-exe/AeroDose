@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — Sharper login gradient & visible Dose spectrum, stripped filler subtitles, reordered sidebar
+
+### Changed
+- `server/static/portal.html`:
+  - Tightened `.login-art-side::before` fade to sit cleanly **~25% from the login box / ~75% before `AeroDose`** so `Dose` is completely unobstructed.
+  - Updated `Dose` text gradient to **pitch black → blue → dark blue → orange** (`#020305 → #0096e0 → #0a4270 → #de6620`) with a delicate rim & soft blue glow for crisp legibility against dark backgrounds.
+  - Removed redundant topbar subtitles (`pageSub`), duplicate hero banners (`Welcome back...` / `Track remaining LPG...`, `Manage Linked AeroDoses / Swap cylinder labels...`), and filler panel subtitles; kept only meaningful data lines (verified tare count, cylinder label).
+  - Moved `paused / offline or stale` breakdown into the **`Active AeroChips` KPI hover tooltip**.
+- `server/static/dashboard.html`: removed topbar subtitle (`pageSub`) and placed **`Virtual Kitchen →`** at the bottom of `Tools` below `Profile & Themes`, `Download ML CSV`, and `Standalone Registry`.
+
+### Why
+- User noted the login fade obscured `Dose`, wanted `Dose` to sweep from pitch black through blue/dark blue into orange, wanted filler subtitles and duplicate hero banners stripped (moving secondary status breakdowns to hover tooltips), and wanted `Profile` positioned above `Virtual Kitchen`.
+
 ## [2026-12-30] — GitHub Pages fixed brooding orb background, transparent hero lockup & frosted glass scrolling
 
 ### Changed

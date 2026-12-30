@@ -396,14 +396,14 @@
       </button>
 
       <div class="sb-section">Tools</div>
-      <a class="sb-ext" href="/kitchen" target="_blank" data-tip="Open the browser-based Virtual Kitchen simulator in a new tab">
-        Virtual Kitchen <span>&rarr;</span>
-      </a>
       <a class="sb-ext" href="/api/v1/csv" download data-tip="Download the complete ML-ready telemetry CSV file">
         Download ML CSV <span>&darr;</span>
       </a>
       <a class="sb-ext" href="/registry" data-tip="Open the dedicated full-page Registry & QR table view">
         Standalone Registry <span>&rarr;</span>
+      </a>
+      <a class="sb-ext" href="/kitchen" target="_blank" data-tip="Open the browser-based Virtual Kitchen simulator in a new tab">
+        Virtual Kitchen <span>&rarr;</span>
       </a>
 
       <div class="sb-summary" data-tip="Live aggregate counts across all registered AeroUsers and AeroDoses">
@@ -430,10 +430,7 @@
       <div class="topbar">
         <div class="topbar-left" style="display:flex;align-items:center;gap:12px;">
           <button class="sb-toggle" type="button" data-ad-sb-toggle data-tip="Hide navigation sidebar"></button>
-          <div>
-            <h1 id="pageTitle">Overview</h1>
-            <p id="pageSub">Fleet-wide LPG inventory and AeroChip health</p>
-          </div>
+          <h1 id="pageTitle">Overview</h1>
         </div>
         <div class="topbar-right">
           <span class="badge b-plain" style="background:var(--surface-alt);border:1px solid var(--border);color:var(--ink);" data-tip="Server polling connection status">
@@ -866,18 +863,17 @@
     function closeModal(id) { $(id).classList.remove("show"); }
 
     const PAGE_META = {
-      overview: ["Overview", "Fleet-wide LPG inventory and AeroChip health"],
-      users: ["Users & Links", "Bidirectional mapping between AeroUsers and AeroDoses"],
-      telemetry: ["Telemetry & Storage", "Compression efficiency, clock verification, and packet stream"],
-      registry: ["Registry & QR", "Manage AeroChips, AeroUsers, tare weights, and pairing keys"],
-      profile: ["Profile & Themes", "Owner preferences, color palette, and system paths"],
+      overview: "Overview",
+      users: "Users & Links",
+      telemetry: "Telemetry & Storage",
+      registry: "Registry & QR",
+      profile: "Profile & Themes",
     };
     function goPage(page) {
       state.page = page;
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
       document.querySelectorAll(".page-view").forEach((v) => v.classList.toggle("active", v.id === "view-" + page));
-      $("pageTitle").textContent = PAGE_META[page][0];
-      $("pageSub").textContent = PAGE_META[page][1];
+      $("pageTitle").textContent = PAGE_META[page];
       if (state.data) renderAll(state.data);
     }
     document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => goPage(b.dataset.page)));
