@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-30] — Added Python Virtual Restaurant Simulator (`simulator/virtual_restaurant.py`)
+
+### Added
+- `simulator/virtual_restaurant.py`: stdlib-only multi-station simulator (`tandoor-01`, `fryer-02`, `reserve-03`) with IST meal-period demand curves, `--backfill-hours` historical seeding, local SQLite friendly-name & tare-weight syncing (`--no-seed-db` to disable), cylinder swap events (`STEP_CHANGE`), `is_simulated: true` tagging, and two-way `logging_enabled` respect via `GET /api/v1/ping` when paused.
+
+### Why
+- Populates the Owner Dashboard with a realistic multi-station commercial kitchen alongside live Wokwi `meow00` for colleague/panel demos and ML dataset generation.
+
 ## [2026-12-30] — Added Portal Login launcher to GitHub Pages site
 
 ### Changed
