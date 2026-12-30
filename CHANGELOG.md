@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — Minimal login hero, editorial card geometry, gradual dark dashboard fade & fixed typography
+
+### Changed
+- `server/static/portal.html`: simplified the login artwork overlay to **only `AeroDose`** as the display heading and **`Know what’s left in every cylinder, before service slows down.`** as its subtitle; removed the extra description paragraph, eyebrow, and prototype footer line; removed the rainbow stripe atop `.login-panel`.
+- `server/static/aerodose-theme.css`, `portal.html`, `dashboard.html`, `registry.html`, `kitchen.html`:
+  - Removed all colored top accent bars (`.accent-line` / `.accent-bar`).
+  - Added a gradual atmospheric vertical gradient (`--dash-bg`) across logged-in dashboards fading smoothly into deep obsidian in dark mode, with translucent blurred topbars and seamless borderless `.hero-banner` fades.
+  - Replaced generic rounded boxes & loud `border-top` stripes with tailored **3px architectural corners**, layered ambient drop shadows, subtle inner top highlights, and restrained glowing indicator dots on KPIs.
+  - Replaced overused `Courier Prime` (typewriter) on UI chrome, labels, table headers, badges, dropdowns, and tooltips with `Helvetica Neue` / `Arial`, reserving `Courier Prime` strictly for stamped editorial labels (e.g., `Local Demo Code`).
+
+### Why
+- User requested minimal `AeroDose` login hero copy, removal of the colored top bars, proper font usage, a very dark gradual gradient fade behind logged-in dashboards, and non-AI-looking card shapes/shadows.
+
 ## [2026-12-30] — Added collapsible sidebar & seamless login border gradient merge
 
 ### Changed

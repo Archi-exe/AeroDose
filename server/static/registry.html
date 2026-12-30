@@ -18,8 +18,8 @@
     a:hover { color: var(--link-hover); }
     h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; }
     code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    label, th, .badge { font-family: var(--font-type); }
-    .accent-line { height: 3px; background: var(--grad); }
+    label, th, .badge { font-family: var(--font-ui); }
+    body { background: var(--dash-bg); background-attachment: fixed; }
     .wrap { max-width: 1340px; margin: 0 auto; padding: 20px 24px 48px; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
@@ -42,8 +42,8 @@
     .btn-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
     .btn-sm { padding: 4px 9px; font-size: 11px; }
     .panel {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
-      padding: 19px 21px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+      background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--border); border-radius: var(--card-radius);
+      padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow-md), var(--card-highlight);
     }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
     label { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.45px; color: var(--muted); margin: 10px 0 4px; }
@@ -51,7 +51,7 @@
       width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border-strong);
       background: var(--surface); color: var(--ink); font-family: var(--font-ui); font-size: 13px;
     }
-    .msg { margin-top: 8px; font-family: var(--font-type); font-size: 12px; min-height: 16px; }
+    .msg { margin-top: 8px; font-family: var(--font-ui); font-size: 12px; min-height: 16px; }
     .msg.ok { color: var(--ok); }
     .msg.err { color: var(--danger); }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; margin-top: 10px; }
@@ -68,7 +68,6 @@
   </style>
 </head>
 <body>
-  <div class="accent-line"></div>
   <header class="topbar">
     <div class="brand">
       <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>

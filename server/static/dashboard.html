@@ -25,7 +25,7 @@
     a:hover { color: var(--link-hover); }
     h1, h2, h3, .sb-brand { font-family: var(--font-serif); font-weight: 700; }
     code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .sb-sub, .sb-section, .sb-sum-title, .kpi-label, th, .badge, label.field-label { font-family: var(--font-type); }
+    .sb-sub, .sb-section, .sb-sum-title, .kpi-label, th, .badge, label.field-label { font-family: var(--font-ui); }
 
     [data-tip] { cursor: help; }
     button[data-tip], a[data-tip], select[data-tip], .nav-btn[data-tip], tr[data-tip] { cursor: pointer; }
@@ -143,16 +143,15 @@
     }
     .sb-user-meta { min-width: 0; flex: 1; }
     .sb-user-name { color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sb-user-role { font-family: var(--font-type); font-size: 10.5px; color: var(--rail-text); }
+    .sb-user-role { font-family: var(--font-ui); font-size: 11px; color: var(--rail-text); }
     .sb-logout {
       background: transparent; border: 1px solid var(--rail-border); color: var(--rail-text);
-      padding: 6px 9px; border-radius: 7px; cursor: pointer; font-family: var(--font-type); font-size: 11px; font-weight: 700;
+      padding: 6px 9px; border-radius: 3px; cursor: pointer; font-family: var(--font-ui); font-size: 11px; font-weight: 600;
     }
     .sb-logout:hover { color: #fff; border-color: var(--accent-2); }
 
     /* Main */
     .main-area { min-width: 0; display: flex; flex-direction: column; }
-    .accent-line { height: 3px; background: var(--grad); }
 
     .topbar {
       background: var(--surface);
@@ -218,13 +217,13 @@
     .conn-dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .conn-dot.offline { background: var(--danger); }
 
-    /* Cards */
+    /* Cards — tailored architectural corners & subtle ambient shadows */
     .panel {
-      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 19px 21px;
-      box-shadow: var(--shadow-sm);
+      border-radius: var(--card-radius);
+      padding: 21px 23px;
+      box-shadow: var(--shadow-md), var(--card-highlight);
       margin-bottom: 18px;
     }
     .panel-head {
@@ -236,13 +235,16 @@
 
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .kpi {
-      background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--ink);
-      border-radius: 10px; padding: 16px 18px; box-shadow: var(--shadow-sm);
+      background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--border);
+      border-radius: var(--card-radius); padding: 18px 20px; box-shadow: var(--shadow-md), var(--card-highlight);
+      transition: transform 0.16s ease, border-color 0.16s ease;
     }
-    .kpi.cyan { border-top-color: var(--accent); }
-    .kpi.orange { border-top-color: var(--accent-2); }
-    .kpi.ok { border-top-color: var(--ok); }
-    .kpi-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+    .kpi-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+    .kpi.cyan .kpi-label::before { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .kpi.orange .kpi-label::before { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+    .kpi.ok .kpi-label::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .kpi-value { font-family: var(--font-mono); font-size: 27px; font-weight: 700; line-height: 1.1; color: var(--ink); }
     .kpi-value small { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-left: 3px; }
     .kpi-foot { margin-top: 7px; font-size: 12px; color: var(--muted); }
@@ -256,8 +258,8 @@
     .chart-tip {
       position: absolute; pointer-events: none; display: none;
       background: var(--rail); color: #f4f7fb; border: 1px solid var(--rail-border);
-      font-family: var(--font-type); font-size: 11px; line-height: 1.5;
-      padding: 8px 10px; border-radius: 7px; white-space: nowrap; z-index: 15; box-shadow: var(--shadow-md);
+      font-family: var(--font-ui); font-size: 11px; line-height: 1.5;
+      padding: 8px 10px; border-radius: 3px; white-space: nowrap; z-index: 15; box-shadow: var(--shadow-md);
     }
 
     /* Donut */
@@ -283,8 +285,8 @@
     /* User Linkage Cards */
     .user-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 18px; }
     .user-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
-      padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--border); border-radius: var(--card-radius);
+      padding: 20px 22px; box-shadow: var(--shadow-md), var(--card-highlight); display: flex; flex-direction: column; gap: 12px;
     }
     .user-head { display: flex; align-items: center; gap: 12px; }
     .u-avatar {
@@ -293,9 +295,9 @@
     }
     .u-stats {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 2px; padding: 10px;
     }
-    .u-stat span { display: block; font-family: var(--font-type); font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .u-stat span { display: block; font-family: var(--font-ui); font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
     .u-stat strong { display: block; font-family: var(--font-mono); font-size: 14px; color: var(--ink); margin-top: 2px; }
     .chip-link-list { display: flex; flex-direction: column; gap: 7px; }
     .chip-link-item {
@@ -333,7 +335,7 @@
       font-family: var(--font-ui); font-size: 13px;
     }
     input:focus, select.field-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    .form-msg { margin-top: 8px; font-family: var(--font-type); font-size: 12px; min-height: 16px; }
+    .form-msg { margin-top: 8px; font-family: var(--font-ui); font-size: 12px; min-height: 16px; }
     .form-msg.ok { color: var(--ok); }
     .form-msg.err { color: var(--danger); }
 
@@ -416,7 +418,6 @@
 
     <!-- Main Workspace -->
     <div class="main-area">
-      <div class="accent-line"></div>
       <div class="topbar">
         <div class="topbar-left" style="display:flex;align-items:center;gap:12px;">
           <button class="sb-toggle" type="button" data-ad-sb-toggle data-tip="Hide navigation sidebar"></button>
