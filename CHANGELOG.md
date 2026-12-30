@@ -4,6 +4,22 @@
 
 ---
 
+## [2026-12-30] — Added global loading animations (progress bar, slow-fetch pill, button spinners, boot ring & tab fade)
+
+### Added
+- `server/static/aerodose-theme.css` & `server/static/aerodose-theme.js`:
+  - `#adProgress`: sleek `2.5px` top AeroDose cyan→orange progress bar automatically tracking non-polling `fetch()` requests (and the initial poll).
+  - `#adLoaderPill`: frosted bottom-right `Loading… / Signing in… / Saving…` spinner pill shown whenever a request exceeds `220 ms` (prevents flicker on fast local responses).
+  - `.btn.is-loading`: inline spinner auto-applied to form submit buttons during requests (`Sign in`, `Send Reset Code`, `Update Password`, `Add AeroDose`, `Save Changes`, etc.).
+  - `#adBootSplash`: clean dual-color AeroDose loading ring fading smoothly out as soon as initial data resolves (with `900 ms` safety timeout).
+  - `.skeleton` shimmer utility, `.page-view.active` smooth tab entrance fade, and subtle pulsing ring on `.conn-dot.online` (all `prefers-reduced-motion` safe).
+
+### Changed
+- `server/static/portal.html`, `dashboard.html`, `registry.html`: added `#adBootSplash`, hooked `AeroDoseTheme.hideBootSplash()` on initial load completion, and bumped theme assets to `?v=8`.
+
+### Why
+- User requested clear, polished loading feedback across the portals so actions, logins, and data fetches visibly show progress.
+
 ## [2026-12-30] — Matched GitHub Pages AeroDose wordmark & Dose gradient to login screen
 
 ### Changed

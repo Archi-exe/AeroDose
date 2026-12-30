@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=7" />
-  <script src="/static/aerodose-theme.js?v=6" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=8" />
+  <script src="/static/aerodose-theme.js?v=8" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -124,7 +124,7 @@
     .login-shell {
       min-height: 100vh;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(360px, 0.96fr) 1.04fr;
       background: var(--canvas);
       position: relative;
     }
@@ -170,10 +170,17 @@
     .login-form-side {
       display: grid;
       place-items: center;
-      padding: 48px 20px 36px 64px;
+      padding: 68px 18px 36px 28px;
       background: var(--canvas);
       position: relative;
       z-index: 3;
+    }
+    .login-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 430px;
     }
     .login-panel {
       width: 100%;
@@ -187,11 +194,13 @@
       overflow: hidden;
     }
     .login-brand-mini {
-      display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: center; gap: 11px;
+      margin-bottom: 22px; background: none; padding: 0;
     }
-    .login-brand-mini img { width: 32px; height: 32px; object-fit: contain; }
+    .login-brand-mini img { width: 38px; height: 38px; object-fit: contain; }
     .login-brand-mini span {
-      font-family: var(--font-serif); font-size: 19px; font-weight: 700; color: var(--accent-2);
+      font-family: var(--font-serif); font-size: 24px; font-weight: 700; color: var(--accent-2);
+      letter-spacing: -0.3px;
     }
 
     /* Animated auth view transitions */
@@ -202,8 +211,8 @@
       to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    .login-panel h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.4px; }
-    .login-panel .sub { font-size: 13.5px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .login-panel h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.4px; text-align: center; }
+    .login-panel .sub { font-size: 13.5px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; text-align: center; }
 
     .seg-tabs {
       display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
@@ -552,6 +561,7 @@
   </style>
 </head>
 <body>
+  <div id="adBootSplash" aria-hidden="true"><div class="boot-ring"></div></div>
   <!-- ===================================================================
        1. ANIMATED SPLIT LOGIN + FORGOT PASSWORD FLOW
        =================================================================== -->
@@ -561,11 +571,12 @@
     </div>
 
     <div class="login-form-side">
-      <div class="login-panel">
+      <div class="login-stack">
         <div class="login-brand-mini">
           <img src="/brand/aerodose-icon.webp" alt="AeroDose" decoding="async" />
           <span>AeroDose</span>
         </div>
+        <div class="login-panel">
 
         <!-- STEP A: SIGN IN -->
         <div class="auth-step active" id="authLogin">
@@ -672,6 +683,7 @@
           <p class="sub">Your account password has been reset cleanly. You can sign in immediately.</p>
           <button class="btn btn-cta" type="button" id="fpBackLoginBtn" style="width:100%;margin-top:8px;padding:11px;">Return to Login</button>
         </div>
+      </div>
       </div>
     </div>
 
@@ -1742,6 +1754,7 @@
         $("appShell").classList.remove("show");
         $("loginView").style.display = "grid";
         AeroDoseTheme.lockSignature(true);
+        AeroDoseTheme.hideBootSplash();
         return;
       }
       const data = await resp.json();
@@ -1749,6 +1762,7 @@
       AeroDoseTheme.lockSignature(false);
       $("loginView").style.display = "none"; $("appShell").classList.add("show");
       renderAll();
+      AeroDoseTheme.hideBootSplash();
     }
     function startApp() { loadData(); clearInterval(state.pollTimer); state.pollTimer = setInterval(() => { if (!document.hidden) loadData(); }, 3000); }
     document.addEventListener("visibilitychange", () => { if (!document.hidden && state.session) loadData(); });

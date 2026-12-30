@@ -253,6 +253,109 @@
     });
   }
 
+  /* Global Top Progress Bar, Slow-Request Pill & Button Loading Helpers */
+  let activeFetches = 0;
+  let progTimer = null;
+  let pillTimer = null;
+  let firstLoadDone = false;
+
+  function ensureLoaderEls() {
+    let bar = document.getElementById("adProgress");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "adProgress";
+      document.body.appendChild(bar);
+    }
+    let pill = document.getElementById("adLoaderPill");
+    if (!pill) {
+      pill = document.createElement("div");
+      pill.id = "adLoaderPill";
+      pill.innerHTML = `<span class="ad-spin"></span><span id="adLoaderText">Loading…</span>`;
+      document.body.appendChild(pill);
+    }
+    return { bar, pill };
+  }
+
+  function beginLoad(label) {
+    activeFetches++;
+    const { bar, pill } = ensureLoaderEls();
+    if (activeFetches === 1) {
+      bar.classList.add("active");
+      bar.style.width = "18%";
+      clearInterval(progTimer);
+      let pct = 18;
+      progTimer = setInterval(() => {
+        pct = Math.min(86, pct + (90 - pct) * 0.14);
+        bar.style.width = pct.toFixed(1) + "%";
+      }, 180);
+      clearTimeout(pillTimer);
+      pillTimer = setTimeout(() => {
+        if (activeFetches > 0) {
+          const txt = document.getElementById("adLoaderText");
+          if (txt) txt.textContent = label || "Loading…";
+          pill.classList.add("show");
+        }
+      }, 220);
+    }
+  }
+
+  function endLoad() {
+    activeFetches = Math.max(0, activeFetches - 1);
+    if (activeFetches > 0) return;
+    firstLoadDone = true;
+    clearInterval(progTimer);
+    clearTimeout(pillTimer);
+    const bar = document.getElementById("adProgress");
+    const pill = document.getElementById("adLoaderPill");
+    if (pill) pill.classList.remove("show");
+    if (bar) {
+      bar.style.width = "100%";
+      setTimeout(() => {
+        if (activeFetches === 0) {
+          bar.classList.remove("active");
+          setTimeout(() => { if (activeFetches === 0) bar.style.width = "0%"; }, 220);
+        }
+      }, 160);
+    }
+  }
+
+  function installFetchTracker() {
+    if (window._adFetchHooked || !window.fetch) return;
+    window._adFetchHooked = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      const method = ((init && init.method) || "GET").toUpperCase();
+      // Skip silent repeating background GET polls after first load so UI never flickers
+      const isPoll = method === "GET" && (url.includes("/api/v1/dashboard") || url.includes("/api/v1/portal/data"));
+      const shouldShow = !isPoll || !firstLoadDone;
+      const label = url.includes("login") ? "Signing in…"
+        : url.includes("forgot-password") ? "Generating code…"
+        : url.includes("reset-password") ? "Updating password…"
+        : url.includes("change-password") ? "Saving password…"
+        : url.includes("font-theme") ? "Applying font…"
+        : method !== "GET" ? "Saving…"
+        : "Loading…";
+      if (shouldShow) beginLoad(label);
+      return origFetch(input, init).finally(() => {
+        if (shouldShow) endLoad();
+      });
+    };
+  }
+
+  function setBtnLoading(btn, on) {
+    if (!btn) return;
+    btn.classList.toggle("is-loading", !!on);
+    btn.disabled = !!on;
+  }
+
+  function hideBootSplash() {
+    const el = document.getElementById("adBootSplash");
+    if (!el) return;
+    el.classList.add("hide");
+    setTimeout(() => el.remove(), 320);
+  }
+
   document.documentElement.setAttribute("data-theme", getSavedTheme());
   document.documentElement.setAttribute("data-mode", getSavedMode("light"));
   document.documentElement.setAttribute("data-font-theme", localStorage.getItem(FONT_KEY) || "editorial");
@@ -265,13 +368,35 @@
     renderThemeSwatches,
     renderFontSwatches,
     nextLoginBanner,
+    beginLoad,
+    endLoad,
+    setBtnLoading,
+    hideBootSplash,
     getTheme: getSavedTheme,
     getMode: () => getSavedMode("light"),
     cssVar,
   };
+  installFetchTracker();
+  // Auto-show spinner inside submit button on any form submit until its fetch settles
+  document.addEventListener("submit", (e) => {
+    const btn = e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]');
+    if (!btn) return;
+    setBtnLoading(btn, true);
+    const stop = () => {
+      if (activeFetches === 0) setBtnLoading(btn, false);
+      else setTimeout(stop, 120);
+    };
+    setTimeout(stop, 260);
+    setTimeout(() => setBtnLoading(btn, false), 6000);
+  }, true);
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initTooltips);
+    document.addEventListener("DOMContentLoaded", () => {
+      initTooltips();
+      setTimeout(hideBootSplash, 900);
+    });
   } else {
     initTooltips();
+    setTimeout(hideBootSplash, 900);
   }
 })();

@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=6" />
-  <script src="/static/aerodose-theme.js?v=6" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=8" />
+  <script src="/static/aerodose-theme.js?v=8" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -362,6 +362,7 @@
   </style>
 </head>
 <body>
+  <div id="adBootSplash" aria-hidden="true"><div class="boot-ring"></div></div>
   <div class="app-shell">
     <!-- Sidebar -->
     <aside class="sidebar">
@@ -1239,9 +1240,11 @@
         $("connDot").className = "conn-dot online";
         $("connText").textContent = "Live";
         renderAll(data);
+        if (window.AeroDoseTheme) AeroDoseTheme.hideBootSplash();
       } catch (e) {
         $("connDot").className = "conn-dot offline";
         $("connText").textContent = "Offline";
+        if (window.AeroDoseTheme) AeroDoseTheme.hideBootSplash();
       }
     }
 
