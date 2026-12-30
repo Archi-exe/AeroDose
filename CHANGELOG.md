@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — Unified `/` as single role-based login portal (Owner vs Customer)
+
+### Changed
+- `server/registry.py`: added `role` (`owner` | `customer`) to `users` table (with auto-migration) and `set_user_role()`.
+- `server/server.py`:
+  - `GET /` now serves the login portal when logged out, the **Owner/Maker Console** when logged in with an `owner` account, or the **Customer Dashboard** when logged in with a `customer` account or AeroChip/QR credentials.
+  - Protected `/registry`, `/api/v1/dashboard`, `/api/v1/csv`, `/api/v1/aerochips*`, and `/api/v1/users*` behind `require_owner()`.
+  - `/portal` redirects cleanly to `/`.
+- `server/static/portal.html`, `dashboard.html`, `registry.html`: added role-based redirect on owner login and **Log Out** buttons across all views.
+
+### Why
+- Provides one clean entry point (`http://127.0.0.1:5000/`) that routes owners to full telemetry/registry tools and customers to their simplified cylinder view based on backend-validated credentials.
+
 ## [2026-12-30] — Added customer User Portal (`/portal`) with initials/QR login & Maker/User separation
 
 ### Added

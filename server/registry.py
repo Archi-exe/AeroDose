@@ -79,6 +79,7 @@ class Registry:
                     name TEXT NOT NULL,
                     initials TEXT NOT NULL DEFAULT '',
                     email TEXT UNIQUE NOT NULL,
+                    role TEXT NOT NULL DEFAULT 'customer',
                     password_hash TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
@@ -124,12 +125,17 @@ class Registry:
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
             if "initials" not in cols:
                 conn.execute("ALTER TABLE users ADD COLUMN initials TEXT NOT NULL DEFAULT ''")
+            if "role" not in cols:
+                conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'")
 
     # ------------------------------------------------------------------ Users
-    def create_user(self, name: str, email: str, password: str, initials: str = "") -> dict:
+    def create_user(self, name: str, email: str, password: str, initials: str = "", role: str = "customer") -> dict:
         name = (name or "").strip()
         email = (email or "").strip().lower()
         initials = (initials or "").strip().upper()
+        role = (role or "customer").strip().lower()
+        if role not in ("owner", "customer"):
+            raise ValueError("role must be 'owner' or 'customer'")
         if not initials and name:
             parts = [p for p in name.split() if p]
             initials = "".join(p[0] for p in parts[:3]).upper() if len(parts) > 1 else name[:2].upper()
@@ -145,19 +151,25 @@ class Registry:
         with self._lock, self._connect() as conn:
             try:
                 conn.execute(
-                    "INSERT INTO users (user_id, name, initials, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                    (user_id, name, initials, email, hash_password(password), now),
+                    "INSERT INTO users (user_id, name, initials, email, role, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (user_id, name, initials, email, role, hash_password(password), now),
                 )
             except sqlite3.IntegrityError:
                 raise ValueError(f"Email '{email}' is already registered")
-        return {"user_id": user_id, "name": name, "initials": initials, "email": email, "created_at": now}
+        return {"user_id": user_id, "name": name, "initials": initials, "email": email, "role": role, "created_at": now}
 
     def list_users(self) -> list[dict]:
         with self._lock, self._connect() as conn:
             rows = conn.execute(
-                "SELECT user_id, name, initials, email, created_at FROM users ORDER BY created_at DESC"
+                "SELECT user_id, name, initials, email, role, created_at FROM users ORDER BY created_at DESC"
             ).fetchall()
             return [dict(r) for r in rows]
+
+    def set_user_role(self, email: str, role: str) -> None:
+        if role not in ("owner", "customer"):
+            raise ValueError("role must be 'owner' or 'customer'")
+        with self._lock, self._connect() as conn:
+            conn.execute("UPDATE users SET role = ? WHERE lower(email) = lower(?)", (role, email))
 
     def verify_user_login(self, identifier: str, password: str) -> dict | None:
         ident = (identifier or "").strip()
@@ -180,6 +192,7 @@ class Registry:
                         "name": row["name"],
                         "initials": row["initials"],
                         "email": row["email"],
+                        "role": row["role"] or "customer",
                     }
             return None
 

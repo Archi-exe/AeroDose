@@ -147,9 +147,9 @@
         <span class="pill"><span class="dot offline" id="connDot"></span><span id="connText">Connecting</span></span>
         <span class="pill sim">Simulated Prototype</span>
         <button class="btn" id="toggleAutoBtn">Auto-Refresh: ON</button>
-        <a class="btn" href="/registry">AeroChips &amp; QR Login</a>
-        <a class="btn" href="/portal">User Portal &rarr;</a>
+        <a class="btn" href="/registry">AeroChips &amp; Users</a>
         <a class="btn primary" href="/api/v1/csv" download>Download ML CSV</a>
+        <button class="btn" id="logoutBtn">Log Out</button>
       </div>
     </header>
 
@@ -477,6 +477,10 @@
     }
 
     $("allChipsBtn").addEventListener("click", () => { state.selectedChip = ""; poll(); });
+    $("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/v1/portal/logout", { method: "POST" });
+      window.location.href = "/";
+    });
     $("toggleAutoBtn").addEventListener("click", () => {
       state.autoRefresh = !state.autoRefresh;
       $("toggleAutoBtn").textContent = "Auto-Refresh: " + (state.autoRefresh ? "ON" : "OFF");

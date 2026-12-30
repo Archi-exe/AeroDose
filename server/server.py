@@ -32,7 +32,7 @@ import os
 import secrets
 import threading
 import time
-from flask import Flask, jsonify, make_response, request, send_file, send_from_directory
+from flask import Flask, jsonify, make_response, redirect, request, send_file, send_from_directory
 from registry import Registry
 
 app = Flask(__name__)
@@ -351,19 +351,34 @@ def receive_batch():
 
 
 # ============================================================ Pages & Assets
+def require_owner():
+    sess = read_session()
+    if not sess:
+        return jsonify({"error": "Not logged in"}), 401
+    if sess.get("role") != "owner":
+        return jsonify({"error": "Owner access required"}), 403
+    return None
+
+
 @app.route("/", methods=["GET"])
-def dashboard_page():
-    return send_file(DASHBOARD_FILE)
+def root_page():
+    sess = read_session()
+    if sess and sess.get("role") == "owner":
+        return send_file(DASHBOARD_FILE)
+    return send_file(PORTAL_FILE)
 
 
 @app.route("/registry", methods=["GET"])
 def registry_page():
+    sess = read_session()
+    if not sess or sess.get("role") != "owner":
+        return redirect("/")
     return send_file(REGISTRY_FILE)
 
 
 @app.route("/portal", methods=["GET"])
 def portal_page():
-    return send_file(PORTAL_FILE)
+    return redirect("/")
 
 
 # ============================================================ User Portal Auth
@@ -435,25 +450,26 @@ def portal_login():
     sess = None
     display = {}
 
-    # Option A: User initials / email + password
+    # Option A: User initials / email + password (owner or customer)
     if mode in ("user", "auto") and (p.get("identifier") or p.get("email") or p.get("initials")):
         ident = p.get("identifier") or p.get("email") or p.get("initials") or ""
         user = REGISTRY.verify_user_login(ident, p.get("password", ""))
         if user:
-            sess = {"mode": "user", "email": user["email"], "name": user["name"], "initials": user["initials"]}
-            display = {"mode": "user", "name": user["name"], "initials": user["initials"], "email": user["email"]}
+            role = user.get("role", "customer")
+            sess = {"mode": "user", "role": role, "email": user["email"], "name": user["name"], "initials": user["initials"]}
+            display = dict(sess)
 
-    # Option B: Direct AeroChip ID + Key (also used by QR code link!)
+    # Option B: Direct AeroChip ID + Key (customer QR / chip login)
     if sess is None and mode in ("chip", "auto") and p.get("aerochip_id") and p.get("chip_key"):
         chip = REGISTRY.verify_chip_login(p.get("aerochip_id", ""), p.get("chip_key", ""))
         if chip:
-            sess = {"mode": "chip", "aerochip_id": chip["aerochip_id"]}
-            display = {"mode": "chip", "aerochip_id": chip["aerochip_id"], "name": chip["chip_name"]}
+            sess = {"mode": "chip", "role": "chip", "aerochip_id": chip["aerochip_id"]}
+            display = {"mode": "chip", "role": "chip", "aerochip_id": chip["aerochip_id"], "name": chip["chip_name"]}
 
     if not sess:
         return jsonify({"ok": False, "error": "Invalid credentials. Check your initials/password or QR link."}), 401
 
-    resp = make_response(jsonify({"ok": True, "session": display}), 200)
+    resp = make_response(jsonify({"ok": True, "role": sess["role"], "session": display}), 200)
     resp.set_cookie(SESSION_COOKIE, sign_session(sess), httponly=True, samesite="Lax", max_age=86400 * 7)
     return resp
 
@@ -550,14 +566,18 @@ def brand_asset(filename: str):
     return send_from_directory(BRAND_DIR, filename)
 
 
-# ============================================================ Registry API
+# ============================================================ Registry API (Owner only)
 @app.route("/api/v1/aerochips", methods=["GET"])
 def list_aerochips():
+    err = require_owner()
+    if err: return err
     return jsonify({"aerochips": REGISTRY.list_chips()}), 200
 
 
 @app.route("/api/v1/aerochips", methods=["POST"])
 def create_aerochip():
+    err = require_owner()
+    if err: return err
     p = request.get_json(silent=True) or {}
     try:
         tare = float(p["tare_weight_kg"]) if p.get("tare_weight_kg") not in (None, "") else None
@@ -577,6 +597,8 @@ def create_aerochip():
 
 @app.route("/api/v1/aerochips/<aerochip_id>", methods=["PATCH"])
 def update_aerochip(aerochip_id: str):
+    err = require_owner()
+    if err: return err
     p = request.get_json(silent=True) or {}
     try:
         return jsonify(REGISTRY.update_chip(aerochip_id, p)), 200
@@ -586,6 +608,8 @@ def update_aerochip(aerochip_id: str):
 
 @app.route("/api/v1/aerochips/<aerochip_id>/toggle-logging", methods=["POST"])
 def toggle_logging(aerochip_id: str):
+    err = require_owner()
+    if err: return err
     chip = REGISTRY.get_chip(aerochip_id)
     if not chip:
         return jsonify({"error": f"Unknown AeroChip '{aerochip_id}'"}), 404
@@ -596,6 +620,8 @@ def toggle_logging(aerochip_id: str):
 
 @app.route("/api/v1/aerochips/<aerochip_id>", methods=["DELETE"])
 def delete_aerochip(aerochip_id: str):
+    err = require_owner()
+    if err: return err
     try:
         REGISTRY.delete_chip(aerochip_id)
         with CSV_LOCK:
@@ -616,11 +642,15 @@ def chip_login():
 
 @app.route("/api/v1/users", methods=["GET"])
 def list_users():
+    err = require_owner()
+    if err: return err
     return jsonify({"users": REGISTRY.list_users()}), 200
 
 
 @app.route("/api/v1/users", methods=["POST"])
 def create_user():
+    err = require_owner()
+    if err: return err
     p = request.get_json(silent=True) or {}
     try:
         return jsonify(REGISTRY.create_user(
@@ -628,14 +658,17 @@ def create_user():
             p.get("email", ""),
             p.get("password", ""),
             p.get("initials", ""),
+            p.get("role", "customer"),
         )), 201
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
 
-# ============================================================ Dashboard & Export
+# ============================================================ Dashboard & Export (Owner only)
 @app.route("/api/v1/dashboard", methods=["GET"])
 def dashboard_data():
+    err = require_owner()
+    if err: return err
     chip_filter = request.args.get("aerochip_id", "").strip()
     try:
         limit = max(1, min(500, int(request.args.get("limit", "120"))))
@@ -720,6 +753,8 @@ def status():
 
 @app.route("/api/v1/csv", methods=["GET"])
 def download_csv():
+    err = require_owner()
+    if err: return err
     if not os.path.exists(CSV_FILE):
         return jsonify({"error": "CSV not created yet"}), 404
     return send_file(CSV_FILE, mimetype="text/csv", as_attachment=True)

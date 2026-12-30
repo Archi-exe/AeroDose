@@ -108,7 +108,8 @@
         </div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a class="btn primary" href="/">&larr; Live Dashboard</a>
+        <a class="btn primary" href="/">&larr; Owner Dashboard</a>
+        <button class="btn" onclick="fetch('/api/v1/portal/logout',{method:'POST'}).then(()=>location.href='/')">Log Out</button>
       </div>
     </header>
 
