@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include "config.h"
 #include "types.h"
+#include "device_identity.h"
 #include "sensor_hx711.h"
 #include "time_sync.h"
 #include "storage_pack.h"
@@ -30,6 +31,7 @@ static uint8_t       g_ledMode       = 0; // 0=online, 1=offline, 2=error flash
 static void printHelp() {
   Serial.println("\n===== AeroChip Serial Commands =====");
   Serial.println("  s : Print status & compression stats");
+  Serial.println("  i : Print aerochip_id, key & QR pairing link");
   Serial.println("  o : Toggle simulated Wi-Fi outage (forces fallback -> flash!)");
   Serial.println("  b : Pack & buffer a fake 24.82 kg test record (+ hex dump!)");
   Serial.println("  d : Dump up to 10 packed records from /ring.bin");
@@ -51,7 +53,8 @@ static void printStatus() {
   float packedBytes  = (float)st.count * (float)PACKED_RECORD_SIZE;
 
   Serial.println("\n--- AeroChip Status ---");
-  Serial.println("Station     : " + String(STATION_ID) + " | Cylinder: " + String(CYLINDER_ID));
+  Serial.println("AeroChip    : " + String(identityGetName()) + " (" + String(identityGetId()) + ")");
+  Serial.println("Cylinder    : " + String(identityGetCylinderName()) + " | Key Set: " + String(identityHasKey() ? "YES" : "NO"));
   Serial.println("Firmware    : " + String(FW_VERSION) + " | Boot #" + String(g_bootCount) +
                  " | Sim=" + String(IS_SIMULATED ? 1 : 0));
   Serial.println("Wi-Fi       : " + String(g_simOutage ? "SIMULATED OUTAGE" : (wifiIsConnected() ? "CONNECTED" : "DISCONNECTED")) +
@@ -169,6 +172,7 @@ static void handleSerial() {
   switch (c) {
     case 'h': printHelp(); break;
     case 's': printStatus(); break;
+    case 'i': identityPrintInfo(); break;
     case 'o': toggleOutage("serial"); break;
     case 'b': {
       bool synced = false;
@@ -232,6 +236,7 @@ void setup() {
   digitalWrite(PIN_STATUS_LED, LOW);
 
   queueInit(g_bootCount);
+  identityInit();
   sensorInit();
   timeSyncInit();
   wifiInit();

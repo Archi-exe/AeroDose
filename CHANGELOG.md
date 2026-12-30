@@ -4,6 +4,42 @@
 
 ---
 
+## [2026-12-30] — Simplified identity to readable 3-table model, QR/key login & auto-logging toggle
+
+### Changed
+- `server/registry.py`: replaced 7-table eFuse/hash schema with 3 easy-to-read tables (`users`, `aerochips`, `measurements`).
+  - Removed eFuse MAC binding and separate `claim_code` vs `device_token` split — `aerochip_id` + `chip_key` now work directly on both the chip and its QR pairing link (`aerodose://pair?id=meow00&key=...`).
+  - Added auto-registration & auto-logging (`ensure_chip_online()` sets `logging_enabled = 1` automatically when any AeroChip comes online).
+  - User passwords remain salted `scrypt` hashed.
+- `server/server.py`: simplified API to `/api/v1/aerochips` (`GET`/`POST`/`PATCH`/`DELETE`/`toggle-logging`), `/api/v1/login`, and `/api/v1/users`; returns `200 {"status": "paused"}` when the user pauses logging so the chip does not needlessly fill its flash queue.
+- `server/static/registry.html`: clean table showing `aerochip_id`, friendly name, cylinder name, tare weight, owner email, login key, copyable QR pairing link, **Stop/Start Logging**, **Edit** modal, **Del**, QR/credentials **Test Login**, and **Users**.
+- `server/static/dashboard.html`: displays friendly `chip_name`, `aerochip_id`, `cylinder_name`, `PAUSED` badge, and 1-click **Stop Logging / Start Logging** button per AeroChip.
+- `firmware/aerochip/`: removed `ESP.getEfuseMac()` from `device_identity.h/.cpp`; renamed config fields to `AEROCHIP_ID`, `CHIP_NAME`, `CYLINDER_NAME`, `AEROCHIP_KEY` (`0.4.0-simple`); updated `transport_wifi.cpp` (`X-AeroChip-Key`) and `main.cpp`.
+
+### Why
+- User preferred a simpler, readable, editable identity model for early demos without eFuse MAC locking yet, with automatic logging whenever an AeroChip comes online until stopped by the user or power loss.
+
+## [2026-12-30] — Implemented AeroChip Identity, Registry DB, Token Auth & QR Claim Flow
+
+### Added
+- `server/registry.py`: zero-dependency SQLite store (`data/aerodose.db`, WAL mode, mirrors dossier PostgreSQL schema: `organisations`, `users`, `restaurants`, `devices`, `cylinders`, `station_assignments`, `measurements`).
+  - Supports simple IDs like `meow00` and future structured IDs (`^[A-Za-z0-9][A-Za-z0-9_-]{2,47}$`).
+  - Stores device tokens & QR claim codes strictly as **SHA-256 hashes**; user passwords as salted **scrypt** hashes.
+  - Binds physical ESP32 factory eFuse MAC (`chip_uid`) on first verified check-in and flags `uid_mismatch` if cloned.
+  - Generates compact QR sticker URIs: `aerodose://claim?d=<device_id>&m=<model>&c=<claim_code>`.
+- `server/static/registry.html`: branded UI at `/registry` to register users, register new AeroChips (one-time credential + QR URI reveal), claim chips, and revoke compromised chips.
+- `firmware/aerochip/include/device_identity.h` & `src/device_identity.cpp`: reads factory `ESP.getEfuseMac()`, persists `device_id` (`meow00`), `model`, `token`, and `claim_code` in NVS, and prints identity + QR URI (`i` serial command).
+- `firmware/aerochip/include/secrets.example.h`: template for gitignored `secrets.h`.
+
+### Changed
+- `.gitignore`: added `data/*.db`, `data/*.db-wal`, `data/*.db-shm`, and `firmware/aerochip/include/secrets.h` so local databases and device tokens never leak to GitHub.
+- `server/server.py`: integrated `Registry` with `X-Device-Token` verification (`verified` / `uid_mismatch` / `unverified` / `revoked` → `403`, optional `AERODOSE_STRICT_AUTH=1` → `401`), SQLite measurement storage, active cylinder assignment tare lookup, and `/registry` + `/api/v1/devices/*` + `/api/v1/users/*` endpoints.
+- `server/static/dashboard.html`: added `Devices & Registry` link and `VERIFIED` / `UNVERIFIED` / `UID MISMATCH` auth badges on station cards.
+- `firmware/aerochip/include/config.h`, `src/transport_wifi.cpp`, `src/main.cpp`: switched default test ID to `meow00` (`AD-C1-DEV`, `0.3.0-id`), added `X-Device-Token` header on both HTTP and HTTPS requests, sent `chip_uid`/`model`/`hw_revision` in payload (keeping the 10-byte flash record unchanged!), and added `i` Serial command.
+
+### Why
+- Gives every AeroChip a unique cryptographic and hardware-bound identity (`meow00` first, extensible to structured fleet IDs), separates QR ownership claiming from device telemetry authentication, and protects the public GitHub repository from ever receiving credentials or local databases.
+
 ## [2026-12-30] — Added AeroDose logo header & GitHub Pages link to `README.md`
 
 ### Changed

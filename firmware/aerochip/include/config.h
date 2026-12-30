@@ -6,10 +6,11 @@
 //  Keep secrets out of Git if you later commit this to a public repo!
 // ============================================================================
 
-// ---- Device & Asset Identity (Dossier Section 4: Station != Cylinder) ------
-static const char* STATION_ID      = "aerochip-001";
-static const char* CYLINDER_ID     = "cyl-unassigned"; // Update via assignment later
-static const char* FW_VERSION      = "0.2.0-net";
+// ---- Simple AeroChip Identity (matches /registry and QR pairing link) ------
+static const char* AEROCHIP_ID     = "meow00";
+static const char* CHIP_NAME       = "Main Bench AeroChip";
+static const char* CYLINDER_NAME   = "Unassigned Cylinder";
+static const char* FW_VERSION      = "0.4.0-simple";
 static const bool  IS_SIMULATED    = true;             // Set false ONLY on real hardware!
 
 // ---- Simulation / Hardware Mode Flags --------------------------------------

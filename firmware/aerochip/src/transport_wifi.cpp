@@ -1,5 +1,6 @@
 #include "transport_wifi.h"
 #include "config.h"
+#include "device_identity.h"
 #include "time_sync.h"
 #include <WiFi.h>
 #include <WiFiClient.h>
@@ -15,9 +16,9 @@ static String readingToJson(const Reading& r, uint32_t queueDepth, uint32_t drop
   String s;
   s.reserve(320);
   s += "{";
-  s += "\"schema_version\":1,";
-  s += "\"station_id\":\"" + String(STATION_ID) + "\",";
-  s += "\"cylinder_id\":\"" + String(CYLINDER_ID) + "\",";
+  s += "\"schema_version\":3,";
+  s += "\"aerochip_id\":\"" + String(identityGetId()) + "\",";
+  s += "\"cylinder_name\":\"" + String(identityGetCylinderName()) + "\",";
   s += "\"fw_version\":\"" + String(FW_VERSION) + "\",";
   s += "\"is_simulated\":" + String(r.is_simulated ? "true" : "false") + ",";
   s += "\"seq\":" + String(r.seq) + ",";
@@ -69,6 +70,9 @@ static bool postWithClient(const String& url, const String& body, int& outCode, 
     http.collectHeaders(headers, 1);
     http.addHeader("Content-Type", "application/json");
     http.addHeader("ngrok-skip-browser-warning", "true");
+    if (identityHasKey()) {
+      http.addHeader("X-AeroChip-Key", identityGetKey());
+    }
     http.setTimeout(HTTP_TIMEOUT_MS);
     outCode = http.POST(body);
     if (outCode <= 0) {
@@ -92,6 +96,9 @@ static bool postWithClient(const String& url, const String& body, int& outCode, 
   http.collectHeaders(headers, 1);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("ngrok-skip-browser-warning", "true");
+  if (identityHasKey()) {
+    http.addHeader("X-AeroChip-Key", identityGetKey());
+  }
   http.setTimeout(HTTP_TIMEOUT_MS);
   outCode = http.POST(body);
   if (outCode == 301 || outCode == 302 || outCode == 307 || outCode == 308) {
@@ -204,7 +211,7 @@ TransportStatus wifiSendBatch(const Reading* batch, uint8_t count,
 
   String body;
   body.reserve(count * 320 + 64);
-  body += "{\"station_id\":\"" + String(STATION_ID) + "\",\"records\":[";
+  body += "{\"aerochip_id\":\"" + String(identityGetId()) + "\",\"records\":[";
   for (uint8_t i = 0; i < count; i++) {
     if (i > 0) body += ",";
     body += readingToJson(batch[i], queueDepthAfter, droppedCount);

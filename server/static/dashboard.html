@@ -23,391 +23,105 @@
     }
 
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      font-family: var(--sans);
+      margin: 0; font-family: var(--sans);
       background: radial-gradient(circle at top right, #162238 0%, var(--bg) 45%);
-      color: var(--text);
-      min-height: 100vh;
+      color: var(--text); min-height: 100vh;
     }
+    .accent-bar { height: 3px; background: linear-gradient(90deg, #00a8f3, #22d3ee 45%, #ff7a2f); }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 20px 24px 36px; }
 
-    .wrap {
-      max-width: 1380px;
-      margin: 0 auto;
-      padding: 20px 24px 36px;
-    }
-
-    /* Header */
     header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      background: #ffffff;
-      padding: 6px;
-      display: grid;
-      place-items: center;
-      box-shadow: 0 0 24px rgba(0, 168, 243, 0.25);
+      width: 42px; height: 42px; border-radius: 11px; background: #fff;
+      padding: 6px; display: grid; place-items: center; box-shadow: 0 0 24px rgba(0, 168, 243, 0.25);
     }
-    .logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-    .accent-bar {
-      height: 3px;
-      background: linear-gradient(90deg, #00a8f3, #22d3ee 45%, #ff7a2f);
-    }
+    .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    h1 { font-size: 20px; margin: 0; letter-spacing: -0.3px; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    h1 {
-      font-size: 20px;
-      margin: 0;
-      letter-spacing: -0.3px;
-    }
-
-    .subtitle {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
     }
+    .pill.sim { border-color: rgba(167, 139, 250, 0.45); background: rgba(167, 139, 250, 0.12); color: #ddd6fe; }
 
-    .pill.sim {
-      border-color: rgba(167, 139, 250, 0.45);
-      background: rgba(167, 139, 250, 0.12);
-      color: #ddd6fe;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--muted);
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .dot.online { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
-    .dot.stale { background: var(--replayed); box-shadow: 0 0 10px var(--replayed); }
+    .dot.stale, .dot.paused { background: var(--replayed); box-shadow: 0 0 10px var(--replayed); }
     .dot.offline { background: var(--danger); }
 
     .btn {
-      font-family: var(--sans);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: border-color 0.15s, background 0.15s;
+      font-family: var(--sans); font-size: 12px; font-weight: 600;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
     .btn:hover { border-color: var(--live); background: #1e2a42; }
-    .btn.primary {
-      background: rgba(34, 211, 238, 0.14);
-      border-color: rgba(34, 211, 238, 0.45);
-      color: #cffafe;
-    }
-    .btn.primary:hover { background: rgba(34, 211, 238, 0.24); }
+    .btn.primary { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: #cffafe; }
+    .btn.ok { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+    .btn.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .btn.sm { padding: 3px 8px; font-size: 10px; }
 
-    /* KPI Grid */
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card { background: rgba(18, 24, 38, 0.92); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-val { font-family: var(--mono); font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .kpi-val .unit { font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 8px; font-family: var(--mono); }
+    .mini-bar { height: 5px; background: #0d1320; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .mini-bar > div { height: 100%; background: linear-gradient(90deg, var(--ok), var(--live)); width: 0%; transition: width 0.3s ease; }
 
-    .card {
-      background: rgba(18, 24, 38, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
-    }
+    .main-grid { display: grid; grid-template-columns: 1.85fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .panel-title { font-size: 14px; font-weight: 700; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .swatch.diamond { border-radius: 2px; transform: rotate(45deg); width: 8px; height: 8px; }
 
-    .kpi-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--muted);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .kpi-val {
-      font-family: var(--mono);
-      font-size: 28px;
-      font-weight: 700;
-      line-height: 1.1;
-      letter-spacing: -0.6px;
-    }
-
-    .kpi-val .unit {
-      font-size: 14px;
-      color: var(--muted);
-      font-weight: 500;
-      margin-left: 3px;
-    }
-
-    .kpi-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 8px;
-      font-family: var(--mono);
-    }
-
-    .mini-bar {
-      height: 5px;
-      background: #0d1320;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 10px;
-    }
-    .mini-bar > div {
-      height: 100%;
-      background: linear-gradient(90deg, var(--ok), var(--live));
-      width: 0%;
-      transition: width 0.3s ease;
-    }
-
-    /* Main 2-column layout */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.85fr 1fr;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    @media (max-width: 1024px) {
-      .main-grid { grid-template-columns: 1fr; }
-    }
-
-    .panel-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .panel-title {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.1px;
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .swatch {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-    .swatch.diamond {
-      border-radius: 2px;
-      transform: rotate(45deg);
-      width: 8px;
-      height: 8px;
-    }
-
-    .chart-box {
-      position: relative;
-      height: 300px;
-      width: 100%;
-      background: #0d1320;
-      border: 1px solid #1e2940;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
+    .chart-box { position: relative; height: 300px; width: 100%; background: #0d1320; border: 1px solid #1e2940; border-radius: 10px; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; }
     #tooltip {
-      position: absolute;
-      pointer-events: none;
-      display: none;
-      background: rgba(11, 15, 23, 0.96);
-      border: 1px solid var(--live);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-family: var(--mono);
-      font-size: 11px;
-      line-height: 1.45;
-      color: var(--text);
-      white-space: nowrap;
-      z-index: 10;
+      position: absolute; pointer-events: none; display: none;
+      background: rgba(11, 15, 23, 0.96); border: 1px solid var(--live);
+      border-radius: 8px; padding: 8px 10px; font-family: var(--mono);
+      font-size: 11px; line-height: 1.45; white-space: nowrap; z-index: 10;
     }
 
-    /* Station list */
-    .station-list {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      margin-bottom: 16px;
-    }
-
-    .station-item {
-      border: 1px solid var(--border);
-      background: #0e1422;
-      border-radius: 10px;
-      padding: 11px 13px;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
+    .station-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+    .station-item { border: 1px solid var(--border); background: #0e1422; border-radius: 10px; padding: 11px 13px; cursor: pointer; }
     .station-item:hover { border-color: #3b517a; }
-    .station-item.active {
-      border-color: var(--live);
-      background: rgba(34, 211, 238, 0.07);
-    }
+    .station-item.active { border-color: var(--live); background: rgba(34, 211, 238, 0.07); }
+    .st-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .st-name { font-weight: 700; font-size: 13px; }
+    .st-id { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .st-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
-    .st-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-    .st-name {
-      font-family: var(--mono);
-      font-weight: 700;
-      font-size: 13px;
-    }
-    .st-meta {
-      font-size: 11px;
-      color: var(--muted);
-      font-family: var(--mono);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    /* Compression bars */
-    .comp-row {
-      margin-bottom: 10px;
-    }
+    .comp-row { margin-bottom: 10px; }
     .comp-row:last-child { margin-bottom: 0; }
-    .comp-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-family: var(--mono);
-      margin-bottom: 4px;
-      color: var(--muted);
-    }
+    .comp-label { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); margin-bottom: 4px; color: var(--muted); }
     .comp-label strong { color: var(--text); }
-    .comp-track {
-      height: 10px;
-      background: #0d1320;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .comp-fill {
-      height: 100%;
-      border-radius: 999px;
-    }
+    .comp-track { height: 10px; background: #0d1320; border-radius: 999px; overflow: hidden; }
+    .comp-fill { height: 100%; border-radius: 999px; }
 
-    /* Table */
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid #1e2940;
-      border-radius: 10px;
-      background: #0d1320;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: var(--mono);
-      font-size: 12px;
-    }
-
-    th, td {
-      padding: 9px 12px;
-      text-align: left;
-      border-bottom: 1px solid #1a2336;
-      white-space: nowrap;
-    }
-
-    th {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--muted);
-      background: #11192a;
-      position: sticky;
-      top: 0;
-    }
-
+    .table-wrap { overflow-x: auto; border: 1px solid #1e2940; border-radius: 10px; background: #0d1320; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #1a2336; white-space: nowrap; }
+    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); background: #11192a; }
     tr:last-child td { border-bottom: none; }
     tr.row-replayed td { background: rgba(245, 158, 11, 0.05); }
     tr.row-alert td { background: rgba(248, 113, 113, 0.06); }
 
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 5px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-    }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; }
     .b-live { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
     .b-replayed { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
     .b-ok { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
@@ -415,15 +129,7 @@
     .b-bad { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
     .b-muted { background: rgba(138, 154, 181, 0.16); color: #cbd5e1; }
 
-    footer {
-      margin-top: 16px;
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    footer { margin-top: 16px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   </style>
 </head>
 <body>
@@ -434,26 +140,26 @@
         <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
         <div>
           <h1>AeroDose Live Telemetry Monitor</h1>
-          <div class="subtitle">Local Ingestion Server &bull; AeroChip (ESP32) + 10-Byte Bit-Packed Flash Queue</div>
+          <div class="subtitle">Auto-logs any online AeroChip &bull; Click Stop anytime to pause logging</div>
         </div>
       </div>
       <div class="header-actions">
-        <span class="pill" id="connPill"><span class="dot offline" id="connDot"></span><span id="connText">Connecting</span></span>
+        <span class="pill"><span class="dot offline" id="connDot"></span><span id="connText">Connecting</span></span>
         <span class="pill sim">Simulated Prototype</span>
-        <button class="btn" id="toggleAutoBtn" title="Pause or resume 1s polling">Auto-Refresh: ON</button>
+        <button class="btn" id="toggleAutoBtn">Auto-Refresh: ON</button>
+        <a class="btn" href="/registry">AeroChips &amp; QR Login</a>
         <a class="btn primary" href="/api/v1/csv" download>Download ML CSV</a>
       </div>
     </header>
 
-    <!-- KPI Cards -->
     <section class="kpis">
       <div class="card">
-        <div class="kpi-label"><span>Gross Mass</span><span id="kpiStationTag">—</span></div>
+        <div class="kpi-label"><span>Gross Mass</span><span id="kpiChipTag">—</span></div>
         <div class="kpi-val" id="kpiMass">—<span class="unit">kg</span></div>
-        <div class="kpi-sub" id="kpiTareNote">Tare unverified (gross only)</div>
+        <div class="kpi-sub" id="kpiTareNote">Tare not set yet</div>
       </div>
       <div class="card">
-        <div class="kpi-label"><span>Station Health</span><span id="kpiBadge">—</span></div>
+        <div class="kpi-label"><span>Chip Status</span><span id="kpiBadge">—</span></div>
         <div class="kpi-val" id="kpiAge">—<span class="unit">s ago</span></div>
         <div class="kpi-sub" id="kpiLink">RSSI: — | Boot: —</div>
       </div>
@@ -464,9 +170,9 @@
         <div class="kpi-sub" id="kpiDropped">Dropped: 0 | 585 KB ring</div>
       </div>
       <div class="card">
-        <div class="kpi-label"><span>Ingestion &amp; Dedup</span><span>Idempotent</span></div>
+        <div class="kpi-label"><span>Logged Rows</span><span>Idempotent</span></div>
         <div class="kpi-val" id="kpiSaved">0<span class="unit">rows</span></div>
-        <div class="kpi-sub" id="kpiDedup">Replayed: 0 | Dups skipped: 0</div>
+        <div class="kpi-sub" id="kpiDedup">Replayed: 0 | Dups: 0 | Paused: 0</div>
       </div>
       <div class="card">
         <div class="kpi-label"><span>Bit-Pack Efficiency</span><span>CRC-8</span></div>
@@ -475,14 +181,13 @@
       </div>
     </section>
 
-    <!-- Main Chart + Sidebar -->
     <section class="main-grid">
       <div class="card">
         <div class="panel-head">
-          <div class="panel-title">Gross Mass History <span style="color:var(--muted);font-weight:500;" id="chartSubtitle">(last 120 readings)</span></div>
+          <div class="panel-title">Gross Mass History <span style="color:var(--muted);font-weight:500;" id="chartSubtitle"></span></div>
           <div class="legend">
             <span><i class="swatch" style="background:var(--live)"></i> Live</span>
-            <span><i class="swatch diamond" style="background:var(--replayed)"></i> Replayed (from flash)</span>
+            <span><i class="swatch diamond" style="background:var(--replayed)"></i> Replayed</span>
             <span><i class="swatch" style="background:var(--danger)"></i> Anomaly / Step</span>
           </div>
         </div>
@@ -494,11 +199,11 @@
 
       <div class="card">
         <div class="panel-head">
-          <div class="panel-title">Stations</div>
-          <button class="btn" style="padding:4px 9px;font-size:11px;" id="allStationsBtn">All</button>
+          <div class="panel-title">AeroChips</div>
+          <button class="btn sm" id="allChipsBtn">All</button>
         </div>
         <div class="station-list" id="stationList">
-          <div style="font-size:12px;color:var(--muted);">Waiting for first reading…</div>
+          <div style="font-size:12px;color:var(--muted);">Waiting for an AeroChip to come online…</div>
         </div>
 
         <div class="panel-title" style="margin-bottom:10px;">Storage Footprint Per Reading</div>
@@ -517,10 +222,9 @@
       </div>
     </section>
 
-    <!-- Live Feed Table -->
     <section class="card">
       <div class="panel-head">
-        <div class="panel-title">Latest Telemetry Packets</div>
+        <div class="panel-title">Latest Logged Readings</div>
         <div style="font-size:11px;color:var(--muted);font-family:var(--mono);" id="csvPath">CSV: —</div>
       </div>
       <div class="table-wrap">
@@ -529,19 +233,18 @@
             <tr>
               <th>Seq</th>
               <th>Measured At (UTC)</th>
-              <th>Station</th>
+              <th>aerochip_id</th>
+              <th>Cylinder</th>
               <th>Mass (kg)</th>
-              <th>Spread</th>
+              <th>Est. LPG</th>
               <th>Quality</th>
               <th>Source</th>
-              <th>Transport</th>
               <th>RSSI</th>
               <th>Queue</th>
-              <th>Boot</th>
             </tr>
           </thead>
           <tbody id="feedBody">
-            <tr><td colspan="11" style="color:var(--muted);text-align:center;padding:18px;">No packets received yet.</td></tr>
+            <tr><td colspan="10" style="color:var(--muted);text-align:center;padding:18px;">No packets logged yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -554,36 +257,24 @@
   </div>
 
   <script>
-    const state = {
-      selectedStation: "",
-      autoRefresh: true,
-      series: [],
-      hitPoints: [],
-    };
-
+    const state = { selectedChip: "", autoRefresh: true, series: [], hitPoints: [] };
     const $ = (id) => document.getElementById(id);
 
     function qualityBadge(q) {
       if (q === "OK_STABLE") return `<span class="badge b-ok">${q}</span>`;
       if (q === "OK_NOISY") return `<span class="badge b-warn">${q}</span>`;
-      if (q === "STEP_CHANGE" || q === "OUT_OF_RANGE" || q === "STUCK_READING" || q === "SENSOR_TIMEOUT") {
-        return `<span class="badge b-bad">${q}</span>`;
-      }
+      if (["STEP_CHANGE","OUT_OF_RANGE","STUCK_READING","SENSOR_TIMEOUT"].includes(q)) return `<span class="badge b-bad">${q}</span>`;
       return `<span class="badge b-muted">${q || "—"}</span>`;
     }
-
     function sourceBadge(s) {
-      return s === "replayed"
-        ? `<span class="badge b-replayed">REPLAYED</span>`
-        : `<span class="badge b-live">LIVE</span>`;
+      return s === "replayed" ? `<span class="badge b-replayed">REPLAYED</span>` : `<span class="badge b-live">LIVE</span>`;
     }
-
     function statusBadge(st) {
       if (st === "ONLINE") return `<span class="badge b-ok">ONLINE</span>`;
+      if (st === "PAUSED") return `<span class="badge b-warn">PAUSED</span>`;
       if (st === "STALE") return `<span class="badge b-warn">STALE</span>`;
       return `<span class="badge b-bad">OFFLINE</span>`;
     }
-
     function shortTime(tsStr) {
       if (!tsStr) return "—";
       if (tsStr.startsWith("UNSYNCED_")) return tsStr.replace("UNSYNCED_", "up ");
@@ -591,32 +282,41 @@
       return idx >= 0 ? tsStr.slice(idx + 1).replace("Z", "") : tsStr;
     }
 
+    async function toggleChipLogging(e, id) {
+      e.stopPropagation();
+      await fetch(`/api/v1/aerochips/${encodeURIComponent(id)}/toggle-logging`, { method: "POST" });
+      poll();
+    }
+
     function renderStations(stations) {
       const box = $("stationList");
       if (!stations.length) {
-        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Waiting for first reading…</div>`;
+        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Waiting for an AeroChip to come online…</div>`;
         return;
       }
       box.innerHTML = stations.map((s) => {
-        const active = state.selectedStation === s.station_id ? "active" : "";
-        const dotCls = s.status.toLowerCase();
+        const active = state.selectedChip === s.aerochip_id ? "active" : "";
+        const ageTxt = s.seconds_since_seen !== null ? `${s.seconds_since_seen}s ago` : "no data yet";
         return `
-          <div class="station-item ${active}" data-station="${s.station_id}">
+          <div class="station-item ${active}" data-id="${s.aerochip_id}">
             <div class="st-top">
-              <span class="st-name"><span class="dot ${dotCls}" style="display:inline-block;margin-right:7px;"></span>${s.station_id}</span>
+              <div>
+                <div class="st-name"><span class="dot ${s.status.toLowerCase()}" style="display:inline-block;margin-right:6px;"></span>${s.chip_name}</div>
+                <div class="st-id">${s.aerochip_id} &bull; ${s.cylinder_name}</div>
+              </div>
               ${statusBadge(s.status)}
             </div>
             <div class="st-meta">
-              <span>${Number(s.gross_mass_kg).toFixed(2)} kg &bull; ${s.cylinder_id}</span>
-              <span>${s.seconds_since_seen}s ago</span>
+              <span>${Number(s.gross_mass_kg).toFixed(2)} kg &bull; ${ageTxt}</span>
+              <button class="btn sm ${s.logging_enabled ? 'warn' : 'ok'}" onclick="toggleChipLogging(event, '${s.aerochip_id}')">${s.logging_enabled ? 'Stop Logging' : 'Start Logging'}</button>
             </div>
           </div>`;
       }).join("");
 
       box.querySelectorAll(".station-item").forEach((el) => {
         el.addEventListener("click", () => {
-          const id = el.dataset.station;
-          state.selectedStation = state.selectedStation === id ? "" : id;
+          const id = el.dataset.id;
+          state.selectedChip = state.selectedChip === id ? "" : id;
           poll();
         });
       });
@@ -625,25 +325,24 @@
     function renderFeed(rows) {
       const tbody = $("feedBody");
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="11" style="color:var(--muted);text-align:center;padding:18px;">No packets received yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="color:var(--muted);text-align:center;padding:18px;">No packets logged yet.</td></tr>`;
         return;
       }
       tbody.innerHTML = rows.map((r) => {
-        const isAlert = ["STEP_CHANGE", "OUT_OF_RANGE", "STUCK_READING", "SENSOR_TIMEOUT"].includes(r.quality);
+        const isAlert = ["STEP_CHANGE","OUT_OF_RANGE","STUCK_READING","SENSOR_TIMEOUT"].includes(r.quality);
         const cls = isAlert ? "row-alert" : (r.source === "replayed" ? "row-replayed" : "");
         return `
           <tr class="${cls}">
             <td>${r.seq || "—"}</td>
             <td>${r.measured_at || "—"}</td>
-            <td>${r.station_id || "—"}</td>
+            <td style="color:#cffafe;font-weight:700;">${r.aerochip_id || "—"}</td>
+            <td>${r.cylinder_name || "—"}</td>
             <td style="font-weight:700;">${r.gross_mass_kg}</td>
-            <td>${r.sample_spread_kg || "—"}</td>
+            <td>${r.est_lpg_kg !== "" ? r.est_lpg_kg + " kg" : "—"}</td>
             <td>${qualityBadge(r.quality)}</td>
             <td>${sourceBadge(r.source)}</td>
-            <td>${r.transport || "—"}</td>
             <td>${r.rssi_dbm ? r.rssi_dbm + " dBm" : "—"}</td>
             <td>${r.queue_depth !== "" ? r.queue_depth : "—"}</td>
-            <td>${r.boot_count || "—"}</td>
           </tr>`;
       }).join("");
     }
@@ -652,153 +351,79 @@
       const canvas = $("massChart");
       const box = $("chartBox");
       const dpr = window.devicePixelRatio || 1;
-      const w = box.clientWidth;
-      const h = box.clientHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+      const w = box.clientWidth, h = box.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
       const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, w, h);
-
+      ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
       state.hitPoints = [];
 
       if (!series.length) {
-        ctx.fillStyle = "#8a9ab5";
-        ctx.font = "13px ui-monospace, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText("Waiting for telemetry points…", w / 2, h / 2);
+        ctx.fillStyle = "#8a9ab5"; ctx.font = "13px ui-monospace, monospace";
+        ctx.textAlign = "center"; ctx.fillText("Waiting for telemetry points…", w / 2, h / 2);
         return;
       }
-
       const pad = { top: 20, right: 20, bottom: 32, left: 54 };
-      const plotW = w - pad.left - pad.right;
-      const plotH = h - pad.top - pad.bottom;
-
+      const plotW = w - pad.left - pad.right, plotH = h - pad.top - pad.bottom;
       const vals = series.map((r) => parseFloat(r.gross_mass_kg));
-      let minV = Math.min(...vals);
-      let maxV = Math.max(...vals);
-      if (minV === maxV) {
-        minV = Math.max(-1, minV - 1);
-        maxV = maxV + 1;
-      } else {
-        const margin = (maxV - minV) * 0.14;
-        minV -= margin;
-        maxV += margin;
-      }
-
-      const xAt = (i) => (series.length === 1 ? pad.left + plotW / 2 : pad.left + (i / (series.length - 1)) * plotW);
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      if (minV === maxV) { minV = Math.max(-1, minV - 1); maxV += 1; }
+      else { const m = (maxV - minV) * 0.14; minV -= m; maxV += m; }
+      const xAt = (i) => series.length === 1 ? pad.left + plotW / 2 : pad.left + (i / (series.length - 1)) * plotW;
       const yAt = (v) => pad.top + ((maxV - v) / (maxV - minV)) * plotH;
 
-      // Grid lines
-      ctx.strokeStyle = "#1b263b";
-      ctx.lineWidth = 1;
-      ctx.fillStyle = "#7c8da9";
-      ctx.font = "11px ui-monospace, monospace";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-
-      const gridSteps = 5;
-      for (let g = 0; g <= gridSteps; g++) {
-        const v = minV + (g / gridSteps) * (maxV - minV);
-        const y = yAt(v);
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
-        ctx.stroke();
+      ctx.strokeStyle = "#1b263b"; ctx.lineWidth = 1;
+      ctx.fillStyle = "#7c8da9"; ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      for (let g = 0; g <= 5; g++) {
+        const v = minV + (g / 5) * (maxV - minV), y = yAt(v);
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
         ctx.fillText(v.toFixed(1), pad.left - 8, y);
       }
 
-      // Line stroke
       if (series.length > 1) {
         ctx.beginPath();
-        series.forEach((r, i) => {
-          const x = xAt(i);
-          const y = yAt(vals[i]);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.strokeStyle = "rgba(34, 211, 238, 0.75)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Subtle area fill
-        ctx.lineTo(xAt(series.length - 1), h - pad.bottom);
-        ctx.lineTo(xAt(0), h - pad.bottom);
-        ctx.closePath();
+        series.forEach((r, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(vals[i])) : ctx.lineTo(xAt(i), yAt(vals[i])));
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.75)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.lineTo(xAt(series.length - 1), h - pad.bottom); ctx.lineTo(xAt(0), h - pad.bottom); ctx.closePath();
         const grad = ctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
-        grad.addColorStop(0, "rgba(34, 211, 238, 0.16)");
-        grad.addColorStop(1, "rgba(34, 211, 238, 0.0)");
-        ctx.fillStyle = grad;
-        ctx.fill();
+        grad.addColorStop(0, "rgba(34, 211, 238, 0.16)"); grad.addColorStop(1, "rgba(34, 211, 238, 0)");
+        ctx.fillStyle = grad; ctx.fill();
       }
 
-      // Points (live = circle, replayed = diamond, alert = red ring)
       series.forEach((r, i) => {
-        const x = xAt(i);
-        const y = yAt(vals[i]);
-        const isReplayed = r.source === "replayed";
-        const isAlert = ["STEP_CHANGE", "OUT_OF_RANGE", "STUCK_READING", "SENSOR_TIMEOUT"].includes(r.quality);
-
-        if (isReplayed) {
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(Math.PI / 4);
-          ctx.fillStyle = "#f59e0b";
-          ctx.fillRect(-4, -4, 8, 8);
-          ctx.restore();
+        const x = xAt(i), y = yAt(vals[i]);
+        const isAlert = ["STEP_CHANGE","OUT_OF_RANGE","STUCK_READING","SENSOR_TIMEOUT"].includes(r.quality);
+        if (r.source === "replayed") {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = "#f59e0b"; ctx.fillRect(-4, -4, 8, 8); ctx.restore();
         } else {
-          ctx.beginPath();
-          ctx.arc(x, y, 4, 0, Math.PI * 2);
-          ctx.fillStyle = "#22d3ee";
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fillStyle = "#22d3ee"; ctx.fill();
         }
-
         if (isAlert) {
-          ctx.beginPath();
-          ctx.arc(x, y, 7.5, 0, Math.PI * 2);
-          ctx.strokeStyle = "#f87171";
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.strokeStyle = "#f87171"; ctx.lineWidth = 2; ctx.stroke();
         }
-
         state.hitPoints.push({ x, y, r });
       });
 
-      // X-axis time labels
-      ctx.fillStyle = "#7c8da9";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      const labelIdx = [0, Math.floor((series.length - 1) / 2), series.length - 1];
-      [...new Set(labelIdx)].forEach((idx) => {
+      ctx.fillStyle = "#7c8da9"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      [...new Set([0, Math.floor((series.length - 1) / 2), series.length - 1])].forEach((idx) => {
         ctx.fillText(shortTime(series[idx].measured_at), xAt(idx), h - pad.bottom + 8);
       });
     }
 
     function setupTooltip() {
-      const canvas = $("massChart");
-      const tip = $("tooltip");
+      const canvas = $("massChart"), tip = $("tooltip");
       canvas.addEventListener("mousemove", (e) => {
         const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-        let best = null;
-        let bestD = 18;
-        for (const p of state.hitPoints) {
-          const d = Math.hypot(p.x - mx, p.y - my);
-          if (d < bestD) { bestD = d; best = p; }
-        }
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        let best = null, bestD = 18;
+        for (const p of state.hitPoints) { const d = Math.hypot(p.x - mx, p.y - my); if (d < bestD) { bestD = d; best = p; } }
         if (!best) { tip.style.display = "none"; return; }
         const r = best.r;
-        tip.innerHTML =
-          `<strong>${r.gross_mass_kg} kg</strong> (${r.source})<br>` +
-          `${r.station_id} #${r.seq || "—"}<br>` +
-          `${r.measured_at}<br>` +
-          `qual: ${r.quality}`;
+        tip.innerHTML = `<strong>${r.gross_mass_kg} kg</strong> (${r.source})<br>${r.aerochip_id} #${r.seq || "—"}<br>${r.cylinder_name}<br>${r.measured_at}`;
         tip.style.display = "block";
-        const left = best.x + 12 + tip.offsetWidth > rect.width ? best.x - tip.offsetWidth - 12 : best.x + 12;
-        const top = Math.max(8, best.y - tip.offsetHeight - 6);
-        tip.style.left = left + "px";
-        tip.style.top = top + "px";
+        tip.style.left = (best.x + 12 + tip.offsetWidth > rect.width ? best.x - tip.offsetWidth - 12 : best.x + 12) + "px";
+        tip.style.top = Math.max(8, best.y - tip.offsetHeight - 6) + "px";
       });
       canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; });
     }
@@ -806,9 +431,8 @@
     async function poll() {
       try {
         const qs = new URLSearchParams({ limit: "120" });
-        if (state.selectedStation) qs.set("station", state.selectedStation);
+        if (state.selectedChip) qs.set("aerochip_id", state.selectedChip);
         const resp = await fetch("/api/v1/dashboard?" + qs.toString(), { cache: "no-store" });
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
         const data = await resp.json();
 
         $("connDot").className = "dot online";
@@ -816,19 +440,20 @@
         $("csvPath").textContent = "CSV: " + data.csv_file;
         $("lastRefresh").textContent = "Last poll: " + new Date().toLocaleTimeString();
 
-        // Focus station (selected or first station)
-        const focus = state.selectedStation
-          ? data.stations.find((s) => s.station_id === state.selectedStation)
+        const focus = state.selectedChip
+          ? data.stations.find((s) => s.aerochip_id === state.selectedChip)
           : data.stations[0];
 
         if (focus) {
-          $("kpiStationTag").textContent = focus.station_id;
+          $("kpiChipTag").textContent = focus.aerochip_id;
           $("kpiMass").innerHTML = `${Number(focus.gross_mass_kg).toFixed(2)}<span class="unit">kg</span>`;
-          $("kpiTareNote").textContent = focus.est_lpg_mass_kg !== ""
-            ? `Est. LPG: ${focus.est_lpg_mass_kg} kg (tare ${focus.tare_mass_kg} kg)`
-            : `Tare unverified (gross only)`;
+          $("kpiTareNote").textContent = focus.est_lpg_kg !== ""
+            ? `Est. LPG: ${focus.est_lpg_kg} kg (tare ${focus.tare_weight_kg} kg)`
+            : `${focus.cylinder_name} (tare not set)`;
           $("kpiBadge").innerHTML = statusBadge(focus.status);
-          $("kpiAge").innerHTML = `${focus.seconds_since_seen}<span class="unit">s ago</span>`;
+          $("kpiAge").innerHTML = focus.seconds_since_seen !== null
+            ? `${focus.seconds_since_seen}<span class="unit">s ago</span>`
+            : `—<span class="unit"></span>`;
           $("kpiLink").textContent = `RSSI: ${focus.rssi_dbm ? focus.rssi_dbm + " dBm" : "offline"} | Boot: #${focus.boot_count || "—"}`;
           const q = Number(focus.queue_depth || 0);
           $("kpiQueue").innerHTML = `${q.toLocaleString()}<span class="unit">queued</span>`;
@@ -837,33 +462,25 @@
         }
 
         $("kpiSaved").innerHTML = `${data.stats.rows_written.toLocaleString()}<span class="unit">rows</span>`;
-        $("kpiDedup").textContent = `Replayed: ${data.stats.replayed_count} | Dups skipped: ${data.stats.duplicates_skipped}`;
-
-        $("chartSubtitle").textContent = state.selectedStation
-          ? `(${state.selectedStation}, last ${data.series.length})`
-          : `(all stations, last ${data.series.length})`;
+        $("kpiDedup").textContent = `Replayed: ${data.stats.replayed_count} | Dups: ${data.stats.duplicates_skipped} | Paused: ${data.stats.paused_skipped}`;
+        $("chartSubtitle").textContent = state.selectedChip ? `(${state.selectedChip}, last ${data.series.length})` : `(all AeroChips, last ${data.series.length})`;
 
         state.series = data.series;
         renderStations(data.stations);
         drawChart(data.series);
         renderFeed(data.recent_events);
-      } catch (err) {
+      } catch {
         $("connDot").className = "dot offline";
         $("connText").textContent = "Server Down";
       }
     }
 
-    $("allStationsBtn").addEventListener("click", () => {
-      state.selectedStation = "";
-      poll();
-    });
-
+    $("allChipsBtn").addEventListener("click", () => { state.selectedChip = ""; poll(); });
     $("toggleAutoBtn").addEventListener("click", () => {
       state.autoRefresh = !state.autoRefresh;
       $("toggleAutoBtn").textContent = "Auto-Refresh: " + (state.autoRefresh ? "ON" : "OFF");
       if (state.autoRefresh) poll();
     });
-
     window.addEventListener("resize", () => drawChart(state.series));
     setupTooltip();
     poll();

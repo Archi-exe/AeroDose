@@ -12,6 +12,10 @@ __pycache__/
 *.swp
 .vscode/
 
-# Telemetry CSV logs (keep runtime measurement data out of public Git)
+# Telemetry CSV logs & local SQLite registry DB (keep data/secrets out of public Git)
 data/*.csv
 data/**/*.csv
+data/*.db
+data/*.db-wal
+data/*.db-shm
+firmware/aerochip/include/secrets.h

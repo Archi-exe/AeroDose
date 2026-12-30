@@ -1,0 +1,338 @@
+"""
+AeroDose Simple Registry & Userbase (SQLite — 3 readable tables!)
+
+Tables in data/aerodose.db (open anytime in DB Browser for SQLite or `sqlite3`):
+  1. users         -> user_id, name, email, password_hash, created_at
+  2. aerochips     -> aerochip_id, chip_name, chip_key, owner_email,
+                      cylinder_name, tare_weight_kg, logging_enabled,
+                      created_at, last_seen_at
+  3. measurements  -> every logged weight reading tagged with aerochip_id & cylinder_name
+
+Design choices (kept deliberately simple & readable for prototyping):
+  - No eFuse MAC locking yet.
+  - Same simple credentials (`aerochip_id` + `chip_key`) work both on the chip
+    AND inside its QR pairing link: `aerodose://pair?id=meow00&key=...`
+  - Auto-starts logging as soon as any AeroChip comes online (`logging_enabled = 1`).
+  - Stays logging until the user clicks Stop Logging (`logging_enabled = 0`) or the
+    chip loses power/battery.
+"""
+
+from datetime import datetime, timezone
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import sqlite3
+import threading
+import urllib.parse
+
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{1,47}$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1)
+    return f"scrypt${salt.hex()}${dk.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        scheme, salt_hex, dk_hex = stored.split("$", 2)
+        if scheme != "scrypt":
+            return False
+        actual = hashlib.scrypt(password.encode("utf-8"), salt=bytes.fromhex(salt_hex), n=2**14, r=8, p=1)
+        return hmac.compare_digest(actual, bytes.fromhex(dk_hex))
+    except Exception:
+        return False
+
+
+def build_qr_uri(aerochip_id: str, chip_key: str) -> str:
+    qs = urllib.parse.urlencode({"id": aerochip_id, "key": chip_key})
+    return f"aerodose://pair?{qs}"
+
+
+class Registry:
+    def __init__(self, db_path: str):
+        self.db_path = os.path.abspath(db_path)
+        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+        self._lock = threading.Lock()
+        self._init_schema()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL;")
+        return conn
+
+    def _init_schema(self) -> None:
+        with self._lock, self._connect() as conn:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    email TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS aerochips (
+                    aerochip_id TEXT PRIMARY KEY,
+                    chip_name TEXT NOT NULL DEFAULT '',
+                    chip_key TEXT NOT NULL,
+                    owner_email TEXT DEFAULT '',
+                    cylinder_name TEXT NOT NULL DEFAULT 'Unassigned Cylinder',
+                    tare_weight_kg REAL,
+                    logging_enabled INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL,
+                    last_seen_at TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS measurements (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    received_at_utc TEXT NOT NULL,
+                    measured_at TEXT NOT NULL,
+                    unix_ts INTEGER,
+                    time_synced INTEGER NOT NULL,
+                    aerochip_id TEXT NOT NULL,
+                    cylinder_name TEXT,
+                    gross_mass_kg REAL NOT NULL,
+                    tare_weight_kg REAL,
+                    est_lpg_kg REAL,
+                    sample_spread_kg REAL,
+                    quality TEXT,
+                    source TEXT,
+                    transport TEXT,
+                    rssi_dbm INTEGER,
+                    seq INTEGER,
+                    boot_count INTEGER,
+                    queue_depth INTEGER,
+                    dropped_count INTEGER,
+                    is_simulated INTEGER NOT NULL DEFAULT 1,
+                    login_ok INTEGER NOT NULL DEFAULT 0
+                );
+                """
+            )
+
+    # ------------------------------------------------------------------ Users
+    def create_user(self, name: str, email: str, password: str) -> dict:
+        name = (name or "").strip()
+        email = (email or "").strip().lower()
+        if len(name) < 2:
+            raise ValueError("name must be at least 2 characters")
+        if not EMAIL_RE.match(email):
+            raise ValueError("Please enter a valid email")
+        if len(password or "") < 4:
+            raise ValueError("password must be at least 4 characters")
+
+        user_id = f"user_{secrets.token_hex(4)}"
+        now = utc_now_iso()
+        with self._lock, self._connect() as conn:
+            try:
+                conn.execute(
+                    "INSERT INTO users (user_id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (user_id, name, email, hash_password(password), now),
+                )
+            except sqlite3.IntegrityError:
+                raise ValueError(f"Email '{email}' is already registered")
+        return {"user_id": user_id, "name": name, "email": email, "created_at": now}
+
+    def list_users(self) -> list[dict]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT user_id, name, email, created_at FROM users ORDER BY created_at DESC"
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def verify_user_login(self, email: str, password: str) -> dict | None:
+        email = (email or "").strip().lower()
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+            if not row or not verify_password(password or "", row["password_hash"]):
+                return None
+            return {"user_id": row["user_id"], "name": row["name"], "email": row["email"]}
+
+    # -------------------------------------------------------------- AeroChips
+    def _decorate_chip(self, row: sqlite3.Row) -> dict:
+        d = dict(row)
+        d["logging_enabled"] = bool(d["logging_enabled"])
+        d["qr_uri"] = build_qr_uri(d["aerochip_id"], d["chip_key"])
+        return d
+
+    def create_chip(
+        self,
+        aerochip_id: str,
+        chip_name: str = "",
+        chip_key: str = "",
+        owner_email: str = "",
+        cylinder_name: str = "Unassigned Cylinder",
+        tare_weight_kg: float | None = None,
+        logging_enabled: bool = True,
+    ) -> dict:
+        aerochip_id = (aerochip_id or "").strip()
+        if not ID_RE.match(aerochip_id):
+            raise ValueError("aerochip_id must be 2-48 chars (letters, digits, '-' or '_')")
+        chip_name = (chip_name or aerochip_id).strip()[:64]
+        chip_key = (chip_key or "").strip() or secrets.token_hex(4).upper()
+        owner_email = (owner_email or "").strip().lower()
+        cylinder_name = (cylinder_name or "Unassigned Cylinder").strip()[:64]
+        now = utc_now_iso()
+
+        with self._lock, self._connect() as conn:
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO aerochips (
+                        aerochip_id, chip_name, chip_key, owner_email,
+                        cylinder_name, tare_weight_kg, logging_enabled, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        aerochip_id,
+                        chip_name,
+                        chip_key,
+                        owner_email,
+                        cylinder_name,
+                        tare_weight_kg,
+                        1 if logging_enabled else 0,
+                        now,
+                    ),
+                )
+            except sqlite3.IntegrityError:
+                raise ValueError(f"AeroChip '{aerochip_id}' already exists")
+            row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+            return self._decorate_chip(row)
+
+    def ensure_chip_online(
+        self,
+        aerochip_id: str,
+        presented_key: str | None = None,
+        default_cylinder_name: str = "Unassigned Cylinder",
+    ) -> tuple[dict, bool]:
+        """
+        Called every time an AeroChip sends a reading:
+          - If it's brand new, auto-registers it with logging_enabled = 1 (auto-log!).
+          - Updates last_seen_at.
+          - Returns (chip_dict, login_ok).
+        """
+        aerochip_id = (aerochip_id or "").strip() or "unknown-chip"
+        now = utc_now_iso()
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+            if not row:
+                new_key = (presented_key or "").strip() or secrets.token_hex(4).upper()
+                conn.execute(
+                    """
+                    INSERT INTO aerochips (
+                        aerochip_id, chip_name, chip_key, owner_email,
+                        cylinder_name, tare_weight_kg, logging_enabled,
+                        created_at, last_seen_at
+                    ) VALUES (?, ?, ?, '', ?, NULL, 1, ?, ?)
+                    """,
+                    (aerochip_id, aerochip_id, new_key, default_cylinder_name, now, now),
+                )
+                row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+                return self._decorate_chip(row), bool(presented_key)
+
+            conn.execute("UPDATE aerochips SET last_seen_at = ? WHERE aerochip_id = ?", (now, aerochip_id))
+            row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+            login_ok = bool(presented_key) and hmac.compare_digest(presented_key.strip(), row["chip_key"])
+            return self._decorate_chip(row), login_ok
+
+    def get_chip(self, aerochip_id: str) -> dict | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+            return self._decorate_chip(row) if row else None
+
+    def list_chips(self) -> list[dict]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute("SELECT * FROM aerochips ORDER BY created_at ASC").fetchall()
+            return [self._decorate_chip(r) for r in rows]
+
+    def update_chip(self, aerochip_id: str, fields: dict) -> dict:
+        allowed = {}
+        if "chip_name" in fields:
+            allowed["chip_name"] = str(fields["chip_name"]).strip()[:64] or aerochip_id
+        if "chip_key" in fields and str(fields["chip_key"]).strip():
+            allowed["chip_key"] = str(fields["chip_key"]).strip()[:64]
+        if "owner_email" in fields:
+            allowed["owner_email"] = str(fields["owner_email"]).strip().lower()
+        if "cylinder_name" in fields:
+            allowed["cylinder_name"] = str(fields["cylinder_name"]).strip()[:64] or "Unassigned Cylinder"
+        if "tare_weight_kg" in fields:
+            val = fields["tare_weight_kg"]
+            allowed["tare_weight_kg"] = None if val in (None, "") else float(val)
+        if "logging_enabled" in fields:
+            allowed["logging_enabled"] = 1 if bool(fields["logging_enabled"]) else 0
+
+        if not allowed:
+            chip = self.get_chip(aerochip_id)
+            if not chip:
+                raise ValueError(f"Unknown AeroChip '{aerochip_id}'")
+            return chip
+
+        sets = ", ".join(f"{k} = ?" for k in allowed.keys())
+        params = list(allowed.values()) + [aerochip_id]
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(f"UPDATE aerochips SET {sets} WHERE aerochip_id = ?", params)
+            if cur.rowcount == 0:
+                raise ValueError(f"Unknown AeroChip '{aerochip_id}'")
+            row = conn.execute("SELECT * FROM aerochips WHERE aerochip_id = ?", (aerochip_id,)).fetchone()
+            return self._decorate_chip(row)
+
+    def delete_chip(self, aerochip_id: str) -> None:
+        with self._lock, self._connect() as conn:
+            cur = conn.execute("DELETE FROM aerochips WHERE aerochip_id = ?", (aerochip_id,))
+            if cur.rowcount == 0:
+                raise ValueError(f"Unknown AeroChip '{aerochip_id}'")
+
+    def verify_chip_login(self, aerochip_id: str, chip_key: str) -> dict | None:
+        chip = self.get_chip((aerochip_id or "").strip())
+        if not chip or not chip_key:
+            return None
+        if hmac.compare_digest(chip_key.strip(), chip["chip_key"]):
+            return chip
+        return None
+
+    # ----------------------------------------------------------- Measurements
+    def store_measurement(self, row: dict) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO measurements (
+                    received_at_utc, measured_at, unix_ts, time_synced,
+                    aerochip_id, cylinder_name, gross_mass_kg, tare_weight_kg,
+                    est_lpg_kg, sample_spread_kg, quality, source, transport,
+                    rssi_dbm, seq, boot_count, queue_depth, dropped_count,
+                    is_simulated, login_ok
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    row["received_at_utc"],
+                    row["measured_at"],
+                    int(row["unix_ts"]) if row.get("unix_ts") else None,
+                    int(row.get("time_synced", 0)),
+                    row["aerochip_id"],
+                    row.get("cylinder_name") or None,
+                    float(row["gross_mass_kg"]),
+                    float(row["tare_weight_kg"]) if row.get("tare_weight_kg") not in (None, "") else None,
+                    float(row["est_lpg_kg"]) if row.get("est_lpg_kg") not in (None, "") else None,
+                    float(row["sample_spread_kg"]) if row.get("sample_spread_kg") not in (None, "") else None,
+                    row.get("quality"),
+                    row.get("source"),
+                    row.get("transport"),
+                    int(row["rssi_dbm"]) if row.get("rssi_dbm") not in (None, "") else None,
+                    int(row["seq"]) if row.get("seq") not in (None, "") else None,
+                    int(row["boot_count"]) if row.get("boot_count") not in (None, "") else None,
+                    int(row["queue_depth"]) if row.get("queue_depth") not in (None, "") else None,
+                    int(row["dropped_count"]) if row.get("dropped_count") not in (None, "") else None,
+                    int(row.get("is_simulated", 1)),
+                    int(row.get("login_ok", 0)),
+                ),
+            )
