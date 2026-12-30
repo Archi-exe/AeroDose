@@ -23,12 +23,13 @@ import csv
 import os
 import threading
 import time
-from flask import Flask, jsonify, request, send_file
+from flask import Flask, jsonify, request, send_file, send_from_directory
 
 app = Flask(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_FILE = os.path.join(BASE_DIR, "static", "dashboard.html")
+BRAND_DIR = os.path.normpath(os.path.join(BASE_DIR, "..", "docs", "brand"))
 DEFAULT_CSV = os.path.normpath(
     os.path.join(BASE_DIR, "..", "data", "aerodose_measurements.csv")
 )
@@ -313,6 +314,11 @@ def receive_batch():
 @app.route("/", methods=["GET"])
 def dashboard_page():
     return send_file(DASHBOARD_FILE)
+
+
+@app.route("/brand/<path:filename>", methods=["GET"])
+def brand_asset(filename: str):
+    return send_from_directory(BRAND_DIR, filename)
 
 
 @app.route("/api/v1/dashboard", methods=["GET"])

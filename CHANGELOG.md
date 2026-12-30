@@ -4,6 +4,18 @@
 
 ---
 
+## [2026-12-30] — Cropped brand logos, transparent PNG icon, and branded live dashboard
+
+### Changed
+- Tightly cropped `docs/brand/aerodose-icon.jpg` (`600x513`) and `docs/brand/aerodose-lockup.jpg` (`1256x295`), removing excess whitespace and corner artifact.
+- Generated transparent `256x256` `docs/brand/aerodose-icon.png` for crisp favicons and navbar/dashboard rendering.
+- `docs/index.html`: switched favicon, navbar, and footer marks to `brand/aerodose-icon.png`.
+- `server/server.py`: added `/brand/<filename>` route serving `docs/brand/` assets (`py_compile` verified).
+- `server/static/dashboard.html`: added favicon, cyan-to-orange top accent stripe, and replaced placeholder `"AD"` badge with `aerodose-icon.png`.
+
+### Why
+- Unifies visual identity across both the public GitHub Pages site and the local live demo dashboard using the official AeroDose brand marks.
+
 ## [2026-12-30] — Excluded telemetry CSVs from Git and published to GitHub + Pages
 
 ### Changed

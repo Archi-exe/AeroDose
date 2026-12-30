@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AeroDose — Live Telemetry Monitor</title>
+  <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
   <style>
     :root {
       --bg: #0b0f17;
@@ -56,17 +57,24 @@
     }
 
     .logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--live), #2563eb);
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: #ffffff;
+      padding: 6px;
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: 16px;
-      color: #06101d;
-      letter-spacing: -0.5px;
-      box-shadow: 0 0 24px rgba(34, 211, 238, 0.25);
+      box-shadow: 0 0 24px rgba(0, 168, 243, 0.25);
+    }
+    .logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .accent-bar {
+      height: 3px;
+      background: linear-gradient(90deg, #00a8f3, #22d3ee 45%, #ff7a2f);
     }
 
     h1 {
@@ -419,10 +427,11 @@
   </style>
 </head>
 <body>
+  <div class="accent-bar"></div>
   <div class="wrap">
     <header>
       <div class="brand">
-        <div class="logo">AD</div>
+        <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
         <div>
           <h1>AeroDose Live Telemetry Monitor</h1>
           <div class="subtitle">Local Ingestion Server &bull; AeroChip (ESP32) + 10-Byte Bit-Packed Flash Queue</div>
