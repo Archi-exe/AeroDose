@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:wght@700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <link rel="stylesheet" href="/static/aerodose-theme.css?v=9" />
-  <script src="/static/aerodose-theme.js?v=9" defer></script>
+  <script src="/static/aerodose-theme.js?v=10" defer></script>
   <script src="/static/aerodose-calendar.js?v=1" defer></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -892,6 +892,9 @@
     });
     $("mTzSelect").value = st.tz;
     $("mTzSelect").addEventListener("change", () => { st.tz = $("mTzSelect").value; localStorage.setItem("ad_tz", st.tz); render(); });
+    window.addEventListener("storage", (e) => {
+      if (e.key === "ad_tz" && e.newValue) { st.tz = e.newValue; $("mTzSelect").value = st.tz; render(); }
+    });
     window.addEventListener("resize", render);
 
     async function loadData() {
@@ -914,7 +917,7 @@
             tare_weight_kg: x.tare_weight_kg ? parseFloat(x.tare_weight_kg) : null,
             est_lpg_kg: x.est_lpg_num,
             history: series.filter((r) => r.aerochip_id === x.aerochip_id),
-            probabilistic: { eta_p10: "—", eta_p50: x.eta_p50, eta_p90: "—", eta_p50_hrs: x.eta_p50_hrs, window_label: "Fleet", reason: x.eta_text },
+            probabilistic: x.probabilistic || { eta_p10: "—", eta_p50: x.eta_p50, eta_p90: "—", eta_p50_hrs: x.eta_p50_hrs, window_label: "Fleet", reason: x.eta_text },
           }));
           st.removed = [];
         } else {

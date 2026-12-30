@@ -664,11 +664,26 @@ def compute_probabilistic_prediction(rows: list[dict], tare: float | None) -> di
          matching the most recent active trend.
       5. Derive P10 / P50 / P90 depletion times from the 80% slope interval (z = 1.2816).
     """
+    # Sort synced rows chronologically (protects against replayed/out-of-order inserts)
+    ordered = sorted(
+        rows,
+        key=lambda r: (0 if r.get("unix_ts") else 1, int(r["unix_ts"] or 0)),
+    )
+
+    # Segment after the latest explicit STEP_CHANGE OR implicit cylinder refill (+1.5 kg jump)
     last_swap_idx = -1
-    for i, r in enumerate(rows):
+    prev_mass = None
+    for i, r in enumerate(ordered):
         if r.get("quality") == "STEP_CHANGE":
             last_swap_idx = i
-    seg = rows[last_swap_idx + 1:] if last_swap_idx >= 0 else rows
+            prev_mass = float(r["gross_mass_kg"]) if r.get("gross_mass_kg") not in (None, "") else prev_mass
+            continue
+        if r.get("quality") in ("OK_STABLE", "OK_NOISY") and r.get("gross_mass_kg") not in (None, ""):
+            m_now = float(r["gross_mass_kg"])
+            if prev_mass is not None and (m_now - prev_mass) >= 1.5:
+                last_swap_idx = i - 1
+            prev_mass = m_now
+    seg = ordered[last_swap_idx + 1:] if last_swap_idx >= 0 else ordered
 
     valid = [
         r for r in seg
@@ -780,17 +795,24 @@ def compute_probabilistic_prediction(rows: list[dict], tare: float | None) -> di
             "regime_trimmed": False,
         }
 
-    # Prefer the WIDEST homogeneous window (minimizes noise without mixing regimes)
-    homo_windows = [w for w in window_results if w["homogeneous"]]
+    # Walk outward from the SHORTEST valid window and take the widest CONTIGUOUS homogeneous
+    # prefix — NEVER jump past a non-homogeneous regime-shift boundary into stale hours!
     widest_overall = window_results[-1]
+    chosen = None
+    for w in window_results:
+        if w["homogeneous"]:
+            chosen = w
+        else:
+            break
 
-    if homo_windows:
-        chosen = homo_windows[-1]
+    if chosen is not None:
         trimmed = chosen["label"] != widest_overall["label"]
         if trimmed:
+            # Find the first boundary window that failed homogeneity for the explanation
+            brk = next((w for w in window_results if not w["homogeneous"]), widest_overall)
             reason = (
                 f"Auto-selected {chosen['label']} ({chosen['pts']} pts, {chosen['dt_hr']:.1f}h) — "
-                f"excluded older {widest_overall['label']} data because consumption shifted ({widest_overall['regime_note'].lower()})."
+                f"stopped before {brk['label']} because consumption shifted ({brk['regime_note'].lower()})."
             )
         else:
             reason = (
@@ -798,12 +820,11 @@ def compute_probabilistic_prediction(rows: list[dict], tare: float | None) -> di
                 f"trend is statistically steady across the full lookback (R²={chosen['r2']:.2f})."
             )
     else:
-        # All windows show shifting rates: pick the shortest window with >= 6 pts (or shortest overall)
-        stable_min = next((w for w in window_results if w["pts"] >= 6), window_results[0])
-        chosen = stable_min
+        # Even shortest window shows shifting rates: pick shortest window with >= 6 pts (or shortest)
+        chosen = next((w for w in window_results if w["pts"] >= 6), window_results[0])
         trimmed = True
         reason = (
-            f"All longer windows show rate shifts — using {chosen['label']} "
+            f"Recent consumption is shifting — using {chosen['label']} "
             f"({chosen['pts']} pts) to track the current regime without over-reacting to single spikes."
         )
 
@@ -1018,6 +1039,7 @@ def portal_add_chip():
         "undo_until": None,
         "previous_owner_email": "",
     })
+    invalidate_dash_cache()
     return jsonify({"ok": True, "chip": updated}), 200
 
 
@@ -1028,6 +1050,7 @@ def portal_remove_chip(aerochip_id: str):
         return jsonify({"error": "User account login required"}), 401
     try:
         res = REGISTRY.soft_remove_chip_from_owner(aerochip_id, sess["email"], undo_days=7)
+        invalidate_dash_cache()
         return jsonify({"ok": True, "removed": res}), 200
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
@@ -1040,6 +1063,7 @@ def portal_undo_remove(aerochip_id: str):
         return jsonify({"error": "User account login required"}), 401
     try:
         res = REGISTRY.undo_remove_chip(aerochip_id, sess["email"])
+        invalidate_dash_cache()
         return jsonify({"ok": True, "restored": res}), 200
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
@@ -1117,6 +1141,7 @@ def portal_toggle_logging(aerochip_id: str):
         return jsonify({"error": "Not authorized for this AeroChip"}), 403
     chip = allowed[aerochip_id]
     updated = REGISTRY.update_chip(aerochip_id, {"logging_enabled": not chip["logging_enabled"]})
+    invalidate_dash_cache()
     return jsonify({"aerochip_id": aerochip_id, "logging_enabled": updated["logging_enabled"]}), 200
 
 
@@ -1133,6 +1158,7 @@ def portal_swap_cylinder(aerochip_id: str):
         "cylinder_name": p.get("cylinder_name", "New Cylinder"),
         "tare_weight_kg": p.get("tare_weight_kg"),
     })
+    invalidate_dash_cache()
     return jsonify({
         "aerochip_id": aerochip_id,
         "cylinder_name": updated["cylinder_name"],
@@ -1338,6 +1364,7 @@ def dashboard_data():
                 "eta_p50": prob["eta_p50"],
                 "eta_p50_hrs": prob["eta_p50_hrs"],
                 "eta_text": prob["summary"],
+                "probabilistic": prob,
                 "quality": r.get("quality", ""),
                 "clock_status": r.get("clock_status", "unknown"),
                 "clock_drift_s": r.get("clock_drift_s", ""),

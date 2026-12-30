@@ -599,12 +599,15 @@ class Registry:
                        gross_mass_kg, tare_weight_kg, est_lpg_kg, quality, source
                 FROM measurements
                 WHERE aerochip_id = ?
-                ORDER BY id DESC
+                ORDER BY COALESCE(unix_ts, 0) DESC, id DESC
                 LIMIT ?
                 """,
                 (aerochip_id, limit),
             ).fetchall()
-            return [dict(r) for r in reversed(rows)]
+            out = [dict(r) for r in reversed(rows)]
+            # Guarantee strictly chronological order when synced timestamps exist
+            out.sort(key=lambda r: (0 if r.get("unix_ts") else 1, int(r["unix_ts"] or 0)))
+            return out
 
     def update_chip(self, aerochip_id: str, fields: dict) -> dict:
         allowed = {}

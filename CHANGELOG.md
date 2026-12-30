@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — Fixed 3 real bugs in Probabilistic Prediction Engine & tightened live App↔Website sync
+
+### Fixed
+- `server/registry.py` (`get_recent_measurements`): switched query ordering from insertion `id DESC` to chronological `COALESCE(unix_ts, 0) DESC, id DESC` and sorted results by `unix_ts` so replayed/out-of-order packets no longer scramble slope regression or mix cylinders.
+- `server/server.py` (`compute_probabilistic_prediction`):
+  - Now sorts input readings chronologically by `unix_ts` and segments after **either** an explicit `STEP_CHANGE` **or** an implicit upward refill/swap jump (`≥ +1.5 kg`).
+  - Changed window selection from `homo_windows[-1]` (which jumped **over** non-homogeneous regime breaks into stale diluted 6-hr data) to the **widest contiguous homogeneous prefix starting from the shortest valid window**, stopping immediately at the first shifting boundary.
+- `server/server.py`: added `invalidate_dash_cache()` on every portal/chip mutation (`toggle-logging`, `swap-cylinder`, `add`, `remove`, `undo-remove`) and returned full `probabilistic` (`P10`/`P50`/`P90`/reason) per station in `GET /api/v1/dashboard` so Mobile App (`/app`) Owner mode matches Desktop exactly.
+- `server/static/aerodose-theme.js` (`?v=10`), `app.html`, `sw.js` (`aerodose-app-v2`): added cross-tab `storage` sync for theme, mode, font theme, sidebar, and timezone so changes mirror instantaneously between open App & Website tabs.
+
+### Why
+- Diagnosing real `data/aerodose.db` telemetry exposed out-of-order rows scrambling `tandoor-01`, missing implicit `+6.13 kg` refill segmentation, and `fryer-02` selecting a diluted `0.56 kg/h` 6-hr window by skipping over its shifting `2 hr` window instead of tracking its active `1.17 kg/h` `1 hr` burn rate.
+
 ## [2026-12-30] — Built installable AeroDose Mobile App (PWA at `/app`) with Camera QR Scanner & Orange Calendar
 
 ### Added

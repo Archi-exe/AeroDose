@@ -1,5 +1,5 @@
 /* AeroDose Service Worker — instant shell launch + graceful offline cache */
-const CACHE_NAME = "aerodose-app-v1";
+const CACHE_NAME = "aerodose-app-v2";
 const SHELL_ASSETS = [
   "/app",
   "/manifest.json",

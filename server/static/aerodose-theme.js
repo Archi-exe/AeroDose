@@ -390,6 +390,16 @@
     setTimeout(() => setBtnLoading(btn, false), 6000);
   }, true);
 
+  window.addEventListener("storage", (e) => {
+    if (e.key === THEME_KEY || e.key === MODE_KEY) {
+      applyTheme(getSavedTheme(), getSavedMode("light"), true);
+    } else if (e.key === FONT_KEY && e.newValue) {
+      applyFontTheme(e.newValue, false);
+    } else if (e.key === SB_KEY) {
+      applySidebar(e.newValue === "1");
+    }
+  });
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       initTooltips();
