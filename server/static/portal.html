@@ -1801,9 +1801,18 @@
       }
       const data = await resp.json();
       if (data.session && data.session.role === "owner") {
-        window.location.replace("/");
+        // Guard against an older browser-cached `/` returning portal.html in a loop
+        if (!sessionStorage.getItem("ad_owner_redir_tried")) {
+          sessionStorage.setItem("ad_owner_redir_tried", "1");
+          window.location.replace("/?_r=" + Date.now());
+        } else {
+          sessionStorage.removeItem("ad_owner_redir_tried");
+          AeroDoseTheme.hideBootSplash();
+          $("loginErr").textContent = "Cached portal page detected — press Ctrl+Shift+R to open the Owner Console.";
+        }
         return;
       }
+      sessionStorage.removeItem("ad_owner_redir_tried");
       state.session = data.session; state.chips = data.chips || []; state.removedChips = data.removed_chips || [];
       AeroDoseTheme.lockSignature(false);
       $("loginView").style.display = "none"; $("appShell").classList.add("show");

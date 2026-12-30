@@ -82,6 +82,12 @@ def _register_response_hooks(app: Flask) -> None:
                 resp.headers["Cache-Control"] = "public, max-age=604800, stale-while-revalidate=86400"
             elif path.startswith("/api/"):
                 resp.headers.setdefault("Cache-Control", "no-store")
+            elif (resp.mimetype or "").lower() == "text/html":
+                # NEVER cache role-routed HTML pages — caching `/` serves stale portal.html
+                # after owner login and causes an infinite redirect loop!
+                resp.headers["Cache-Control"] = "private, no-store, max-age=0, must-revalidate"
+                resp.headers["Pragma"] = "no-cache"
+                resp.headers.pop("Expires", None)
             else:
                 resp.headers.setdefault("Cache-Control", "private, max-age=0, must-revalidate")
 
@@ -775,7 +781,9 @@ def _register_owner_routes(app: Flask, registry: Registry, store: TelemetryStore
 def create_app(registry: Registry | None = None, store: TelemetryStore | None = None) -> Flask:
     """Application factory creating a configured AeroDose Flask app."""
     flask_app = Flask(__name__)
-    flask_app.config["SEND_FILE_MAX_AGE_DEFAULT"] = config.STATIC_CACHE_MAX_AGE
+    # Do NOT set a global 7-day SEND_FILE_MAX_AGE_DEFAULT — send_file() on HTML
+    # routes inherits it and breaks role-based routing (/ portal <-> dashboard).
+    flask_app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
     reg = registry if registry is not None else REGISTRY
     st = store if store is not None else STORE

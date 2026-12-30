@@ -4,6 +4,18 @@
 
 ---
 
+## [2026-12-30] — Fixed infinite login redirect loop caused by 7-day HTML caching
+
+### Fixed
+- `server/server.py`:
+  - Removed global `SEND_FILE_MAX_AGE_DEFAULT = 604800` (set to `0`) so `send_file()` on role-routed HTML pages (`/`, `/registry`, `/kitchen`, `/app`) never inherits a 7-day cache header while `/brand/` and `/static/` keep explicit 7-day caching.
+  - Explicitly overwrote `Cache-Control: private, no-store, max-age=0, must-revalidate` (plus `Pragma: no-cache`, removing `Expires`) for all `text/html` responses in `optimize_http_response()`. Previously `setdefault()` preserved Flask's 7-day header, causing browsers to serve stale `portal.html` after owner login and bounce infinitely on `/`.
+- `server/static/portal.html`: added a one-shot `sessionStorage` loop guard + cache-busting query (`/?_r=<ts>`) on the owner redirect so even a pre-cached page breaks out cleanly.
+- `tests/test_api.py`: upgraded response header test to assert `no-store` (and no `604800`) on `GET /`.
+
+### Why
+- User hit an infinite loading loop when signing in because the browser served a 7-day cached `portal.html` on `/` instead of fetching `dashboard.html`.
+
 ## [2026-12-30] — Changed license from MIT to Proprietary (All Rights Reserved)
 
 ### Changed

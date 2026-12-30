@@ -121,11 +121,14 @@ class TestAeroDoseAPI(unittest.TestCase):
         self.assertEqual(r2.status_code, 200)
         self.assertIn("ad_prefer_desktop=1", r2.headers.get("Set-Cookie", ""))
 
-    def test_gzip_and_security_headers(self):
+    def test_html_routes_never_cached_and_security_headers(self):
         r = self.client.get("/", headers={"Accept-Encoding": "gzip"})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.headers.get("Content-Encoding"), "gzip")
         self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
+        cc = r.headers.get("Cache-Control", "")
+        self.assertIn("no-store", cc)
+        self.assertNotIn("604800", cc)
         body = gzip.decompress(r.data).decode("utf-8")
         self.assertIn("AeroDose", body)
 
