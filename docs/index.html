@@ -29,20 +29,21 @@
       --sans: var(--font-sans);
     }
     [data-pages-mode="dark"] {
-      --bg: #020305;
+      --bg: #000000;
       --bg-soft: transparent;
       --ink: #eef3f9;
       --muted: #8b99ad;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-top: rgba(255, 255, 255, 0.16);
-      --glass-bg: rgba(14, 17, 24, 0.48);
-      --glass-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-      --cyan: #1e9fd6;
-      --cyan-dark: #48bdf0;
-      --orange: #d96b30;
-      --link: #56b9e8;
-      --link-hover: #f28c55;
-      --link-visited: #93b0db;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-top: rgba(255, 255, 255, 0.14);
+      --glass-bg: rgba(8, 10, 14, 0.54);
+      --glass-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --cyan: #00a8f3;
+      --cyan-dark: #3ab9f5;
+      --orange: #ff7a2f;
+      --grad: linear-gradient(90deg, #00a8f3 0%, #0d4a6b 38%, #6b3012 72%, #ff7a2f 100%);
+      --link: #4fb3e6;
+      --link-hover: #ff8c4a;
+      --link-visited: #849ec2;
     }
     [data-pages-mode="light"] {
       --bg: #f4f6f9;
@@ -63,7 +64,7 @@
       overflow: hidden;
       pointer-events: none;
       transform: translateZ(0);
-      background: linear-gradient(135deg, #020305 0%, #05080d 46%, #070b12 100%);
+      background: linear-gradient(135deg, #000000 0%, #020306 50%, #04060a 100%);
     }
     [data-pages-mode="light"] .pages-bg {
       background: linear-gradient(135deg, #f3f5f9 0%, #edf1f7 52%, #f4efe9 100%);
@@ -74,33 +75,33 @@
       will-change: transform;
       transform: translate3d(0, 0, 0);
     }
-    /* Very dark, brooding 5-6 shades darker AeroDose orb tones */
+    /* Restrained dark AeroDose orbs: keep crisp cyan/orange peak hue, steep falloff into pure black */
     .p-orb-1 {
-      width: 62vmax; height: 62vmax;
-      top: -22vmax; left: -16vmax;
-      background: radial-gradient(circle, rgba(3, 52, 77, 0.68) 0%, rgba(4, 24, 38, 0.28) 45%, transparent 70%);
+      width: 48vmax; height: 48vmax;
+      top: -18vmax; left: -14vmax;
+      background: radial-gradient(circle, rgba(0, 168, 243, 0.24) 0%, rgba(3, 44, 68, 0.15) 16%, rgba(2, 12, 18, 0.05) 32%, transparent 50%);
       animation: pDrift1 22s ease-in-out infinite alternate;
     }
     .p-orb-2 {
-      width: 58vmax; height: 58vmax;
-      bottom: -24vmax; right: -14vmax;
-      background: radial-gradient(circle, rgba(84, 33, 10, 0.56) 0%, rgba(36, 15, 6, 0.24) 46%, transparent 70%);
+      width: 44vmax; height: 44vmax;
+      bottom: -18vmax; right: -12vmax;
+      background: radial-gradient(circle, rgba(255, 122, 47, 0.20) 0%, rgba(76, 28, 8, 0.13) 16%, rgba(16, 7, 3, 0.04) 32%, transparent 50%);
       animation: pDrift2 26s ease-in-out infinite alternate;
     }
     .p-orb-3 {
-      width: 48vmax; height: 48vmax;
-      top: 28%; left: 32%;
-      background: radial-gradient(circle, rgba(8, 36, 56, 0.44) 0%, rgba(5, 16, 26, 0.16) 50%, transparent 72%);
+      width: 34vmax; height: 34vmax;
+      top: 32%; left: 36%;
+      background: radial-gradient(circle, rgba(0, 122, 178, 0.12) 0%, rgba(4, 22, 34, 0.07) 18%, transparent 46%);
       animation: pDrift3 30s ease-in-out infinite alternate;
     }
     [data-pages-mode="light"] .p-orb-1 {
-      background: radial-gradient(circle, rgba(0, 168, 243, 0.16) 0%, transparent 68%);
+      background: radial-gradient(circle, rgba(0, 168, 243, 0.11) 0%, rgba(0, 120, 180, 0.04) 22%, transparent 50%);
     }
     [data-pages-mode="light"] .p-orb-2 {
-      background: radial-gradient(circle, rgba(255, 122, 47, 0.14) 0%, transparent 68%);
+      background: radial-gradient(circle, rgba(255, 122, 47, 0.10) 0%, rgba(180, 72, 20, 0.03) 22%, transparent 50%);
     }
     [data-pages-mode="light"] .p-orb-3 {
-      background: radial-gradient(circle, rgba(41, 193, 204, 0.10) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(41, 193, 204, 0.06) 0%, transparent 48%);
     }
     @keyframes pDrift1 {
       0%   { transform: translate3d(0, 0, 0) scale(1); }
@@ -144,11 +145,11 @@
       color: var(--ink);
     }
     [data-pages-mode="dark"] .hero-wordmark .w-dose {
-      background: linear-gradient(95deg, #0b1118 0%, #0e3e57 42%, #136078 68%, #7d3c19 100%);
+      background: linear-gradient(95deg, #020305 0%, #07293c 44%, #0e4f66 72%, #8a3d14 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6));
+      filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.65));
     }
     [data-pages-mode="dark"] nav {
       background: rgba(5, 8, 13, 0.62);
@@ -178,14 +179,34 @@
       backdrop-filter: blur(10px);
     }
     [data-pages-mode="dark"] .btn-dark {
-      background: rgba(255, 255, 255, 0.92);
-      color: #06090e;
+      background: linear-gradient(135deg, #151a22 0%, #07090d 100%);
+      color: #f4f7fb;
+      border: 1px solid rgba(0, 168, 243, 0.42);
+      box-shadow: 0 8px 24px -10px rgba(0, 168, 243, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    [data-pages-mode="dark"] .btn-dark:hover {
+      background: linear-gradient(135deg, #0b2433 0%, #0b0e14 62%, #24130a 100%);
+      border-color: rgba(0, 168, 243, 0.72);
+      color: #ffffff;
+      box-shadow: 0 10px 28px -8px rgba(0, 168, 243, 0.45), 0 4px 16px -8px rgba(255, 122, 47, 0.35);
+    }
+    [data-pages-mode="light"] .btn-dark {
+      background: linear-gradient(135deg, #0c1722 0%, #0f2d42 60%, #1c1917 100%);
+      color: #ffffff;
+      border: 1px solid rgba(0, 130, 200, 0.28);
+      box-shadow: 0 8px 22px -10px rgba(8, 30, 48, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    [data-pages-mode="light"] .btn-dark:hover {
+      background: linear-gradient(135deg, #0a2233 0%, #006da6 58%, #8f3f16 100%);
+      color: #ffffff;
+      border-color: rgba(0, 168, 243, 0.55);
+      box-shadow: 0 10px 26px -8px rgba(0, 130, 200, 0.38);
     }
     [data-pages-mode="dark"] .bar-track {
       background: rgba(255, 255, 255, 0.08);
     }
-    [data-pages-mode="dark"] .tag-done { background: rgba(30, 159, 214, 0.16); color: #7cd4fa; }
-    [data-pages-mode="dark"] .tag-plan { background: rgba(217, 107, 48, 0.16); color: #f5ad82; }
+    [data-pages-mode="dark"] .tag-done { background: rgba(0, 168, 243, 0.12); color: #7cd4fa; }
+    [data-pages-mode="dark"] .tag-plan { background: rgba(255, 122, 47, 0.12); color: #f5ad82; }
     .pages-mode-btn {
       width: 34px; height: 34px; padding: 0; border-radius: 9px;
       border: 1px solid var(--border); background: var(--glass-bg); color: var(--ink);
@@ -216,7 +237,7 @@
 
     h1, h2 { font-family: var(--font-serif); font-weight: 700; }
     code, pre, .formula-box { font-family: var(--mono); }
-    .eyebrow, .status-pill, .pipe-num, .phase-tag, .tag { font-family: var(--font-type); }
+    .status-pill, .pipe-num, .phase-tag, .tag { font-family: var(--font-type); }
 
     .container {
       max-width: 1120px;
@@ -277,8 +298,8 @@
     }
     .nav-links a:visited { color: var(--link-visited); }
     .nav-links a:hover { color: var(--link-hover); text-decoration: underline; }
-    .nav-links a.btn-dark, .nav-links a.btn-dark:visited { color: #fff; text-decoration: none; }
-    .nav-links a.btn-dark:hover { color: #fff; background: #2a313d; }
+    .nav-links a.btn-dark, .nav-links a.btn-dark:visited { color: #f4f7fb; text-decoration: none; }
+    .nav-links a.btn-dark:hover { color: #ffffff; text-decoration: none; }
 
     @media (max-width: 720px) {
       .nav-links { display: none; }
@@ -377,23 +398,23 @@
     }
     section.soft { background: transparent; }
 
-    .eyebrow {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.9px;
-      text-transform: uppercase;
-      background: var(--grad);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      display: inline-block;
-      margin-bottom: 8px;
-    }
-
     h2 {
       font-size: clamp(24px, 3vw, 32px);
       letter-spacing: -0.6px;
-      margin: 0 0 12px;
+      margin: 0 0 16px;
+    }
+
+    section h2::after {
+      content: "";
+      display: block;
+      width: 56px;
+      height: 2px;
+      margin-top: 12px;
+      background: rgba(139, 153, 173, 0.42);
+      border-radius: 999px;
+    }
+    [data-pages-mode="light"] section h2::after {
+      background: rgba(90, 100, 117, 0.35);
     }
 
     .lead {
@@ -504,10 +525,10 @@
       color: #fff;
       font-family: var(--mono);
     }
-    .b-ts { background: #181c23; }
-    .b-mass { background: linear-gradient(135deg, #0082c8, var(--cyan)); }
-    .b-seq { background: linear-gradient(135deg, #e25d1d, var(--orange)); }
-    .b-crc { background: #334155; }
+    .b-ts { background: #0c0f14; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .b-mass { background: linear-gradient(135deg, var(--cyan) 0%, #05476a 32%, #07131c 66%, #030508 100%); border: 1px solid rgba(0, 168, 243, 0.22); }
+    .b-seq { background: linear-gradient(135deg, var(--orange) 0%, #6d2b0d 32%, #180b05 66%, #050302 100%); border: 1px solid rgba(255, 122, 47, 0.22); }
+    .b-crc { background: #141922; border: 1px solid rgba(255, 255, 255, 0.08); }
 
     .byte-block .b-range {
       font-size: 11px;
@@ -675,7 +696,6 @@
 
   <section id="concept">
     <div class="container">
-      <span class="eyebrow">Core Measurement Idea</span>
       <h2>Weigh externally. Never modify the cylinder.</h2>
       <p class="lead">
         Instead of drilling, tapping, or splicing into gas lines, each cylinder rests on a four-load-cell platform.
@@ -714,7 +734,6 @@
 
   <section id="architecture" class="soft">
     <div class="container">
-      <span class="eyebrow">End-to-End Pipeline</span>
       <h2>Built for outages, noisy sensors, and clean ML data.</h2>
       <p class="lead">
         AeroChip runs a strict fallback chain on every reading—<strong>Wi-Fi → BLE Bridge (planned) → Flash Ring Buffer</strong>—so
@@ -753,7 +772,6 @@
 
   <section id="storage">
     <div class="container">
-      <span class="eyebrow">Embedded Engineering Highlight</span>
       <h2>10 bytes per reading. Weeks of offline autonomy.</h2>
       <p class="lead">
         Plaintext JSON and CSV waste flash space quickly. AeroChip packs every measurement with explicit
@@ -790,11 +808,11 @@
         </div>
         <div class="bar-row">
           <div class="bar-label"><span>Minimal plaintext CSV</span><strong>32 B / reading (~6.7 days offline @ 30 s)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:10.3%; background:var(--orange);"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:10.3%; background:linear-gradient(90deg, #1a0b04 0%, #7d3310 45%, var(--orange) 100%);"></div></div>
         </div>
         <div class="bar-row" style="margin-bottom:0;">
           <div class="bar-label"><span>AeroChip PackedRecord (LittleFS ring)</span><strong>10 B / reading (20.8 days offline @ 30 s)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:3.2%; background:var(--cyan);"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:3.2%; background:linear-gradient(90deg, #04131c 0%, #006a9e 45%, var(--cyan) 100%);"></div></div>
         </div>
       </div>
     </div>
@@ -802,7 +820,6 @@
 
   <section id="status" class="soft">
     <div class="container">
-      <span class="eyebrow">Engineering Honesty</span>
       <h2>Current status &amp; explicit safety boundaries.</h2>
       <p class="lead">
         AeroDose separates implemented simulation features from physical validation not yet completed.
@@ -834,7 +851,6 @@
 
   <section id="roadmap">
     <div class="container">
-      <span class="eyebrow">Development Sequence</span>
       <h2>Trustworthy measurement before advanced ML.</h2>
       <p class="lead">
         Each stage validates the layer beneath it before adding complexity or integrations.
@@ -867,7 +883,6 @@
 
   <section id="login" class="soft">
     <div class="container">
-      <span class="eyebrow">Live Portal Access</span>
       <h2>Sign in to your AeroDose Portal.</h2>
       <p class="lead">
         This GitHub Pages site is static documentation. Sign in below by pointing to your running AeroDose

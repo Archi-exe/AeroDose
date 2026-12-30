@@ -4,6 +4,37 @@
 
 ---
 
+## [2026-12-30] — Removed GitHub Pages gradient eyebrow labels & added gray divider bar under section headings
+
+### Changed
+- `docs/index.html`:
+  - Removed all 6 gradient `.eyebrow` subheadings above section `<h2>` titles and removed the unused `.eyebrow` CSS rule.
+  - Added a subtle gray horizontal accent bar (`section h2::after`, `56px × 2px`, muted slate-gray for dark and light modes) between each section heading and its subtext.
+
+### Why
+- User asked to remove the gradient subheadings above main headings and replace that visual cue with a grayish bar under each main heading before the subtext.
+
+## [2026-12-30] — Fixed GitHub Pages Sign In button contrast & styling in dark and light modes
+
+### Changed
+- `docs/index.html`:
+  - Fixed CSS specificity clash where `.nav-links a.btn-dark` forced white text (`#fff`) onto the dark-mode white `.btn-dark` background, making the navbar **Sign In** button unreadable.
+  - Restyled `.btn-dark` for **dark mode** (obsidian-graphite gradient with crisp `#f4f7fb` text, subtle cyan rim border, and cyan/orange hover glow) and **light mode** (deep slate-teal-to-charcoal gradient with crisp white text and subtle cyan/orange hover sweep).
+
+### Why
+- User reported the Sign In button looked bad in both dark and light modes.
+
+## [2026-12-30] — Toned down GitHub Pages cyan/orange gradients with steeper dark falloff
+
+### Changed
+- `docs/index.html`:
+  - Shifted dark-mode canvas closer to pure black (`--bg: #000000`, `.pages-bg` `#000000 → #020306 → #04060a`, darker glass cards).
+  - Shrunk and softened animated background orbs (`48vmax`/`44vmax`/`34vmax`, lower peak alpha) while keeping the bright cyan (`0, 168, 243`) and orange (`255, 122, 47`) core hues and making the radial falloff steeper into dark shadow/transparent (ending by `46%–50%` instead of `70%–72%`). Light-mode orbs similarly reduced.
+  - Kept bright cyan/orange accents (`--cyan: #00a8f3`, `--orange: #ff7a2f`) and switched `--grad`, `.hero-wordmark .w-dose`, 10-byte map blocks (`.b-mass`, `.b-seq`), and compression bar fills to steeper dark-to-black gradients; toned down dark-mode `.tag-done`/`.tag-plan` badge tints.
+
+### Why
+- User requested reducing the amount and intensity of blue/cyan and orange on the GitHub Pages site, keeping the brightest cyan and orange accents while dropping brightness more steeply into darker gradients with more black.
+
 ## [2026-12-30] — Extracted AeroDose gradient wordmark, pitch-black dark canvas & 3D particle-edge gray cards
 
 ### Added
