@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-30] — Added interactive Virtual Kitchen Simulator website (`/kitchen`)
+
+### Added
+- `server/static/kitchen.html`: live browser-based simulator with `1× / 10× / 60× / 300×` IST simulation speed, per-station burner flame sliders (`tandoor-01`, `fryer-02`, `reserve-03`), vibration noise toggles, cylinder swap buttons, simulated Wi-Fi outage + batch replay, and 1-click demo presets (`Lunch Rush`, `Afternoon Lull`, **`Inject Regime Shift`** to demonstrate adaptive OLS window trimming live!).
+- `server/server.py`: added `GET /kitchen` and `POST /api/v1/kitchen/setup` to register/sync virtual station labels and verified tare weights.
+- `server/static/dashboard.html`: added `Virtual Kitchen →` button in the Owner Console header.
+
+### Why
+- Gives judges and teammates an interactive way to fast-forward time, trigger regime shifts, cylinder swaps, and outages directly in the browser without waiting hours in Wokwi.
+
 ## [2026-12-30] — Added non-destructive two-sided clock verification (observe drift, don't force clock jumps)
 
 ### Changed

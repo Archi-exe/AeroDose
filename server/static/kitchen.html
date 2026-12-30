@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroDose — Virtual Kitchen Simulator</title>
+  <link rel="icon" type="image/png" href="/brand/aerodose-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rail: #181c23;
+      --canvas: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e5e9f0;
+      --border-strong: #d3dae6;
+      --ink: #181c23;
+      --muted: #6b7688;
+      --cyan: #00a8f3;
+      --cyan-dark: #0082c4;
+      --cyan-soft: #e6f6fe;
+      --orange: #ff7a2f;
+      --orange-dark: #d95d18;
+      --orange-soft: #fff2ea;
+      --ok: #0d9488;
+      --ok-soft: #e6f7f5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --grad: linear-gradient(90deg, var(--cyan), #29c1cc 48%, var(--orange));
+      --font-ui: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font-ui); background: var(--canvas); color: var(--ink); }
+    .accent-bar { height: 4px; background: var(--grad); }
+
+    header {
+      background: var(--rail); color: #fff; padding: 16px 28px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 38px; height: 38px; border-radius: 9px; background: #fff; padding: 5px; display: grid; place-items: center; }
+    .logo img { width: 100%; height: 100%; object-fit: contain; }
+    header h1 { font-size: 18px; margin: 0; letter-spacing: -0.3px; }
+    header p { font-size: 12px; color: #94a3b8; margin: 2px 0 0; }
+
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 22px 28px 44px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .btn {
+      font-family: var(--font-ui); font-size: 12.5px; font-weight: 600;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: #b8c2d2; }
+    .btn-primary { background: var(--cyan); border-color: var(--cyan); color: #fff; }
+    .btn-primary:hover { background: var(--cyan-dark); }
+    .btn-orange { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .btn-orange:hover { background: var(--orange-dark); }
+    .btn-ok { background: var(--ok-soft); border-color: #a7e0da; color: var(--ok); }
+    .btn-danger { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
+    .btn-ink { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+    .btn.active-speed { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 11px; padding: 18px 20px; margin-bottom: 18px;
+    }
+    .panel h2 { font-size: 14.5px; margin: 0 0 4px; }
+    .sub { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+
+    /* Control bar */
+    .control-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .clock-box {
+      background: var(--rail); color: #fff; padding: 10px 16px; border-radius: 9px;
+      display: flex; align-items: baseline; gap: 10px;
+    }
+    .clock-time { font-family: var(--font-mono); font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+    .clock-tag { font-size: 11px; color: var(--cyan); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+    /* Station cards */
+    .station-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px; margin-bottom: 18px;
+    }
+    .st-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid var(--cyan); border-radius: 11px; padding: 18px 20px;
+    }
+    .st-card.orange { border-top-color: var(--orange); }
+    .st-card.dark { border-top-color: var(--ink); }
+
+    .st-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .st-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .st-sub { font-size: 11.5px; color: var(--muted); font-family: var(--font-mono); margin-top: 2px; }
+
+    .gauge-val { font-family: var(--font-mono); font-size: 30px; font-weight: 700; line-height: 1.1; }
+    .gauge-val small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+    .track { height: 10px; background: #e9eef5; border-radius: 99px; overflow: hidden; margin: 10px 0 8px; }
+    .fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+    .slider-row { margin: 12px 0; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    .st-card.orange input[type="range"] { accent-color: var(--orange); }
+
+    .badge {
+      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; text-transform: uppercase;
+    }
+    .b-ok { background: var(--ok-soft); color: var(--ok); }
+    .b-warn { background: var(--orange-soft); color: var(--orange-dark); }
+    .b-bad { background: var(--danger-soft); color: var(--danger); }
+
+    .log-box {
+      background: var(--rail); color: #cbd5e1; font-family: var(--font-mono);
+      font-size: 11.5px; line-height: 1.6; border-radius: 9px; padding: 12px 14px;
+      height: 185px; overflow-y: auto;
+    }
+    .log-box .ts { color: #64748b; }
+    .log-box .ok { color: #34d399; }
+    .log-box .warn { color: #fbbf24; }
+    .log-box .err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="accent-bar"></div>
+  <header>
+    <div class="brand">
+      <div class="logo"><img src="/brand/aerodose-icon.png" alt="AeroDose" /></div>
+      <div>
+        <h1>AeroDose Virtual Kitchen Simulator</h1>
+        <p>Live browser-controlled kitchen &bull; Streams simulated IST telemetry directly to your dashboards</p>
+      </div>
+    </div>
+    <div class="btn-group">
+      <a class="btn" href="/" target="_blank">Open Portal / Dashboard &rarr;</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- Clock, Speed & Controls -->
+    <div class="panel">
+      <div class="control-bar">
+        <div class="clock-box">
+          <div>
+            <div class="clock-tag" id="mealTag">Afternoon</div>
+            <div class="clock-time" id="simClock">--:--:--</div>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;" class="mono">IST (+05:30)<br><span id="simStatusTxt">PAUSED</span></div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" id="playBtn">&#9654; Start Simulation</button>
+          <button class="btn" id="tickBtn">Step 1 Tick</button>
+          <button class="btn" id="outageBtn">Simulate Wi-Fi Outage: OFF</button>
+        </div>
+
+        <div class="btn-group">
+          <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">Speed:</span>
+          <button class="btn btn-sm speed-btn" data-speed="1">1&times;</button>
+          <button class="btn btn-sm speed-btn" data-speed="10">10&times;</button>
+          <button class="btn btn-sm speed-btn active-speed" data-speed="60">60&times;</button>
+          <button class="btn btn-sm speed-btn" data-speed="300">300&times;</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);align-items:center;">
+        <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-right:4px;">Instant Demos:</span>
+        <button class="btn btn-sm btn-orange" id="btnLunchRush">Lunch Rush (85% flames)</button>
+        <button class="btn btn-sm" id="btnIdleLull">Afternoon Lull (10%)</button>
+        <button class="btn btn-sm btn-ok" id="btnRegimeDemo">Inject Regime Shift (2.5h idle &rarr; 30m burn)</button>
+        <button class="btn btn-sm" id="btnResetAll">Refill All Cylinders</button>
+        <span class="mono" style="margin-left:auto;font-size:11.5px;color:var(--muted);" id="bufCounter">Offline buffer: 0</span>
+      </div>
+    </div>
+
+    <!-- Interactive Virtual Stations -->
+    <div class="station-grid" id="stationGrid"></div>
+
+    <!-- Live Stream Log -->
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <h2>Telemetry Stream Log</h2>
+          <p class="sub" style="margin:0;">Every packet is tagged <code>is_simulated: true</code> &bull; Respects dashboard Stop/Start Logging.</p>
+        </div>
+        <button class="btn btn-sm" onclick="$('logBox').innerHTML=''">Clear Log</button>
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      running: false,
+      speed: 60,           // 60x => 1 real sec = 1 simulated min!
+      outage: false,
+      simEpochSec: Math.floor(Date.now() / 1000),
+      timer: null,
+      buffer: [],          // Holds queued packets during simulated outage
+      stations: [
+        {
+          id: "tandoor-01", name: "Tandoor Station", cyl: "19kg Tandoor Cyl A",
+          tare: 19.0, fill: 19.0, lpg: 14.8, flame: 65, maxBurnKgHr: 1.8,
+          noisy: false, seq: 1, paused: false, cls: "orange", color: "#ff7a2f"
+        },
+        {
+          id: "fryer-02", name: "Fryer Station", cyl: "19kg Fryer Cyl B",
+          tare: 19.0, fill: 19.0, lpg: 11.4, flame: 45, maxBurnKgHr: 1.2,
+          noisy: false, seq: 1, paused: false, cls: "", color: "#00a8f3"
+        },
+        {
+          id: "reserve-03", name: "Reserve Rack", cyl: "14.2kg Backup Cyl",
+          tare: 15.2, fill: 14.2, lpg: 14.0, flame: 0, maxBurnKgHr: 0.7,
+          noisy: false, seq: 1, paused: false, cls: "dark", color: "#181c23"
+        },
+      ],
+    };
+
+    function formatIst(epochSec) {
+      const d = new Date(epochSec * 1000);
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+      }).formatToParts(d);
+      const get = (t) => parts.find((p) => p.type === t)?.value || "00";
+      return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}+05:30`;
+    }
+
+    function istClockOnly(epochSec) {
+      return new Date(epochSec * 1000).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
+    }
+
+    function mealLabel(epochSec) {
+      const h = Number(new Date(epochSec * 1000).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }));
+      if (h >= 7 && h < 11) return "Breakfast Service";
+      if (h >= 11 && h < 15) return "Lunch Rush";
+      if (h >= 15 && h < 18) return "Afternoon Lull";
+      if (h >= 18 && h < 23) return "Dinner Rush";
+      return "Closed / Overnight";
+    }
+
+    function log(msg, cls = "") {
+      const box = $("logBox");
+      const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
+      const line = document.createElement("div");
+      line.innerHTML = `<span class="ts">[${ts}]</span> <span class="${cls}">${msg}</span>`;
+      box.prepend(line);
+      while (box.children.length > 80) box.removeChild(box.lastChild);
+    }
+
+    function renderStations() {
+      $("simClock").textContent = istClockOnly(state.simEpochSec);
+      $("mealTag").textContent = mealLabel(state.simEpochSec);
+      $("simStatusTxt").textContent = state.running ? `RUNNING ${state.speed}×` : "PAUSED";
+      $("bufCounter").textContent = `Offline buffer: ${state.buffer.length}`;
+
+      $("stationGrid").innerHTML = state.stations.map((s, idx) => {
+        const pct = Math.max(0, Math.min(100, (s.lpg / s.fill) * 100));
+        const gross = s.tare + s.lpg;
+        const rateNow = (s.flame / 100) * s.maxBurnKgHr;
+        return `
+          <div class="st-card ${s.cls}">
+            <div class="st-head">
+              <div>
+                <h3 class="st-title">${s.name}</h3>
+                <div class="st-sub">${s.id} &bull; ${s.cyl}</div>
+              </div>
+              <span class="badge ${s.paused ? "b-warn" : (pct < 20 ? "b-bad" : "b-ok")}">${s.paused ? "SERVER PAUSED" : (pct < 20 ? "LOW GAS" : "ACTIVE")}</span>
+            </div>
+            <div class="gauge-val">${s.lpg.toFixed(2)}<small>kg LPG (${pct.toFixed(0)}%)</small></div>
+            <div style="font-size:11.5px;color:var(--muted);" class="mono">Gross: ${gross.toFixed(2)} kg &bull; Tare: ${s.tare.toFixed(1)} kg &bull; Burn: ${rateNow.toFixed(2)} kg/hr</div>
+            <div class="track"><div class="fill" style="width:${pct}%;background:${pct < 20 ? "#dc2626" : s.color};"></div></div>
+
+            <div class="slider-row">
+              <div class="slider-label"><span>Burner Flame</span><span class="mono">${s.flame}%</span></div>
+              <input type="range" min="0" max="100" value="${s.flame}" oninput="setFlame(${idx}, this.value)" />
+            </div>
+
+            <div class="btn-group">
+              <button class="btn btn-sm" onclick="swapStation(${idx})">Swap Cylinder</button>
+              <button class="btn btn-sm ${s.noisy ? "btn-orange" : ""}" onclick="toggleNoise(${idx})">${s.noisy ? "Noise: ON" : "Noise: OFF"}</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function setFlame(idx, val) {
+      state.stations[idx].flame = Number(val);
+      renderStations();
+    }
+
+    function toggleNoise(idx) {
+      state.stations[idx].noisy = !state.stations[idx].noisy;
+      renderStations();
+    }
+
+    async function swapStation(idx) {
+      const s = state.stations[idx];
+      s.lpg = s.fill;
+      const pkt = makePacket(s, "live", "STEP_CHANGE");
+      await sendPacket(s, pkt);
+      log(`${s.id}: Cylinder swapped -> refilled to ${s.lpg.toFixed(2)} kg (STEP_CHANGE)`, "warn");
+      renderStations();
+    }
+
+    function makePacket(s, source = "live", forceQuality = null) {
+      const noise = (Math.random() - 0.5) * (s.noisy ? 0.25 : 0.03);
+      const gross = Math.max(s.tare, s.tare + s.lpg + noise);
+      const qual = forceQuality || (s.noisy ? "OK_NOISY" : "OK_STABLE");
+      const pkt = {
+        schema_version: 3,
+        aerochip_id: s.id,
+        cylinder_name: s.cyl,
+        is_simulated: true,
+        seq: s.seq++,
+        boot_count: 1,
+        measured_at: formatIst(state.simEpochSec),
+        time_synced: true,
+        unix_ts: Math.floor(state.simEpochSec),
+        gross_mass_kg: Number(gross.toFixed(2)),
+        sample_spread_kg: Number((s.noisy ? 0.34 : 0.02).toFixed(3)),
+        quality: qual,
+        source,
+        transport: "virtual_kitchen",
+        rssi_dbm: -60,
+        queue_depth: state.buffer.length,
+        dropped_count: 0,
+      };
+      return pkt;
+    }
+
+    async function sendPacket(s, pkt) {
+      if (state.outage) {
+        state.buffer.push(pkt);
+        return;
+      }
+      try {
+        const resp = await fetch("/api/v1/measurements", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(pkt),
+        });
+        const data = await resp.json();
+        s.paused = data.logging_enabled === false;
+        log(`${s.id} #${pkt.seq} -> ${pkt.gross_mass_kg.toFixed(2)} kg | ${data.status} (saved=${data.saved})`, data.status === "paused" ? "warn" : "ok");
+      } catch (err) {
+        state.buffer.push(pkt);
+        log(`${s.id}: Server unreachable -> buffered locally (${state.buffer.length})`, "err");
+      }
+    }
+
+    async function flushBuffer() {
+      if (!state.buffer.length || state.outage) return;
+      const byChip = {};
+      for (const pkt of state.buffer) {
+        pkt.source = "replayed";
+        (byChip[pkt.aerochip_id] ||= []).push(pkt);
+      }
+      let flushed = 0;
+      for (const [cid, recs] of Object.entries(byChip)) {
+        try {
+          const resp = await fetch("/api/v1/measurements/batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ aerochip_id: cid, records: recs }),
+          });
+          if (resp.ok) {
+            const d = await resp.json();
+            flushed += d.saved || 0;
+          }
+        } catch {
+          return;
+        }
+      }
+      state.buffer = [];
+      log(`Flushed ${flushed} replayed readings back to server!`, "ok");
+      renderStations();
+    }
+
+    async function stepTick() {
+      const simDtSec = state.speed * 1.0; // called every 1 real second
+      state.simEpochSec += simDtSec;
+      const dtHr = simDtSec / 3600.0;
+
+      for (const s of state.stations) {
+        const burn = (s.flame / 100) * s.maxBurnKgHr * dtHr * (0.9 + Math.random() * 0.2);
+        s.lpg = Math.max(0, s.lpg - burn);
+        let q = null;
+        if (s.lpg < 0.6 && s.flame > 0) {
+          s.lpg = s.fill;
+          q = "STEP_CHANGE";
+          log(`${s.id}: Auto-swapped empty cylinder!`, "warn");
+        }
+        const pkt = makePacket(s, "live", q);
+        await sendPacket(s, pkt);
+      }
+      renderStations();
+    }
+
+    function setRunning(on) {
+      state.running = on;
+      $("playBtn").innerHTML = on ? "&#10074;&#10074; Pause Simulation" : "&#9654; Start Simulation";
+      clearInterval(state.timer);
+      if (on) state.timer = setInterval(stepTick, 1000);
+      renderStations();
+    }
+
+    $("playBtn").addEventListener("click", () => setRunning(!state.running));
+    $("tickBtn").addEventListener("click", stepTick);
+
+    $("outageBtn").addEventListener("click", async () => {
+      state.outage = !state.outage;
+      $("outageBtn").textContent = `Simulate Wi-Fi Outage: ${state.outage ? "ON" : "OFF"}`;
+      $("outageBtn").classList.toggle("btn-danger", state.outage);
+      if (!state.outage) await flushBuffer();
+      renderStations();
+    });
+
+    document.querySelectorAll(".speed-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".speed-btn").forEach((x) => x.classList.remove("active-speed"));
+        b.classList.add("active-speed");
+        state.speed = Number(b.dataset.speed);
+        renderStations();
+      });
+    });
+
+    $("btnLunchRush").addEventListener("click", () => {
+      state.stations[0].flame = 90;
+      state.stations[1].flame = 80;
+      state.speed = 60;
+      document.querySelectorAll(".speed-btn").forEach((x) => x.classList.toggle("active-speed", x.dataset.speed === "60"));
+      log("Lunch Rush scenario active: Tandoor 90%, Fryer 80%, 60× speed!", "warn");
+      renderStations();
+    });
+
+    $("btnIdleLull").addEventListener("click", () => {
+      state.stations[0].flame = 10;
+      state.stations[1].flame = 10;
+      state.stations[2].flame = 0;
+      log("Afternoon Lull active: low background pilot flames.", "");
+      renderStations();
+    });
+
+    $("btnResetAll").addEventListener("click", () => {
+      state.stations.forEach((s) => (s.lpg = s.fill));
+      log("All virtual cylinders refilled to 100%.", "ok");
+      renderStations();
+    });
+
+    $("btnRegimeDemo").addEventListener("click", async () => {
+      const s = state.stations[0];
+      const now = Math.floor(Date.now() / 1000);
+      const start = now - 3 * 3600;
+      const batch = [];
+      let lpg = 16.0;
+      // 2.5 hrs idle
+      for (let i = 0; i < 30; i++) {
+        batch.push({
+          schema_version: 3, aerochip_id: s.id, cylinder_name: s.cyl, is_simulated: true,
+          seq: s.seq++, boot_count: 1, measured_at: formatIst(start + i * 300),
+          time_synced: true, unix_ts: start + i * 300, gross_mass_kg: Number((s.tare + lpg).toFixed(2)),
+          sample_spread_kg: 0.015, quality: "OK_STABLE", source: "live", transport: "virtual_kitchen",
+          rssi_dbm: -58, queue_depth: 0, dropped_count: 0,
+        });
+      }
+      // 30 min heavy burn (1.2 kg/hr)
+      for (let j = 1; j <= 6; j++) {
+        lpg = Math.max(0.5, lpg - 0.1);
+        batch.push({
+          schema_version: 3, aerochip_id: s.id, cylinder_name: s.cyl, is_simulated: true,
+          seq: s.seq++, boot_count: 1, measured_at: formatIst(start + (29 + j) * 300),
+          time_synced: true, unix_ts: start + (29 + j) * 300, gross_mass_kg: Number((s.tare + lpg).toFixed(2)),
+          sample_spread_kg: 0.02, quality: "OK_STABLE", source: "live", transport: "virtual_kitchen",
+          rssi_dbm: -58, queue_depth: 0, dropped_count: 0,
+        });
+      }
+      s.lpg = lpg;
+      s.flame = 70;
+      await fetch("/api/v1/measurements/batch", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aerochip_id: s.id, records: batch }),
+      });
+      log("Injected Regime Shift on tandoor-01: 2.5h idle → 30m @ 1.2 kg/hr! Open Analysis to watch adaptive window trim.", "ok");
+      renderStations();
+    });
+
+    // Seed metadata on server so friendly names & tare weights show up right away
+    (async function init() {
+      try {
+        await fetch("/api/v1/kitchen/setup", { method: "POST" });
+        log("Connected to AeroDose server & synced virtual station tare weights.", "ok");
+      } catch {
+        log("Warning: could not reach /api/v1/kitchen/setup", "err");
+      }
+      renderStations();
+    })();
+  </script>
+</body>
+</html>

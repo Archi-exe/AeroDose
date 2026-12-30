@@ -43,6 +43,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_FILE = os.path.join(BASE_DIR, "static", "dashboard.html")
 REGISTRY_FILE = os.path.join(BASE_DIR, "static", "registry.html")
 PORTAL_FILE = os.path.join(BASE_DIR, "static", "portal.html")
+KITCHEN_FILE = os.path.join(BASE_DIR, "static", "kitchen.html")
 BRAND_DIR = os.path.normpath(os.path.join(BASE_DIR, "..", "docs", "brand"))
 CSV_FILE = os.path.abspath(
     os.environ.get(
@@ -472,6 +473,41 @@ def registry_page():
 @app.route("/portal", methods=["GET"])
 def portal_page():
     return redirect("/")
+
+
+@app.route("/kitchen", methods=["GET"])
+def kitchen_page():
+    return send_file(KITCHEN_FILE)
+
+
+@app.route("/api/v1/kitchen/setup", methods=["POST"])
+def kitchen_setup():
+    """Ensure virtual kitchen stations exist with friendly names & verified tare weights."""
+    presets = [
+        ("tandoor-01", "Tandoor Station", "19kg Tandoor Cyl A", 19.0, "TANDOOR-01-SIM"),
+        ("fryer-02", "Fryer Station", "19kg Fryer Cyl B", 19.0, "FRYER-02-SIM"),
+        ("reserve-03", "Reserve Rack", "14.2kg Backup Cyl", 15.2, "RESERVE-03-SIM"),
+    ]
+    owner = "kitchen@aerodose.local"
+    for cid, cname, cyl, tare, key in presets:
+        existing = REGISTRY.get_chip(cid)
+        if not existing:
+            REGISTRY.create_chip(
+                aerochip_id=cid,
+                chip_name=cname,
+                chip_key=key,
+                owner_email=owner,
+                cylinder_name=cyl,
+                tare_weight_kg=tare,
+                logging_enabled=True,
+            )
+        else:
+            REGISTRY.update_chip(cid, {
+                "chip_name": cname,
+                "cylinder_name": cyl,
+                "tare_weight_kg": tare,
+            })
+    return jsonify({"ok": True, "stations": [p[0] for p in presets]}), 200
 
 
 # ============================================================ User Portal Auth
