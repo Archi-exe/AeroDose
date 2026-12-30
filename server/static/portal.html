@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=5" />
-  <script src="/static/aerodose-theme.js?v=5" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=6" />
+  <script src="/static/aerodose-theme.js?v=6" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -282,22 +282,12 @@
     }
     /* Flame cutout removed completely per user request */
     .art-copy { position: relative; z-index: 2; max-width: 440px; }
-    .art-copy h1 {
-      font-size: clamp(56px, 5.4vw, 78px);
-      line-height: 1.02;
-      margin: 0;
-      letter-spacing: -1.6px;
-      color: #ffffff;
-      text-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
-    }
-    /* Dose gradient: pitch black -> bright blue -> dark blue -> orange (with subtle clarity rim) */
-    .art-copy h1 .dose-grad {
-      background: linear-gradient(92deg, #020305 0%, #0096e0 38%, #0a4270 68%, #de6620 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      -webkit-text-stroke: 0.45px rgba(255, 255, 255, 0.22);
-      filter: drop-shadow(0 0 14px rgba(0, 140, 218, 0.26)) drop-shadow(0 4px 16px rgba(0, 0, 0, 0.78));
+    .login-wordmark-img {
+      display: block;
+      width: clamp(270px, 31vw, 430px);
+      max-width: 100%;
+      height: auto;
+      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.14)) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.90));
     }
     .brand-rule {
       height: 2px;
@@ -628,7 +618,7 @@
       <div class="art-orb orb-cyan"></div>
       <div></div>
       <div class="art-copy">
-        <h1>Aero<span class="dose-grad">Dose</span></h1>
+        <img class="login-wordmark-img" src="/brand/media/wordmark-dose.webp" alt="AeroDose" decoding="async" />
         <div class="brand-rule"></div>
         <p>Know what’s left in every cylinder, before service slows down.</p>
       </div>

@@ -4,6 +4,20 @@
 
 ---
 
+## [2026-12-30] — Extracted AeroDose gradient wordmark, pitch-black dark canvas & 3D particle-edge gray cards
+
+### Added
+- `docs/brand/media/wordmark-dose.webp` & `wordmark-dose-light.webp`: extracted **only the `AeroDose` wordmark text** (no A-logo) from user-uploaded brand artwork, keeping the exact `Dose` gradient intact (`black → blue → dark blue → orange → smoked black`) and rendering `Aero` crisp pure white for dark login backgrounds.
+
+### Changed
+- `server/static/aerodose-theme.css`:
+  - Set dark-mode background to **pure pitch black (`#000000`)** across `body`, `.app-shell`, and `.main-area` so every panel (Consumption Trend, Stock Share by Cylinder, Fleet Status, KPIs, Insights, User Cards) stands out cleanly.
+  - Upgraded dark-mode cards to **elevated grayish gradients** (`#202228 → #14161a`) with **3D beveled light-gray borders** (bright top specular edge, grounded darker bottom lip, layered inset & drop shadows) and a subtle **dispersing micro-particle dust sheen below every border edge** (`::after`).
+- `server/static/portal.html`: replaced text `<h1>AeroDose</h1>` on the login artwork side with `/brand/media/wordmark-dose.webp` and bumped `?v=6` cache-busting query string across `portal.html`, `dashboard.html`, and `registry.html`.
+
+### Why
+- User requested using their exact supplied wordmark font/gradient (text only, no A-logo) on the login page, switching the dark dashboard background to pure pitch black so every box stands out clearly with grayish fills, and giving dark cards light-gray 3D beveled borders with dispersing particle dust below each edge.
+
 ## [2026-12-30] — Sharper login gradient & visible Dose spectrum, stripped filler subtitles, reordered sidebar
 
 ### Changed
