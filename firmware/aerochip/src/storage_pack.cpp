@@ -124,7 +124,7 @@ void printPackedDebug(const uint8_t buf[PACKED_RECORD_SIZE], const Reading& r) {
   }
   Serial.println();
   Serial.print("  DECODED : seq=" + String(r.seq));
-  Serial.print(" | ts=" + timeFormatIsoUtc(r.unix_ts, r.time_synced));
+  Serial.print(" | ts=" + timeFormatIsoIst(r.unix_ts, r.time_synced));
   Serial.print(" | mass=" + String(r.gross_mass_kg, 2) + "kg");
   Serial.print(" | qual=" + String(qualityToString(r.quality)));
   Serial.print(" | rssi=" + String(r.rssi_dbm) + "dBm");

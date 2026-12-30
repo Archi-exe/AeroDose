@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-30] — Synced firmware, server & dashboards to IST (+05:30) + added timezone selector
+
+### Changed
+- `firmware/aerochip/`: updated `transport_wifi.cpp`, `main.cpp`, `storage_pack.cpp`, and `config.h` so `measured_at`, Serial status, and hex-dump decode display IST (`+05:30`) while keeping `unix_ts` as standard epoch.
+- `server/registry.py` & `server/server.py`: switched `utc_now_iso()`, `received_at_utc`, and ML calendar features (`day_of_week`, `hour_float`) to IST (`+05:30`).
+- `server/static/dashboard.html` & `server/static/portal.html`: added a `TZ` dropdown (`IST +05:30` default, `UTC`, `Browser Local`) persisted in `localStorage`.
+
+### Why
+- User requested IST clocks across Wokwi, server, and dashboards, plus an easy option to switch timezones.
+
 ## [2026-12-30] — Include `measured_at` in dedup key so Wokwi restarts aren't skipped as duplicates
 
 ### Changed

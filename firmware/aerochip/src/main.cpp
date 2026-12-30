@@ -60,7 +60,7 @@ static void printStatus() {
   Serial.println("Wi-Fi       : " + String(g_simOutage ? "SIMULATED OUTAGE" : (wifiIsConnected() ? "CONNECTED" : "DISCONNECTED")) +
                  " | RSSI=" + String(wifiGetRssi()) + " dBm");
   Serial.println("BLE Bridge  : " + String(bleIsAvailable() ? "CONNECTED" : "DISABLED/UNAVAILABLE"));
-  Serial.println("Time        : " + timeFormatIsoUtc(ts, synced) + " (synced=" + String(synced ? 1 : 0) + ")");
+  Serial.println("Time (IST)  : " + timeFormatIsoIst(ts, synced) + " (synced=" + String(synced ? 1 : 0) + ")");
   Serial.println("Queue       : " + String(st.count) + " / " + String(st.capacity) +
                  " records | file=" + String(st.file_bytes) + " B | dropped=" + String(st.dropped_count));
   Serial.println("Next Seq    : " + String(st.next_seq));

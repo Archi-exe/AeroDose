@@ -22,7 +22,7 @@ Registry endpoints (all easy to inspect/edit):
 """
 
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import base64
 import csv
 import hashlib
@@ -203,12 +203,16 @@ def init_state() -> None:
                 SEEN_KEYS.add(key)
 
 
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
+
+
 def parse_ml_time_features(unix_ts, time_synced) -> tuple[str, str, str]:
+    """Compute ML calendar features (day_of_week, hour_float) in IST (+05:30)."""
     if not time_synced or unix_ts in (None, ""):
         return "", "", ""
     try:
         ts_int = int(unix_ts)
-        dt = datetime.fromtimestamp(ts_int, tz=timezone.utc)
+        dt = datetime.fromtimestamp(ts_int, tz=IST_TZ)
         hour_float = dt.hour + (dt.minute / 60.0) + (dt.second / 3600.0)
         return str(ts_int), str(dt.weekday()), f"{hour_float:.4f}"
     except (ValueError, TypeError, OSError):
@@ -225,7 +229,7 @@ def extract_key(payload: dict) -> str | None:
 
 
 def build_row(payload: dict, chip: dict, login_ok: bool) -> tuple[dict | None, str | None]:
-    received_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    received_at = datetime.now(IST_TZ).strftime("%Y-%m-%dT%H:%M:%S+05:30")
 
     raw_mass = payload.get("gross_mass_kg", payload.get("weight"))
     if raw_mass is None:

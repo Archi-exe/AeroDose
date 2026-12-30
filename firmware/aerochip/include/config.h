@@ -56,10 +56,11 @@ static const char* ENDPOINT_BATCH    = "/api/v1/measurements/batch";
 static const char* ENDPOINT_PING     = "/api/v1/ping";
 static const bool  TLS_SKIP_VERIFY   = true; // OK for bench/ngrok dev; use Root CA in production!
 
-// ---- NTP Time Settings (stored internally as UTC, displayed as IST) --------
-static const char* NTP_SERVER_1 = "pool.ntp.org";
-static const char* NTP_SERVER_2 = "time.google.com";
-static const long  IST_OFFSET_S = 19800; // UTC + 5:30
+// ---- NTP Time Settings (stored as unix_ts, formatted with TIMEZONE_OFFSET_S) --
+static const char* NTP_SERVER_1      = "pool.ntp.org";
+static const char* NTP_SERVER_2      = "time.google.com";
+static const long  IST_OFFSET_S      = 19800;    // UTC + 5:30 (IST)
+static const char* TIMEZONE_SUFFIX   = "+05:30";
 
 // ---- Bit-Packed Flash Ring Buffer Settings ---------------------------------
 // Each packed record is EXACTLY 10 bytes.

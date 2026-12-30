@@ -146,6 +146,11 @@
       <div class="header-actions">
         <span class="pill"><span class="dot offline" id="connDot"></span><span id="connText">Connecting</span></span>
         <span class="pill sim">Simulated Prototype</span>
+        <select class="btn" id="tzSelect" title="Display timezone" style="padding:7px 10px;">
+          <option value="Asia/Kolkata">TZ: IST (+05:30)</option>
+          <option value="UTC">TZ: UTC</option>
+          <option value="local">TZ: Browser Local</option>
+        </select>
         <button class="btn" id="toggleAutoBtn">Auto-Refresh: ON</button>
         <a class="btn" href="/registry">AeroChips &amp; Users</a>
         <a class="btn primary" href="/api/v1/csv" download>Download ML CSV</a>
@@ -233,7 +238,7 @@
           <thead>
             <tr>
               <th>Seq</th>
-              <th>Measured At (UTC)</th>
+              <th id="thMeasuredAt">Measured At (IST)</th>
               <th>aerochip_id</th>
               <th>Cylinder</th>
               <th>Mass (kg)</th>
@@ -258,8 +263,9 @@
   </div>
 
   <script>
-    const state = { selectedChip: "", autoRefresh: true, series: [], hitPoints: [] };
+    const state = { selectedChip: "", autoRefresh: true, series: [], hitPoints: [], tz: localStorage.getItem("ad_tz") || "Asia/Kolkata" };
     const $ = (id) => document.getElementById(id);
+    $("tzSelect").value = state.tz;
 
     function qualityBadge(q) {
       if (q === "OK_STABLE") return `<span class="badge b-ok">${q}</span>`;
@@ -276,11 +282,20 @@
       if (st === "STALE") return `<span class="badge b-warn">STALE</span>`;
       return `<span class="badge b-bad">OFFLINE</span>`;
     }
-    function shortTime(tsStr) {
+    function formatTs(tsStr, shortOnly = false) {
       if (!tsStr) return "—";
-      if (tsStr.startsWith("UNSYNCED_")) return tsStr.replace("UNSYNCED_", "up ");
-      const idx = tsStr.indexOf("T");
-      return idx >= 0 ? tsStr.slice(idx + 1).replace("Z", "") : tsStr;
+      if (tsStr.startsWith("UNSYNCED_")) return shortOnly ? tsStr.replace("UNSYNCED_", "up ") : tsStr;
+      const d = new Date(tsStr);
+      if (isNaN(d.getTime())) return tsStr;
+      const opts = state.tz === "local" ? {} : { timeZone: state.tz };
+      if (shortOnly) {
+        return d.toLocaleTimeString("en-GB", { ...opts, hour12: false });
+      }
+      return d.toLocaleString("en-CA", { ...opts, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(", ", " ");
+    }
+
+    function shortTime(tsStr) {
+      return formatTs(tsStr, true);
     }
 
     async function toggleChipLogging(e, id) {
@@ -335,7 +350,7 @@
         return `
           <tr class="${cls}">
             <td>${r.seq || "—"}</td>
-            <td>${r.measured_at || "—"}</td>
+            <td>${formatTs(r.measured_at)}</td>
             <td style="color:#cffafe;font-weight:700;">${r.aerochip_id || "—"}</td>
             <td>${r.cylinder_name || "—"}</td>
             <td style="font-weight:700;">${r.gross_mass_kg}</td>
@@ -421,7 +436,7 @@
         for (const p of state.hitPoints) { const d = Math.hypot(p.x - mx, p.y - my); if (d < bestD) { bestD = d; best = p; } }
         if (!best) { tip.style.display = "none"; return; }
         const r = best.r;
-        tip.innerHTML = `<strong>${r.gross_mass_kg} kg</strong> (${r.source})<br>${r.aerochip_id} #${r.seq || "—"}<br>${r.cylinder_name}<br>${r.measured_at}`;
+        tip.innerHTML = `<strong>${r.gross_mass_kg} kg</strong> (${r.source})<br>${r.aerochip_id} #${r.seq || "—"}<br>${r.cylinder_name}<br>${formatTs(r.measured_at)}`;
         tip.style.display = "block";
         tip.style.left = (best.x + 12 + tip.offsetWidth > rect.width ? best.x - tip.offsetWidth - 12 : best.x + 12) + "px";
         tip.style.top = Math.max(8, best.y - tip.offsetHeight - 6) + "px";
@@ -476,6 +491,14 @@
       }
     }
 
+    $("tzSelect").addEventListener("change", () => {
+      state.tz = $("tzSelect").value;
+      localStorage.setItem("ad_tz", state.tz);
+      $("thMeasuredAt").textContent = state.tz === "Asia/Kolkata" ? "Measured At (IST)" : state.tz === "UTC" ? "Measured At (UTC)" : "Measured At (Local)";
+      drawChart(state.series);
+      poll();
+    });
+    $("thMeasuredAt").textContent = state.tz === "Asia/Kolkata" ? "Measured At (IST)" : state.tz === "UTC" ? "Measured At (UTC)" : "Measured At (Local)";
     $("allChipsBtn").addEventListener("click", () => { state.selectedChip = ""; poll(); });
     $("logoutBtn").addEventListener("click", async () => {
       await fetch("/api/v1/portal/logout", { method: "POST" });

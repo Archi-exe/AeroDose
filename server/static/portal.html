@@ -266,6 +266,11 @@
         </div>
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <select class="btn btn-sm" id="tzSelect" title="Display timezone">
+          <option value="Asia/Kolkata">IST (+05:30)</option>
+          <option value="UTC">UTC</option>
+          <option value="local">Local</option>
+        </select>
         <button class="btn btn-sm" id="logoutBtn">Log Out</button>
       </div>
     </header>
@@ -309,6 +314,16 @@
     let loginMode = "user";
     let pollTimer = null;
     let lastHistory = [];
+    let currentTz = localStorage.getItem("ad_tz") || "Asia/Kolkata";
+    $("tzSelect").value = currentTz;
+
+    function formatPortalTime(tsStr) {
+      if (!tsStr || tsStr.startsWith("UNSYNCED_")) return tsStr || "";
+      const d = new Date(tsStr);
+      if (isNaN(d.getTime())) return tsStr;
+      const opts = currentTz === "local" ? {} : { timeZone: currentTz };
+      return d.toLocaleTimeString("en-GB", { ...opts, hour12: false });
+    }
 
     function switchTab(mode) {
       loginMode = mode;
@@ -462,6 +477,13 @@
         ctx.beginPath(); ctx.arc(xAt(i), yAt(v), 3.5, 0, Math.PI * 2);
         ctx.fillStyle = "#00a8f3"; ctx.fill();
       });
+
+      if (history.length > 0) {
+        ctx.fillStyle = "#5a6475"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+        [...new Set([0, Math.floor((history.length - 1) / 2), history.length - 1])].forEach((idx) => {
+          ctx.fillText(formatPortalTime(history[idx].measured_at), xAt(idx), h - pad.bottom + 7);
+        });
+      }
     }
 
     async function loadPortalData() {
@@ -546,6 +568,11 @@
       if (resp.ok) showPortal();
     })();
 
+    $("tzSelect").addEventListener("change", () => {
+      currentTz = $("tzSelect").value;
+      localStorage.setItem("ad_tz", currentTz);
+      drawUserChart(lastHistory);
+    });
     window.addEventListener("resize", () => drawUserChart(lastHistory));
   </script>
 </body>

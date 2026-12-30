@@ -23,7 +23,7 @@ static String readingToJson(const Reading& r, uint32_t queueDepth, uint32_t drop
   s += "\"is_simulated\":" + String(r.is_simulated ? "true" : "false") + ",";
   s += "\"seq\":" + String(r.seq) + ",";
   s += "\"boot_count\":" + String(r.boot_count) + ",";
-  s += "\"measured_at\":\"" + timeFormatIsoUtc(r.unix_ts, r.time_synced) + "\",";
+  s += "\"measured_at\":\"" + timeFormatIsoIst(r.unix_ts, r.time_synced) + "\",";
   s += "\"time_synced\":" + String(r.time_synced ? "true" : "false") + ",";
   if (r.time_synced) {
     s += "\"unix_ts\":" + String(r.unix_ts) + ",";

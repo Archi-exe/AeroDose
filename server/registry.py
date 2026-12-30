@@ -17,7 +17,7 @@ Design choices (kept deliberately simple & readable for prototyping):
     chip loses power/battery.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import os
@@ -29,10 +29,11 @@ import urllib.parse
 
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{1,47}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
 def utc_now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(IST_TZ).strftime("%Y-%m-%dT%H:%M:%S+05:30")
 
 
 def hash_password(password: str) -> str:
