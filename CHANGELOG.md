@@ -1,0 +1,172 @@
+# AeroDose Changelog
+
+> **Rule:** Update this file on **every** change made to the repository — record the date, what changed, which files were touched, and **why** the change was made. Keep entries newest-first.
+
+---
+
+## [2026-12-30] — Excluded telemetry CSVs from Git and published to GitHub + Pages
+
+### Changed
+- `.gitignore`: added `data/*.csv` and `data/**/*.csv` so runtime measurement logs stay local and out of the public repository.
+- Initialized Git repository on `main`, created public `Archi-exe/AeroDose` on GitHub, pushed initial commit, and enabled GitHub Pages (`main` → `/docs`).
+
+### Why
+- User requested keeping measurement CSV data out of the public repo while publishing the codebase and branded GitHub Pages site (`docs/`).
+
+## [2026-12-30] — Added branded AeroDose GitHub Pages site (`docs/`)
+
+### Added
+- `docs/brand/aerodose-icon.jpg`, `docs/brand/aerodose-wordmark.jpg`, `docs/brand/aerodose-lockup.jpg` (copied from user-uploaded brand assets).
+- `docs/index.html`: responsive GitHub Pages landing page using AeroDose's logo, lockup, favicon, and cyan-to-orange brand gradient.
+  - Covers the core weighing concept (`L(t) = G(t) - T`), end-to-end architecture pipeline, 10-byte bit-packed byte map + compression comparison bars, honest prototype status & safety boundaries, and 4-stage roadmap.
+
+### Why
+- Putting the site in `docs/` lets GitHub Pages deploy directly from `main → /docs` with zero build tools or extra branches.
+- Preserves honest dossier framing (simulated prototype, no unverified leak-detection or safety-certification claims) for judges, mentors, and teammates.
+
+## [2026-12-30] — Added offline-ready AeroDose live monitoring dashboard
+
+### Added
+- `server/static/dashboard.html`: dark telemetry UI served locally at `http://127.0.0.1:5000/` with zero CDN/npm dependencies (works completely offline for live demos).
+  - KPI cards: gross mass (with honest `Tare unverified` note), station health (`ONLINE`/`STALE`/`OFFLINE` + age/RSSI/boot), flash ring buffer depth (`X / 60,000` + dropped count), ingestion/dedup counters, and 10-byte compression summary.
+  - Interactive HiDPI `<canvas>` chart with hover tooltip, clearly distinguishing `live` (cyan circle), `replayed` (amber diamond), and anomaly/`STEP_CHANGE` markers (red ring).
+  - Clickable station list filter + storage footprint bar chart (`~310 B` JSON vs `32 B` CSV vs `10 B` PackedRecord).
+  - Live telemetry packet feed table + one-click `Download ML CSV` button.
+- `server/server.py`: added rolling in-memory buffer (`RECENT_ROWS`, `STATION_STATE`, loaded from CSV on startup), `replayed_count` stat, `GET /`, and `GET /api/v1/dashboard`.
+
+### Why
+- Gives the upcoming local colleague/panel demo strong visual clarity without relying on venue Wi-Fi or cloud cold starts.
+- Makes the outage-buffer-replay cycle unmistakably visible (gap backfills with amber `replayed` diamonds, queue depth drops to `0`, and duplicate count proves idempotency).
+
+## [2026-12-30] — Switch Wokwi VS Code target to `http://host.wokwi.internal:5000`
+
+### Changed
+- `firmware/aerochip/include/config.h`: changed `SERVER_BASE_URL` from `https://factsheet-suction-afar.ngrok-free.dev` to `http://host.wokwi.internal:5000`.
+- Rebuilt `.pio/build/esp32dev/firmware.bin` and re-merged `.pio/build/esp32dev/firmware.merged.bin`.
+
+### Why
+- Confirmed from boot log: LittleFS mounted cleanly (`0 / 60000`, `depth=1/60000`) and Wokwi for VS Code assigned IP `10.13.37.2` (Private Gateway).
+- `https://factsheet-suction-afar.ngrok-free.dev` returned `tls=-80` (`-0x0050`, `MBEDTLS_ERR_NET_CONNECT_FAILED`).
+- `http://host.wokwi.internal:5000` connects directly to the local Flask `server.py` on the host machine — faster, zero TLS overhead, and works even without ngrok while simulating locally.
+
+## [2026-12-30] — Pre-build merged LittleFS flash image for Wokwi + add TLS error logging
+
+### Changed
+- Added `firmware/aerochip/data/.gitkeep` so `pio run -t buildfs` builds a formatted empty `littlefs.bin`.
+- Merged `bootloader.bin` (`0x1000`), `partitions.bin` (`0x8000`), `firmware.bin` (`0x10000`), and `littlefs.bin` (`0x290000`) into `.pio/build/esp32dev/firmware.merged.bin` via `esptool v5.4.0`.
+- Updated `firmware/aerochip/wokwi.toml` to load `firmware.merged.bin`.
+- Updated `firmware/aerochip/src/storage_queue.cpp` to pass explicit `LittleFS.begin(true, "/littlefs", 10, "spiffs")`.
+- Updated `firmware/aerochip/src/transport_wifi.cpp` to log `secClient.lastError(...)` on HTTPS failures.
+
+### Why
+- Wokwi for VS Code showed `Queue: 0 / 0 records` (`Next Seq: 0`) because `firmware.bin` alone did not include a formatted LittleFS image at `0x290000`.
+- Added `secClient.lastError(...)` logging to diagnose the exact reason Wokwi reported `connection refused` to ngrok (`https://factsheet-suction-afar.ngrok-free.dev`).
+
+## [2026-12-30] — Converted firmware to PlatformIO + Wokwi for VS Code
+
+### Changed
+- Renamed/restructured `firmware/aerochip-wokwi/` → `firmware/aerochip/`:
+  - Headers (`*.h`) → `firmware/aerochip/include/`
+  - Sources (`*.cpp`, `sketch.ino` → `main.cpp`) → `firmware/aerochip/src/`
+  - Removed `libraries.txt` (replaced by `lib_deps` in `platformio.ini`).
+- Added `firmware/aerochip/platformio.ini` (`espressif32`, `esp32dev`, `arduino`, `partitions.csv`, `littlefs`, `bogde/HX711@^0.7.5`).
+- Added `firmware/aerochip/wokwi.toml` pointing Wokwi for VS Code at `.pio/build/esp32dev/firmware.bin` and `firmware.elf`.
+- Updated `.gitignore` to ignore `.pio/`, and updated `README.md` with VS Code + PlatformIO + Wokwi run steps.
+
+### Why
+- User installed VS Code + PlatformIO IDE + Wokwi Simulator locally, eliminating manual browser tab copy-pasting.
+- Standard `include/` + `src/` layout gives full C++ IntelliSense, clean separation, and builds for both Wokwi simulation and real ESP32 USB flashing from the same folder.
+
+## [2026-12-30] — Fix 15 ms `WiFiClientSecure::setTimeout` bug on Arduino-ESP32 3.x
+
+### Changed
+- `firmware/aerochip-wokwi/transport_wifi.cpp`: removed `secClient.setTimeout(HTTP_TIMEOUT_MS / 1000)` and added `http.errorToString(outCode)` logging on failures.
+
+### Why
+- Wokwi runs Arduino-ESP32 3.x (seen from `joltwallet__littlefs` in the boot log), where `NetworkClientSecure::setTimeout()` takes **milliseconds**, not seconds. Passing `15000 / 1000 = 15` set a 15 ms TLS socket timeout, causing `HTTP -1` before the TLS handshake could finish.
+- Letting `http.setTimeout(HTTP_TIMEOUT_MS)` manage the timeout works consistently across both Arduino-ESP32 2.x and 3.x.
+
+## [2026-12-30] — Fix Wokwi HTTPS `HTTP -1` timeout/client scoping
+
+### Changed
+- `firmware/aerochip-wokwi/config.h`: bumped `HTTP_TIMEOUT_MS` from `6000` to `15000`.
+- `firmware/aerochip-wokwi/transport_wifi.cpp`: scope-isolated `WiFiClientSecure` vs `WiFiClient`, set `secClient.setTimeout(HTTP_TIMEOUT_MS / 1000)`, and disabled keep-alive (`http.setReuse(false)`).
+
+### Why
+- Verified `server.py` and `ngrok http 5000` (`https://factsheet-suction-afar.ngrok-free.dev`) were both running and healthy, yet Wokwi returned `HTTP -1` before reaching ngrok.
+- Wokwi's virtual TLS handshake can exceed 6 s on first connect, and allocating both `WiFiClient` and `WiFiClientSecure` simultaneously on the stack wastes memory.
+
+## [2026-12-30] — Added project-scoped `GEMINI.md` rule file
+
+### Added
+- `GEMINI.md` at `/home/archy/Code-Projs/AeroDose/GEMINI.md` enforcing:
+  - Automatic `CHANGELOG.md` updates (date, changes, files, **why**) on every project edit.
+  - Dossier honesty/safety boundaries (`IS_SIMULATED`, no fabricated tare/LPG values, no leak-detection claims).
+
+### Why
+- Makes Antigravity automatically load and follow the changelog and AeroDose safety rules in every future conversation whenever `/home/archy/Code-Projs/AeroDose` is opened as the workspace.
+
+---
+
+## [2026-12-30] — Consolidated project into `Code-Projs/AeroDose` + anchored CSV path
+
+### Changed
+- **Moved** newly built prototype from `/home/archy/Downloads/aerodose-net/` into `/home/archy/Code-Projs/AeroDose/`:
+  - `wokwi/*` → `firmware/aerochip-wokwi/*`
+  - `server/*` → `server/*`
+  - `README.md` → `README.md`
+- **Archived** original files without deleting them so old vs new implementations stay easy to compare:
+  - `server.py` (original 28-line Flask receiver) → `archive/server_legacy.py`
+  - `weights_log.csv` (original header-only CSV) → `data/legacy/weights_log.csv`
+  - Copied `/home/archy/Downloads/Aerodose67/*` → `archive/wokwi_original/`
+  - Copied `/home/archy/Downloads/AeroDose_Project_Complete_Dossier.txt` → `docs/AeroDose_Project_Dossier.txt`
+- **Updated** `server/server.py` so `CSV_FILE` defaults to `<project-root>/data/aerodose_measurements.csv` (derived from `__file__`, creating `data/` automatically via `os.makedirs`).
+- **Updated** `README.md` paths to match the new layout and linked `CHANGELOG.md` and `docs/AeroDose_Project_Dossier.txt`.
+- **Added** `.gitignore` (excludes `.venv/`, `__pycache__/`, `*.pyc`, editor junk) and this `CHANGELOG.md`.
+
+### Why
+- Keep one clean, canonical project root inside `/home/archy/Code-Projs/AeroDose` instead of scattering code across `Downloads/` and `Code-Projs/`.
+- Separate concerns cleanly (`firmware/`, `server/`, `data/`, `docs/`, `archive/`) in line with Section 8.5 of the AeroDose dossier while keeping `firmware/aerochip-wokwi/` flat so filenames still match Wokwi browser tabs 1:1.
+- Prevent `server.py` from accidentally creating `aerodose_measurements.csv` inside `server/` or whatever directory the user happens to run it from — all telemetry CSVs belong in `data/`.
+- Preserve originals (`archive/`, `data/legacy/`) so learning comparisons and rollback stay effortless.
+- Note: Downloads backups (`Aerodose67/`, dossier `.txt`, CAD `.f3d`/`.stl`, `.pptx`, simulator `.html`) were intentionally **left intact** in `/home/archy/Downloads` rather than removed.
+
+---
+
+## [2026-12-30] — Built modular AeroChip networking prototype (Wi-Fi + BLE stub + 10-byte flash ring buffer) & ML-ready Flask server
+
+### Added
+- **Modular ESP32 / Wokwi firmware** (`firmware/aerochip-wokwi/`):
+  - `config.h`, `types.h` — centralized configuration and decoupled `Reading` / `QualityCode` / `TransportStatus` / `QueueStats` types.
+  - `sensor_hx711.h/.cpp` — 5-sample median filter, burst spread calculation, physical range / stuck-sensor / step-change detection, and explicit `AUTO_TARE_ON_BOOT` flag.
+  - `time_sync.h/.cpp` — UTC NTP synchronization (IST only for display) and honest `UNSYNCED_<n>s` fallback.
+  - `storage_pack.h/.cpp` — **10-byte bit-packed binary record** using explicit little-endian bit shifts/masks + **CRC-8/SMBUS** (`poly 0x07`).
+  - `storage_queue.h/.cpp` — O(1) flash ring buffer (`/ring.bin` + atomic write-to-tmp/rename `/ring.hdr`) capped at `60,000` records (`600 KB`) with NVS `boot_count` and wear-safe `seq_base` blocks (1 NVS write per 1,000 readings).
+  - `transport_wifi.h/.cpp` — single live POST + batch replay POST, direct HTTPS or redirect support, ngrok header, non-blocking exponential backoff.
+  - `transport_ble.h/.cpp` — gated stub (`ENABLE_BLE_FALLBACK = 0`) defining the phone-bridge fallback contract for future real-hardware `NimBLE-Arduino` implementation.
+  - `sketch.ino` — clean orchestrator with `Wi-Fi → BLE stub → 10-byte flash queue` fallback chain, status LED modes, GPIO25 outage button, and interactive Serial CLI (`s/o/b/d/f/t/r/c/h`).
+  - `diagram.json`, `libraries.txt`, `partitions.csv` — fixed dangling `r3`/`led4` wires from original Wokwi export, added LED on `D2` + resistor + red outage button on `D25`, kept 4 MB flash with 1.375 MB `spiffs`/LittleFS partition.
+- **Upgraded Flask server** (`server/`):
+  - `server.py` — backwards-compatible `POST /data`, plus `/api/v1/measurements`, `/api/v1/measurements/batch`, `/api/v1/status`, `/api/v1/csv`; thread-safe writes; restart-safe deduplication; 22 ML-ready columns (`unix_ts`, `day_of_week`, `hour_float`, `sample_spread_kg`, `quality`, `source`, `transport`, `rssi_dbm`, `is_simulated`, etc.); blank `est_lpg_mass_kg` when cylinder tare is unknown.
+  - `requirements.txt` (`flask>=3.0.0`) and zero-dependency `test_client.py`.
+
+### Why
+- The original single-file Wokwi sketch (`archive/wokwi_original/sketch.ino`) combined every concern in 179 lines, buffered unbounded plaintext CSV in flash, loaded the entire queue into one RAM `String` on flush, called `scale.tare()` unconditionally on every boot, hammered `WiFi.reconnect()` every 5 s, and emitted only `{timestamp, weight}`.
+- Splitting into focused `.h`/`.cpp` modules makes each networking/storage concept easy to read, learn, test, and swap independently (especially moving from Wokwi to real hardware or adding BLE/Matter later).
+- 10-byte bit-packing beats minimal CSV by **3.2×** and rich JSON by **~31×**, protects against flash corruption via CRC-8, and fits inside a single 20-byte BLE notification packet when BLE is added on real hardware.
+- Capping `RING_MAX_RECORDS = 60,000` (`< 65,536`) mathematically guarantees unambiguous reconstruction of 16-bit sequence numbers across rollovers.
+- Keeping BLE stubbed rather than calling `BLEDevice::init()` avoids Wokwi hangs/errors because Wokwi does not simulate ESP32 Bluetooth/BLE hardware.
+- Adding idempotency and 22 structured columns makes the CSV safe for replayed batches and directly usable for time-aware ML modeling without fabricating tare weights or mixing simulated and real data.
+
+---
+
+## [2026-12-30] — Initial baseline (pre-migration)
+
+### Baseline Files
+- `archive/wokwi_original/` — Wokwi project `484775294196008961` (`sketch.ino`, `diagram.json`, `libraries.txt`, `partitions.csv`, `wokwi-project.txt`).
+- `archive/server_legacy.py` — 28-line Flask receiver appending `[timestamp, weight]` to `weights_log.csv`.
+- `data/legacy/weights_log.csv` — Header-only initial log (`timestamp,weight`).
+- `docs/AeroDose_Project_Dossier.txt` — Master project dossier defining product vision, station/cylinder model, limitations, safety boundaries, and roadmap.
+
+### Why Recorded
+- Establishes an accurate starting point so every architectural improvement and bug fix can be traced back to the original baseline.

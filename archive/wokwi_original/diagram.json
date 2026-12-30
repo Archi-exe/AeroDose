@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "author": "KK",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": -62.5, "left": 206.2, "attrs": {} },
+    {
+      "type": "wokwi-hx711",
+      "id": "cell1",
+      "top": 21.8,
+      "left": 453.8,
+      "attrs": { "type": "50kg" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "r3:1", "led4:A", "green", [ "v0" ] ],
+    [ "led4:C", "esp:GND.1", "green", [ "v138.64", "h-88.39", "v102.35", "h600.84", "v-182.05" ] ],
+    [ "r3:2", "esp:D2", "green", [ "v99.14", "h278.51", "v-37.5" ] ],
+    [ "esp:GND.1", "cell1:GND", "black", [ "h0" ] ],
+    [ "cell1:VCC", "esp:3V3", "red", [ "h0" ] ],
+    [ "cell1:DT", "esp:D4", "green", [ "h0" ] ],
+    [ "cell1:SCK", "esp:D18", "green", [ "h0" ] ]
+  ],
+  "dependencies": {}
+}

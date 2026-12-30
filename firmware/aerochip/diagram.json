@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "author": "AeroDose",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": -62.5,
+      "left": 206.2,
+      "attrs": { "flashSize": "4" }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "cell1",
+      "top": 21.8,
+      "left": 453.8,
+      "attrs": { "type": "50kg" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": 120,
+      "left": 65,
+      "attrs": { "color": "green", "label": "NET" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 168,
+      "left": 108,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 20,
+      "left": 50,
+      "attrs": { "color": "red", "label": "Outage" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "esp:GND.1", "cell1:GND", "black", [ "h0" ] ],
+    [ "cell1:VCC", "esp:3V3", "red", [ "h0" ] ],
+    [ "cell1:DT", "esp:D4", "green", [ "h0" ] ],
+    [ "cell1:SCK", "esp:D18", "blue", [ "h0" ] ],
+    [ "esp:D2", "r1:2", "green", [ "h0" ] ],
+    [ "r1:1", "led1:A", "green", [ "h0" ] ],
+    [ "led1:C", "esp:GND.2", "black", [ "h0" ] ],
+    [ "btn1:1.r", "esp:D25", "orange", [ "h0" ] ],
+    [ "btn1:2.r", "esp:GND.2", "black", [ "h0" ] ]
+  ],
+  "dependencies": {}
+}

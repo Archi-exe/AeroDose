@@ -1,0 +1,1948 @@
+AERODOSE
+COMPLETE PROJECT DOSSIER, TECHNICAL CONTEXT, DESIGN RATIONALE, AND DEVELOPMENT ROADMAP
+
+Document purpose
+----------------
+This document consolidates the AeroDose project discussions into one self-contained reference. It is intended to let a new teammate, mentor, evaluator, developer, or another AI assistant understand the project deeply without needing to read the original conversations.
+
+It records:
+- The product idea and the problem it is intended to solve.
+- The intended users and operational setting.
+- The proposed physical sensing system and its limitations.
+- The proposed firmware, communications, backend, database, dashboard, simulator, and analytics architecture.
+- The data model and important equations.
+- The intended use of synthetic restaurant data and virtual ESP32 devices.
+- The forecasting and machine-learning approach.
+- The present prototype status and what must not yet be claimed.
+- Safety constraints, unresolved design choices, and a sequenced development plan.
+
+IMPORTANT READING CONVENTION
+----------------------------
+This dossier deliberately distinguishes four kinds of statements:
+
+[CONCEPT]       A product or design idea being considered.
+[PROPOSED]      A recommended implementation that has not necessarily been built.
+[CURRENT STATUS] A statement about the state of the project as described in the discussions.
+[VALIDATION NEEDED] Something that must be measured, tested, checked against a datasheet, or reviewed by a competent person before it can be treated as established.
+
+Do not read a proposed feature as an implemented feature. Do not treat simulated readings as physical measurements. Do not describe the device as calibrated, reliable, production-ready, or safety-certified unless testing and appropriate evidence establish that status.
+
+
+======================================================================
+1. EXECUTIVE SUMMARY
+======================================================================
+
+AeroDose is a proposed IoT-based LPG inventory-monitoring and predictive-analytics system for commercial kitchens, restaurants, cafes, and similar businesses that rely on LPG cylinders for cooking.
+
+The central idea is to place an LPG cylinder on a non-invasive weighing platform. The platform estimates the mass of LPG remaining by measuring the total mass of the cylinder and subtracting the known tare mass of that particular cylinder. An ESP32 microcontroller reads the load-cell electronics, processes the measurements, timestamps them, and transmits them over a network to a backend service.
+
+The backend collects measurements from one or many weighing stations. A dashboard gives operators a view of current estimated LPG, historical usage, inventory across locations, possible cylinder changes, estimated depletion times, and alerts. Over time, historical consumption and operational data can be used to forecast demand and help the business plan cylinder replacement or replenishment.
+
+The system is intended to grow from a single physical weighing station into a network of stations deployed across one restaurant or multiple restaurant locations. Each station has a persistent identity. Cylinders are separate assets that may be replaced, moved, or reassigned to stations over time. A station can be labelled according to its operational purpose, such as "Tandoor", "Fryer", or "Reserve", but the label is an organisational label; it does not automatically mean the system can isolate the LPG consumption of that appliance.
+
+The initial hardware concept is:
+- Four load cells arranged as a weighing platform.
+- One HX711 load-cell amplifier/ADC module.
+- One ESP32 DevKit V1 development board.
+- A mechanical platform and suitable wiring/enclosure.
+- Optional temperature sensors in a later experimental phase.
+
+The proposed software stack is:
+- ESP32 firmware written in Arduino C++ or ESP-IDF.
+- Wi-Fi connectivity for the initial prototype.
+- HTTPS requests for a straightforward first implementation; MQTT may be considered as the system grows.
+- Python FastAPI backend.
+- PostgreSQL database initially.
+- React or another web frontend for the dashboard.
+- Python, pandas, and scikit-learn for data processing and initial forecasting.
+- Wokwi and Python-based simulation for virtual testing before all physical hardware is ready.
+
+The project should be developed in stages. First, make one physical weighing station work and validate it carefully. Then build the data pipeline and dashboard. In parallel, use a simulator to generate plausible restaurant activity, appliance usage, cylinder mass changes, and imperfect sensor readings. Finally, develop and evaluate forecasting models using chronological data and then validate them with real measurements.
+
+CURRENT STATUS: The discussions describe an assembly/wiring or conceptual electronics stage, not a validated working weighing instrument. Firmware, calibration, tare handling, and real weight measurements have not yet been established as operational. The project must therefore be presented honestly as a prototype under development. No claim of live LPG measurement, calibrated mass accuracy, automatic leak detection, gas sensing, valve control, or automatic shutoff should be made.
+
+
+======================================================================
+2. THE PROBLEM AND THE PRODUCT VISION
+======================================================================
+
+2.1 Operational problem
+
+Commercial kitchens depend on LPG availability. Running out of LPG during service can interrupt cooking and disrupt operations. A restaurant may also keep multiple cylinders in active use or reserve stock, and managers may need to know how much LPG remains, which cylinder is nearing depletion, and when to arrange a replacement or delivery.
+
+Manual checks are often periodic rather than continuous. A person may inspect a cylinder, estimate its remaining contents, or discover that it is nearly empty only when a cooking appliance begins to perform poorly. The intended value of AeroDose is to turn cylinder inventory into a measurable, time-stamped data stream that can be viewed remotely and analysed over time.
+
+This is a product hypothesis, not a claim that every restaurant currently has the same pain point or that every restaurant will adopt the system. The usefulness and willingness to pay would need to be confirmed through interviews, observations, and a pilot.
+
+2.2 Core product proposition
+
+AeroDose is best understood as an LPG stock-visibility and planning platform, not merely a digital weighing scale.
+
+The platform is intended to answer questions such as:
+- How much LPG is estimated to remain in this cylinder?
+- How has this cylinder's mass changed over the last few hours, days, or weeks?
+- At what rate has the cylinder been losing mass over a useful time window?
+- Based on recent and historical usage, approximately when might this cylinder become depleted?
+- How much usable LPG stock does this restaurant have across its tracked cylinders?
+- Which cylinder or location may need attention first?
+- Has a cylinder likely been replaced, removed, moved, or associated with a faulty measurement?
+- How does demand vary by time of day, weekday, weekend, holiday, or operational pattern?
+- Can the business plan replenishment more intelligently and reduce avoidable interruptions?
+
+2.3 Who may use it
+
+Potential users include:
+- Restaurant owners and operators.
+- Kitchen managers.
+- Procurement or inventory staff.
+- Managers overseeing multiple restaurant locations.
+- Maintenance or operations personnel responsible for weighing stations.
+
+The eventual interface should serve both a person who wants a quick status overview and a person who wants to inspect historical measurements or investigate an anomaly.
+
+2.4 What success could look like
+
+A successful early prototype should be able to:
+1. Measure the gross mass of a cylinder placed on the platform with repeatable results over a tested range.
+2. Convert gross mass to estimated LPG content when the correct cylinder tare mass is known.
+3. Attach each measurement to the correct station and cylinder assignment.
+4. Send measurements to a backend and store them with timestamps.
+5. Display current values and historical trends.
+6. Handle an obvious cylinder replacement or removal event without treating it as ordinary LPG consumption.
+7. Demonstrate a transparent baseline depletion estimate.
+
+A later pilot could assess:
+- Measurement error and drift under actual kitchen conditions.
+- Whether users find the dashboard useful.
+- Whether alerts arrive early enough to be operationally useful.
+- Whether the demand model improves on a simple baseline.
+- Whether the total cost, installation process, maintenance, and connectivity are acceptable.
+
+
+======================================================================
+3. THE CENTRAL MEASUREMENT IDEA
+======================================================================
+
+3.1 Weighing instead of modifying the cylinder
+
+The proposed system estimates LPG content from weight. It does not need to open, puncture, modify, or connect internally to the cylinder. The cylinder rests on a platform that measures the total load transmitted to the load cells.
+
+This is the fundamental measurement chain:
+
+Cylinder and platform load
+        -> mechanical load transfer
+        -> load-cell strain gauges
+        -> small differential electrical signal
+        -> HX711 amplifier and converter
+        -> ESP32 digital reading
+        -> filtering and validation
+        -> timestamped measurement packet
+        -> backend and database
+        -> dashboard and analytics
+
+A load cell usually contains strain gauges whose electrical resistance changes as the metal structure deforms under load. The HX711 is commonly used to amplify and digitise the small signal from a load-cell bridge. The ESP32 reads the HX711 output and performs the firmware-level processing.
+
+The exact load-cell wiring, rated capacity, bridge arrangement, excitation voltage, HX711 supply, logic levels, and mechanical mounting must be verified from the exact parts being used. The architecture alone does not prove electrical or mechanical compatibility.
+
+3.2 Four load cells
+
+The concept uses four load cells, commonly arranged near the four corners of a platform. This can distribute the cylinder's load across the platform and support a more stable weighing arrangement than relying on a single sensing point, provided the mechanical structure and wiring are designed correctly.
+
+A four-cell arrangement is not automatically accurate. Errors may arise from:
+- Unequal load distribution.
+- Platform flex or twisting.
+- Incorrect mounting or preload.
+- Unequal cell characteristics.
+- Off-centre cylinder placement.
+- Mechanical contact with a surrounding frame or cable.
+- Temperature changes.
+- Electrical noise.
+- Creep, hysteresis, and long-term drift.
+- Vibration or movement while a reading is taken.
+
+The platform must be mechanically designed so the intended load path passes through the sensing elements and no unintended support bypasses them.
+
+3.3 Gross mass, tare mass, and LPG mass
+
+The load-cell platform measures the gross mass of the cylinder and its contents, subject to the platform's own tare and calibration setup.
+
+Let:
+- G(t) = measured gross cylinder mass at time t, in kilograms.
+- T = tare mass of the individual empty cylinder, in kilograms.
+- L(t) = estimated LPG mass remaining at time t, in kilograms.
+
+Then:
+
+    L(t) = G(t) - T
+
+This calculation is only valid when:
+- G(t) is a calibrated gross mass measurement.
+- T refers to the same cylinder being measured.
+- The cylinder is correctly identified and assigned to the station.
+- The platform's own weight has been accounted for in the calibration or tare procedure.
+- The reading is stable and passes plausibility checks.
+
+A cylinder's rated fill quantity is not the same thing as its tare mass or its gross mass. The database must not confuse these values.
+
+For a simple numerical illustration only: if a particular cylinder has a verified tare of 15.0 kg and the measured gross mass is 24.0 kg, then the estimated LPG mass is 9.0 kg. These are illustrative numbers, not specifications for the user's actual cylinder.
+
+If the cylinder tare is unknown, the system cannot accurately infer remaining LPG from gross mass alone. It may still display gross mass, but it must not present an invented LPG estimate.
+
+3.4 Calibration and validation
+
+Calibration is not the same as merely writing a software offset into the code. The physical instrument should be tested using known reference masses across the intended measurement range.
+
+A sensible validation plan includes:
+- Establish the no-load/empty-platform baseline.
+- Test multiple known masses across the expected operating range.
+- Fit or calculate the calibration relationship.
+- Repeat measurements at each point.
+- Test loading and unloading to observe hysteresis.
+- Test the same mass at different platform positions.
+- Test repeatability after removing and replacing the load.
+- Observe drift over time.
+- Observe the effect of temperature and vibration.
+- Check overload behaviour and mechanical stops.
+- Record the error and the conditions under which it was measured.
+
+Do not call the system accurate merely because it returns stable numbers. Accuracy requires comparison against a reference. Repeatability, linearity, hysteresis, drift, and uncertainty should be recorded separately.
+
+3.5 Sampling and filtering
+
+The load-cell hardware may be sampled multiple times per second, but not every raw conversion needs to be sent to the cloud or stored permanently.
+
+A proposed approach is:
+- Read the HX711 repeatedly in the firmware.
+- Reject invalid or clearly transient values.
+- Apply a robust short-window filter, such as a median filter, or another filter validated against the actual noise characteristics.
+- Produce a stable mass summary.
+- Transmit a summary periodically, perhaps every 30 to 60 seconds in the prototype.
+
+The 30-to-60-second interval is a starting design suggestion, not a validated requirement. The appropriate interval depends on how quickly the mass changes, how much network traffic is acceptable, the desired alert latency, the HX711 behaviour, and the system's power budget.
+
+Store diagnostic raw samples during development when useful. In routine operation, it may be more practical to store filtered measurements plus quality metadata.
+
+
+======================================================================
+4. STATION IDENTITY, CYLINDER IDENTITY, AND INVENTORY ORGANISATION
+======================================================================
+
+One of the most important design decisions is to treat a weighing station and a cylinder as different entities.
+
+4.1 A station is a persistent device/location
+
+A station is the physical weighing platform together with its ESP32 and sensor electronics. It has a unique persistent station ID. It remains the same station even when the cylinder on it changes.
+
+Examples of station labels might be:
+- Tandoor
+- Fryer
+- Main line
+- Reserve
+- Backup
+- Kitchen station 1
+
+These labels help a user understand where a platform is installed or what operational role has been assigned to it. They do not alter the underlying measurement physics.
+
+4.2 A cylinder is a replaceable asset
+
+A cylinder has its own identity and characteristics, such as:
+- Internal cylinder ID.
+- Manufacturer or supplier serial number, where available.
+- Verified tare mass.
+- Nominal or rated LPG fill quantity, where known.
+- Status: active, reserve, empty, awaiting pickup, removed, or otherwise defined.
+- Relevant notes and history.
+
+A cylinder may be placed on one station today and another station later. A station may measure many cylinders over its lifetime.
+
+4.3 Assignment history
+
+The relationship between station and cylinder should be represented as a time-bounded assignment, not as a permanent one-to-one database field.
+
+An assignment has at least:
+- station_id
+- cylinder_id
+- started_at
+- ended_at (nullable while currently active)
+
+This allows the system to answer: which cylinder was on this station when a particular measurement was recorded?
+
+Measurements should be associated with the assignment that was active at measurement time. A cylinder replacement must create an inventory/assignment event rather than silently overwriting the old cylinder ID.
+
+4.4 Appliance attribution limitation
+
+An important limitation must be understood and stated plainly.
+
+If one cylinder supplies several appliances through a shared gas line, the weighing platform measures the aggregate mass loss of that cylinder. It cannot determine how much LPG was used by the tandoor, fryer, burner, or another appliance individually.
+
+Calling a station "Fryer" does not make the platform an appliance-level flow meter. The label describes the operational station or intended association, not a physically isolated gas measurement.
+
+True appliance-level attribution may require one or more of:
+- Separate cylinder supplies dedicated to individual appliances.
+- Appropriate flow measurement for each appliance branch.
+- Instrumented appliance controls or runtime data.
+- A carefully validated model that estimates use from appliance schedules, recipes, transactions, or operating conditions.
+
+Any model-based attribution would be an estimate, not a direct measurement, and must be labelled accordingly.
+
+4.5 Organisation hierarchy
+
+The intended product may support multiple businesses and multiple restaurant locations. A useful logical hierarchy is:
+
+Organisation / restaurant group
+    -> Restaurant location
+        -> Station
+            -> Current cylinder assignment
+        -> Other station(s)
+            -> Current cylinder assignment
+
+For example, one restaurant group could have a Chennai location and another city location. Each location could have multiple stations. An operations manager could inspect the total inventory across all sites while a kitchen manager sees only the relevant restaurant.
+
+This hierarchy is a proposed product model. Authentication, roles, permissions, and multi-tenancy rules must be implemented before it can be treated as a secure multi-customer platform.
+
+4.6 Phase 1 and Phase 2 deployment strategy
+
+Phase 1:
+- One real physical station.
+- Additional virtual stations represented in software.
+- A backend that already understands multiple station IDs.
+- Synthetic data for other cylinders or locations, clearly labelled simulated.
+
+Phase 2:
+- Multiple physical stations.
+- Real measurements from separate cylinders.
+- Real inventory aggregation across the site.
+- A multi-station pilot.
+
+This lets the software architecture support the eventual network without requiring the project to build every physical unit before demonstrating the platform.
+
+
+======================================================================
+5. SYSTEM ARCHITECTURE
+======================================================================
+
+5.1 Overall logical architecture
+
+The proposed end-to-end system has the following layers:
+
+A. Physical layer
+   Cylinder, platform, four load cells, wiring, HX711, enclosure and power.
+
+B. Edge/firmware layer
+   ESP32 reads sensor values, filters them, performs basic validation, maintains IDs and timestamps, and handles network communication.
+
+C. Transport layer
+   Wi-Fi and an application protocol such as HTTPS for the initial prototype, with MQTT as a possible later option.
+
+D. Backend layer
+   FastAPI receives device measurements, validates them, associates them with known stations and assignments, and exposes data to the dashboard.
+
+E. Data layer
+   PostgreSQL stores organisations, locations, stations, cylinders, assignments, measurements, events, forecasts and alerts.
+
+F. Analytics layer
+   Python computes consumption estimates, depletion baselines, demand forecasts, anomaly indicators and model evaluation metrics.
+
+G. Presentation layer
+   A web dashboard displays live or recent values, stock, history, alerts, forecast ranges and device status.
+
+H. Simulation and testing layer
+   Python creates restaurant activity and sensor streams; Wokwi can be used to test ESP32 firmware behaviour in a virtual environment.
+
+5.2 Edge hardware
+
+Proposed components:
+- ESP32 DevKit V1.
+- Four load cells arranged as a platform.
+- HX711 module.
+- Stable mechanical base and top plate.
+- Suitable wiring and connectors.
+- Power supply appropriate to the actual modules and electrical design.
+- Enclosure and cable strain relief.
+- Optional temperature sensors for later experiments.
+
+The ESP32 DevKit V1 exists in different board layouts and pin configurations. The user has not yet confirmed whether the exact board is a 30-pin or 38-pin variant. Pin names and physical positions must therefore be checked on the actual board before wiring.
+
+An illustrative earlier pin assignment was:
+- HX711 DT/DOUT -> ESP32 GPIO16.
+- HX711 SCK/CLK -> ESP32 GPIO17.
+- Power and ground connected according to the module specifications.
+
+This is an illustrative software/pin plan, not a confirmed pinout for the user's physical assembly. GPIO availability, boot-strapping considerations, board pin labels, voltage compatibility and the HX711 module's electrical requirements must be checked before use.
+
+Do not assume that every HX711 breakout board can safely be powered or logically interfaced in the same way. Check its datasheet or vendor documentation.
+
+5.3 Firmware responsibilities
+
+The ESP32 firmware should be divided into manageable modules rather than written as one large loop.
+
+Suggested modules:
+- Sensor interface: read HX711 or a simulated sensor source.
+- Calibration: apply validated calibration parameters.
+- Filtering: produce stable measurements.
+- Validation: check range, instability, stale data, sensor errors and discontinuities.
+- Device identity: maintain station_id and firmware_version.
+- Cylinder assignment context: use the currently configured cylinder ID or receive assignment state from the backend, with a deliberate offline strategy.
+- Clock: synchronize time using NTP when online; retain timing information across interruptions as needed.
+- Communication: send measurements and handle retries.
+- Offline buffer: retain unsent measurements when connectivity fails.
+- Diagnostics: expose sensor state, Wi-Fi state, uptime, firmware version and last successful send.
+
+A good firmware design separates the sensor interface from the rest of the application. A simulated source and a physical HX711 source should implement the same conceptual interface, allowing the data pipeline and communication logic to remain largely unchanged when moving from simulation to real hardware.
+
+5.4 Communication
+
+For the first prototype, HTTPS POST requests to a FastAPI backend are a straightforward approach. They make the request/response behaviour easy to inspect and debug.
+
+MQTT may become useful when there are many devices, frequent telemetry updates, asynchronous device messaging, or a need for publish/subscribe patterns. It need not be introduced prematurely.
+
+Whichever protocol is used, design for:
+- Device authentication.
+- Transport encryption when communicating over untrusted networks.
+- Retry behaviour.
+- Duplicate message handling.
+- Network loss.
+- Server validation.
+- Versioned payloads.
+- Clear timestamps.
+
+A device should not assume that a successful local Wi-Fi connection means its measurement has been stored by the backend.
+
+5.5 Backend
+
+Recommended initial backend: Python FastAPI.
+
+Responsibilities:
+- Receive measurement requests.
+- Authenticate the device.
+- Validate required fields and plausible values.
+- Verify that station and cylinder references are valid.
+- Record both measured_at and received_at.
+- Prevent duplicate submissions from creating unintended duplicate data.
+- Store measurement quality and device metadata.
+- Expose API endpoints for the dashboard.
+- Run or schedule analytics jobs.
+- Manage inventory events and cylinder assignment changes.
+- Return clear errors to devices and clients.
+
+Keep business logic out of the frontend. The dashboard should request values from the backend rather than calculate authoritative inventory from arbitrary browser-side assumptions.
+
+5.6 Database
+
+PostgreSQL is a sensible first database because it supports relational data and transactional operations needed for station/cylinder assignments and inventory events.
+
+TimescaleDB could be considered later if measurement volume, time-series query performance, retention, or compression requirements justify it. It is not required merely because the project stores timestamps.
+
+5.7 Frontend
+
+React is a proposed choice for a web dashboard. A simpler frontend could be used for the first demonstration if that reduces development effort.
+
+The dashboard should be designed around user questions rather than technology demonstrations. The first screen may show:
+- Total estimated usable LPG at the selected restaurant.
+- A list of stations and their assigned cylinders.
+- Current remaining-mass estimate and last update time.
+- Status of each station: online, stale, offline, or faulted.
+- A clear distinction between measured values, manual entries, and simulated values.
+- Low-stock or nearing-depletion warnings.
+
+Selecting a cylinder or station could expose:
+- Historical mass chart.
+- Consumption rate over selected intervals.
+- Recent inventory events.
+- Forecast and its uncertainty.
+- Measurement quality and communication status.
+
+A multi-location view could aggregate stock at organisation level while retaining the ability to drill down to one restaurant and one station.
+
+
+======================================================================
+6. DATA MODEL AND DATABASE DESIGN
+======================================================================
+
+The following is a proposed starting schema. It is a conceptual design, not a claim that database migrations or tables already exist.
+
+6.1 organisations
+
+Purpose: represent a restaurant group or customer account.
+
+Possible fields:
+- id
+- name
+- created_at
+- status
+
+6.2 restaurants
+
+Purpose: represent a physical restaurant or operational location.
+
+Possible fields:
+- id
+- organisation_id
+- name
+- address or location metadata
+- timezone
+- created_at
+- status
+
+6.3 stations
+
+Purpose: represent a persistent weighing device/platform.
+
+Possible fields:
+- id
+- restaurant_id
+- label
+- status
+- hardware_version
+- firmware_version
+- installed_at
+- last_seen_at
+- created_at
+
+The station ID belongs to the physical station, not the cylinder currently placed on it.
+
+6.4 cylinders
+
+Purpose: represent an individual physical LPG cylinder.
+
+Possible fields:
+- id
+- organisation_id or supplier/customer scope
+- serial_number, where available
+- tare_mass_kg
+- rated_fill_kg
+- supplier or cylinder type metadata
+- status
+- created_at
+
+Tare mass and rated fill must be distinct fields. Do not infer one from the other.
+
+6.5 station_assignments
+
+Purpose: record which cylinder was on which station during a time interval.
+
+Possible fields:
+- id
+- station_id
+- cylinder_id
+- started_at
+- ended_at
+- assigned_by
+- notes
+
+The database should prevent overlapping active assignments for the same station unless a deliberate design supports multiple simultaneous cylinders, which the current platform concept does not.
+
+6.6 measurements
+
+Purpose: store timestamped readings from the weighing station.
+
+Possible fields:
+- id
+- station_id
+- cylinder_id
+- measured_at
+- received_at
+- gross_mass_kg
+- estimated_lpg_mass_kg, optional derived value or calculated view
+- surface_temp_c, nullable
+- ambient_temp_c, nullable
+- quality_flag
+- raw_or_filtered indicator
+- device_sequence_number or idempotency key
+- firmware_version
+
+The measurement's cylinder_id should correspond to the valid assignment at measured_at. If the device has no reliable cylinder assignment, store the measurement with an explicit unknown/unassigned state rather than attach it to the wrong cylinder.
+
+6.7 inventory_events
+
+Purpose: record meaningful events that change inventory interpretation.
+
+Possible fields:
+- id
+- restaurant_id
+- station_id, nullable
+- cylinder_id, nullable
+- event_type
+- event_time
+- mass_before_kg
+- mass_after_kg
+- recorded_by
+- notes
+
+Possible event types:
+- cylinder_assigned
+- cylinder_removed
+- cylinder_replaced
+- refill_recorded
+- cylinder_marked_empty
+- cylinder_moved
+- manual_stock_adjustment
+- sensor_calibration
+- station_maintenance
+
+The exact event vocabulary can be refined as the product becomes clearer.
+
+6.8 consumption_intervals
+
+Purpose: store calculated consumption over useful windows.
+
+Possible fields:
+- id
+- cylinder_id
+- station_id
+- start_time
+- end_time
+- start_mass_kg
+- end_mass_kg
+- consumed_kg
+- rate_kg_per_hour
+- quality_status
+- calculation_version
+
+This table may be materialised for convenience or computed from measurements. The system should retain the original measurements so calculated consumption can be recomputed if the algorithm changes.
+
+6.9 forecasts
+
+Purpose: store generated prediction results.
+
+Possible fields:
+- id
+- cylinder_id or restaurant_id
+- generated_at
+- target_time or forecast_horizon
+- predicted_remaining_kg
+- predicted_consumption
+- predicted_empty_at, nullable
+- lower_bound / upper_bound or prediction interval
+- model_name
+- model_version
+- input_window
+- confidence/quality metadata
+
+Avoid presenting a forecast as an exact guaranteed empty time. A prediction interval or range is preferable where uncertainty can be quantified.
+
+6.10 alerts
+
+Purpose: store warnings and their acknowledgement state.
+
+Possible fields:
+- id
+- restaurant_id
+- station_id, nullable
+- cylinder_id, nullable
+- alert_type
+- severity
+- created_at
+- acknowledged_at
+- resolved_at
+- status
+- message
+
+Alerts should be traceable to the readings, rules or model version that generated them.
+
+6.11 users and access control
+
+A production-capable multi-restaurant application will also need users, roles, and permissions. Example roles might include organisation administrator, restaurant manager, and read-only operator. These are design possibilities, not implemented features.
+
+
+======================================================================
+7. MEASUREMENTS, CONSUMPTION, AND INVENTORY MATHEMATICS
+======================================================================
+
+7.1 Estimated LPG remaining
+
+Let G_i(t) be the measured gross mass of cylinder i and T_i its verified tare mass.
+
+    L_i(t) = G_i(t) - T_i
+
+The result should be checked against physically plausible bounds. For example, a negative LPG mass is not a valid ordinary inventory value; it indicates an incorrect tare, calibration problem, wrong cylinder assignment, sensor fault, or another data issue. A value above plausible fill capacity should also be reviewed.
+
+Do not silently clamp impossible values and pretend they are valid. Preserve the original reading, flag it, and make the reason visible in diagnostics.
+
+7.2 Consumption over an interval
+
+If the LPG mass changes from m_start to m_end over a valid interval:
+
+    C = m_start - m_end
+
+where C is the estimated LPG consumed in kilograms.
+
+For an interval duration delta_t measured in hours:
+
+    r = C / delta_t
+
+where r is the average consumption rate in kg/hour.
+
+This is an interval average, not necessarily the instantaneous burn rate.
+
+7.3 Why not differentiate every raw sample?
+
+Directly calculating the difference between adjacent noisy measurements and dividing by a tiny time interval can produce wildly unstable rates. A small sensor fluctuation may look like a large instantaneous consumption spike.
+
+Use stable measurements and an interval of meaningful duration. Reject or isolate periods affected by cylinder handling, platform movement, recalibration, or sensor faults.
+
+7.4 Depletion baseline
+
+A simple baseline estimate is:
+
+    estimated_time_remaining = L(t) / r_hat
+
+where:
+- L(t) is estimated LPG remaining.
+- r_hat is an estimated recent consumption rate in kg/hour.
+
+This is only a rough baseline. It assumes the future consumption rate remains approximately like the chosen historical rate. That assumption may fail when the restaurant changes operating hours, demand, menu, appliance use, or service volume.
+
+If r_hat is zero, negative, unreliable, or based on too little data, the system should not generate a confident finite depletion time. It should show insufficient data, low recent use, or another honest status.
+
+7.5 Total restaurant inventory
+
+For a restaurant with n cylinders whose contents are currently known and usable:
+
+    I(t) = sum from i=1 to n of L_i(t)
+
+The system must define which cylinders count as usable stock. A cylinder awaiting pickup, disconnected, empty, quarantined, or otherwise unavailable may need to be excluded from usable inventory even if it physically contains some residual LPG.
+
+Inventory should distinguish:
+- Active cylinders.
+- Reserve cylinders.
+- Empty/near-empty cylinders.
+- Cylinders awaiting supplier pickup.
+- Ordered but not yet delivered stock.
+- Manually entered stock.
+- Physically measured stock.
+- Simulated stock during a demo.
+
+If only one station is physically measured, the dashboard must not imply that every cylinder at the restaurant has been measured. Other values may be manually entered estimates or simulated test values and must be labelled accordingly.
+
+7.6 Cylinder replacement and discontinuity handling
+
+A sudden jump in gross mass may mean:
+- The cylinder was replaced.
+- A cylinder was removed or placed on the platform.
+- The platform was moved or disturbed.
+- The cylinder was incorrectly assigned.
+- The sensor or wiring faulted.
+- The platform experienced a sudden load change.
+
+A mass discontinuity is not automatically consumption and is not automatically a refill. The event should trigger a check or workflow. Once the cylinder change is confirmed, end the old assignment and create a new one. Do not calculate consumption across the replacement boundary as though the same cylinder remained in place.
+
+7.7 Event-aware consumption calculation
+
+For each valid cylinder assignment:
+- Identify a continuous measurement period.
+- Exclude periods with invalid sensor quality.
+- Exclude or segment cylinder handling and replacement events.
+- Compute consumption only across valid endpoints.
+- Keep the calculation's method/version traceable.
+
+This prevents a cylinder swap from being misinterpreted as a large refill, negative consumption, or impossible appliance usage.
+
+
+======================================================================
+8. RESTAURANT AND SENSOR SIMULATION
+======================================================================
+
+8.1 Why simulation is useful
+
+AeroDose needs data to exercise the backend, dashboard, inventory logic, and forecasting pipeline. At the beginning of the project, real sensor data may be scarce because the physical weighing device is not yet calibrated or operational.
+
+A simulator can generate controlled synthetic data for development and demonstration. It can create a realistic-looking sequence of events, including changing customer demand, appliance usage, cylinder mass loss, sensor noise, outages, and cylinder replacement.
+
+Simulation is valuable for:
+- Testing API payloads.
+- Testing multiple station IDs.
+- Testing multi-location dashboards.
+- Testing database relationships.
+- Testing cylinder replacement logic.
+- Developing charts.
+- Training preliminary models on known synthetic behaviour.
+- Demonstrating how forecasts respond when operating conditions change.
+
+But synthetic data is not proof of real-world accuracy. A model trained and tested only on synthetic data may learn the simulator's assumptions rather than real restaurant behaviour. It must later be compared with real measurements and actual operational data.
+
+8.2 Proposed simulation layers
+
+A. Customer/activity generator
+- Generate customer arrivals or transaction volume over time.
+- Include time-of-day patterns.
+- Include weekday/weekend differences.
+- Optionally include holidays, events, and unusual rush periods.
+- Allow quiet periods and random variation.
+
+A Poisson arrival process can be used as a starting approximation for customer arrivals, with a time-varying arrival rate. It is a simplification. Actual restaurant traffic may be bursty, correlated, reservation-driven, delivery-driven, or otherwise non-Poisson.
+
+B. Appliance activity generator
+- Represent appliances such as burners, tandoors, fryers, griddles, or other LPG-consuming equipment.
+- Generate operating schedules or utilisation values.
+- Vary usage by meal period, day, demand and operating policy.
+
+C. LPG consumption model
+
+For a simple simulated appliance j:
+- P_j = assumed LPG consumption rate when fully active, in kg/hour.
+- u_j(t) = utilisation fraction at time t, between 0 and 1.
+- delta_t = simulation time interval in hours.
+
+Then a simplified consumption estimate is:
+
+    delta_m = delta_t * sum_j(P_j * u_j(t))
+
+This is a deliberately simplified model. Real appliance consumption may depend on burner size, gas pressure, control setting, combustion conditions, duty cycle, maintenance, and operating practice. The parameters must eventually be measured or based on credible equipment data.
+
+D. Cylinder state
+- Maintain the simulated remaining LPG mass.
+- Subtract simulated consumption.
+- Trigger an empty/low threshold if configured.
+- Simulate removal and replacement.
+- Record the exact ground-truth mass before and after each interval.
+
+E. Sensor model
+- Add random measurement noise.
+- Add slow drift.
+- Add occasional outliers.
+- Simulate missing readings.
+- Simulate stuck readings.
+- Simulate unstable measurements while the cylinder/platform is being handled.
+- Simulate offline communication and delayed uploads.
+
+The simulator should keep the actual true mass separate from the noisy observed sensor measurement. This separation is essential for evaluating estimation and forecasting algorithms honestly.
+
+8.3 Example scenarios to simulate
+
+Normal day:
+- Regular meal-period demand.
+- Stable appliance schedule.
+- Ordinary sensor noise.
+
+Weekend rush:
+- Higher customer volume during selected periods.
+- Increased appliance activity.
+- Faster depletion than the weekday baseline.
+
+Holiday/event rush:
+- An unusual surge in traffic.
+- A change in demand relative to ordinary calendar patterns.
+
+Sensor drift:
+- Gradual change in observed readings despite the true mass following its normal path.
+
+Missing sensor data:
+- ESP32 disconnects or stops uploading for a period.
+- Backend receives a gap and must mark the latest measurement stale.
+
+Cylinder replacement:
+- Old cylinder removed.
+- New cylinder assigned.
+- Gross mass changes sharply.
+- Consumption calculation is segmented at the event.
+
+Delayed delivery:
+- The cylinder becomes low.
+- Replacement stock is not available immediately.
+- Dashboard can show risk to usable inventory.
+
+Unusual consumption:
+- Consumption rises compared with the historical operating pattern.
+- The system flags an anomaly for investigation, not a confirmed leak.
+
+Multiple stations:
+- Several station IDs upload to one backend.
+- One restaurant has active and reserve stations.
+- Another restaurant contributes its own inventory.
+
+8.4 Suggested generated files
+
+The simulator could write separate CSV files such as:
+
+restaurant_activity.csv
+- timestamp
+- restaurant_id
+- customer_count or transaction_count
+- day_of_week
+- is_holiday
+- event_flag
+- operating_status
+
+appliance_activity.csv
+- timestamp
+- restaurant_id
+- appliance_id
+- appliance_type
+- utilisation
+- operating_status
+
+cylinder_measurements.csv
+- timestamp
+- restaurant_id
+- station_id
+- cylinder_id
+- true_lpg_mass_kg
+- true_gross_mass_kg
+- observed_gross_mass_kg
+- filtered_gross_mass_kg
+- sensor_quality
+- surface_temp_c, optional
+- ambient_temp_c, optional
+
+inventory_events.csv
+- event_time
+- restaurant_id
+- station_id
+- old_cylinder_id
+- new_cylinder_id
+- event_type
+- mass_before_kg
+- mass_after_kg
+
+These are proposed schemas and can be changed as the implementation develops.
+
+8.5 Candidate repository structure
+
+A possible project structure is:
+
+aerodose/
+    simulator/
+        restaurant.py
+        customers.py
+        appliances.py
+        lpg_consumption.py
+        cylinders.py
+        inventory.py
+        sensor_noise.py
+        scenarios.py
+    firmware/
+        src/
+        include/
+        platformio.ini or other build configuration
+    backend/
+        main.py
+        models.py
+        schemas.py
+        database.py
+        services/
+    forecasting/
+        baseline.py
+        demand_model.py
+        depletion_model.py
+        evaluation.py
+    dashboard/
+        src/
+    data/
+        generated/
+        reference/
+    docs/
+        architecture.md
+        calibration.md
+
+This is an organisational suggestion, not an existing verified repository layout.
+
+
+======================================================================
+9. WOKWI, ESP32 EMULATION, AND VIRTUAL STATIONS
+======================================================================
+
+9.1 Role of Wokwi
+
+Wokwi can be used to develop and test embedded firmware in a simulated environment before relying on the physical ESP32 board. It is useful for testing program structure, GPIO logic, serial output, timing, Wi-Fi behaviour and communication to an external service where supported by the chosen simulation setup.
+
+Wokwi is not a perfect physical substitute for the actual weighing platform. It cannot prove the mechanical behaviour of the four load cells, real-world calibration, long-term drift, actual electrical noise, or safety of the finished hardware.
+
+9.2 HX711 simulation consideration
+
+Do not assume that a ready-made HX711 component is available and behaves exactly like the physical module in every Wokwi configuration. Verify the current component support before building a design around it.
+
+Possible workarounds:
+- Use a software-defined sensor source in the firmware for the simulation build.
+- Use a potentiometer or another supported input to represent changing sensor values.
+- Build a custom Wokwi chip if necessary and if the extra effort is justified.
+- Bypass the embedded sensor emulation entirely and let a Python virtual device send equivalent measurement payloads to the backend.
+
+The best route depends on what the demonstration needs to prove. If the goal is to show that ESP32 firmware can transmit data, Wokwi is useful. If the goal is to test restaurant demand modelling, a Python simulator is usually more direct. If the goal is to test the actual weighing mechanism, physical hardware and reference weights are necessary.
+
+9.3 Python virtual stations
+
+The backend should identify devices by station_id, not by whether a device is physical or simulated. A Python program can emulate several stations and send readings to the same API.
+
+During development, simulated devices should have an unmistakable marker such as:
+- environment = simulation
+- device_type = virtual
+- is_simulated = true
+
+The dashboard must not mix simulated stock with real stock without a visible distinction.
+
+9.4 Proposed demonstration pipeline
+
+One possible demonstration is:
+
+Python restaurant simulator
+        -> synthetic activity and ground-truth LPG consumption
+        -> virtual sensor values
+        -> Wokwi ESP32 firmware or Python virtual station
+        -> FastAPI backend
+        -> PostgreSQL
+        -> dashboard
+        -> forecast and model evaluation
+
+Not every simulated station needs to be represented by a separate Wokwi instance. Python virtual devices may be much more efficient for simulating many stations. Wokwi can represent one illustrative embedded endpoint while the simulator drives a larger set of virtual stations.
+
+9.5 What the emulation proves and does not prove
+
+It may demonstrate:
+- A defined device message format.
+- Device identity.
+- Wi-Fi or network communication in the simulation environment.
+- Backend ingestion.
+- Database recording.
+- Dashboard updates.
+- Multi-station aggregation.
+- Forecasting logic over synthetic time series.
+
+It does not establish:
+- Physical load-cell accuracy.
+- Correct calibration.
+- Real cylinder tare accuracy.
+- Mechanical stability.
+- Real-world power consumption.
+- Long-term reliability.
+- Safe installation in the intended LPG environment.
+
+
+======================================================================
+10. ML, FORECASTING, AND ANALYTICS STRATEGY
+======================================================================
+
+AeroDose has several different analytical tasks. They should not be collapsed into one vague promise of "AI prediction".
+
+10.1 Task A: estimate consumption
+
+The first task is to calculate or estimate how much LPG was consumed during a valid interval. This initially comes from the measured mass difference, after filtering and event handling.
+
+This is primarily a measurement/data-processing problem, not necessarily a machine-learning problem.
+
+10.2 Task B: predict cylinder depletion
+
+The next task is to predict when a particular cylinder may reach a defined low or empty threshold.
+
+A simple baseline uses current estimated LPG and a recent average consumption rate. It is easy to explain and should be implemented before advanced ML.
+
+A better approach predicts future consumption over successive time intervals using features such as:
+- Time of day.
+- Day of week.
+- Recent measured consumption.
+- Recent demand or transaction volume.
+- Operating hours.
+- Appliance schedules or estimated utilisation.
+- Holiday/event indicators.
+- Weather, if evidence suggests it matters and reliable data is available.
+
+The model can generate future expected consumption, which is accumulated until it reaches the cylinder's remaining usable LPG. This produces an estimated depletion horizon or interval.
+
+10.3 Task C: forecast restaurant-level LPG demand
+
+This is different from predicting one cylinder's empty time. Restaurant-level demand may involve multiple cylinders, stations, reserve stock, and unmeasured or manually entered inventory.
+
+A demand model could forecast the expected LPG consumption for a restaurant over the next day, week, or another operational horizon. The stock-planning layer can compare that forecast with usable inventory and delivery lead time.
+
+10.4 Baseline before ML
+
+Implement the following in order:
+1. A recent moving-average consumption rate.
+2. A time-of-day/day-of-week baseline.
+3. A regression model with relevant operational features.
+4. Random Forest or gradient-boosting models if there is enough data.
+5. More advanced models only if they measurably improve performance.
+
+Possible future choices include XGBoost or LightGBM, but no particular model is inherently best without an appropriate dataset and evaluation.
+
+Deep learning is not the recommended starting point. It adds complexity and data requirements without guaranteeing better forecasts.
+
+10.5 Model inputs and data sources
+
+Potential inputs include:
+- Historical cylinder mass and consumption.
+- Time and calendar features.
+- Restaurant operating hours.
+- POS transaction or sales volume.
+- Customer traffic.
+- Menu/recipe mix.
+- Appliance schedules or runtime estimates.
+- Public holiday and local event indicators.
+- Weather information.
+- Delivery schedule and lead time.
+- Supplier price or procurement history.
+
+These are possible explanatory variables. Their inclusion should be justified by data availability, data quality, privacy, and measured predictive value. For example, holidays may be useful features in some locations and irrelevant in others. The project should test whether a feature improves out-of-sample forecasts rather than assume that it does.
+
+10.6 Temperature as an experimental feature
+
+The discussions considered measuring cylinder surface temperature and ambient temperature.
+
+LPG withdrawal and evaporation can affect cylinder temperature, so thermal information might contain useful context. However, temperature may also depend on ambient conditions, airflow, cylinder geometry, sunlight, contact conditions, and sensor placement.
+
+Therefore:
+- Weight should remain the primary measure of remaining mass.
+- Temperature should be treated as an experimental auxiliary feature.
+- Compare a weight-only model with a weight-plus-time model and a weight-plus-temperature model.
+- Test on held-out real data.
+- Do not claim temperature enables accurate LPG level sensing until evidence supports it.
+
+10.7 Anomaly detection
+
+The system may flag:
+- Sudden unexpected mass changes.
+- Consumption rate outside the learned or configured operating range.
+- Stale or missing readings.
+- Unstable sensors.
+- Repeated identical readings that may indicate a stuck sensor.
+- Measurements outside physically plausible bounds.
+
+An anomaly is a signal requiring investigation. An unusual increase in mass loss does not prove a gas leak. It could reflect higher demand, a cylinder change, an incorrect assignment, a sensor fault, platform movement, or another cause.
+
+Do not market the system as a gas-leak detector unless a separate, suitable gas-detection system is designed, validated, and certified for the intended application. That is outside the current scope.
+
+10.8 Evaluation and prevention of data leakage
+
+For time-series forecasting, train/test splitting must respect time.
+
+Use chronological splits, for example:
+- Earlier dates for training.
+- A later period for validation/model selection.
+- The latest held-out period for final evaluation.
+
+Randomly shuffling time-series rows can leak future patterns into the training set and produce overly optimistic metrics.
+
+Possible metrics:
+- MAE for interval consumption forecasts.
+- RMSE where large errors should be penalised more strongly.
+- Depletion-time error, with care around censored or interrupted cases.
+- Stockout prediction performance.
+- Missed-alert and false-alert rates.
+- Prediction-interval coverage.
+- Error by restaurant, day type, and demand regime.
+
+The model should be compared against simple baselines. A complex model that fails to beat a moving average is not an improvement.
+
+10.9 Prediction intervals and honesty
+
+A forecast should not imply certainty. It may show a central estimate and a plausible interval, or a range such as an estimated depletion window. The width of the interval should reflect the quality and amount of data.
+
+If there is insufficient history, the interface should explicitly say so. It is preferable to show "not enough data for a reliable estimate" than to display a highly specific but unjustified timestamp.
+
+
+======================================================================
+11. LIVE DEMONSTRATION OF A MODEL LEARNING
+======================================================================
+
+The project discussions considered a demonstration in which virtual sensor readings arrive, a model makes predictions, actual simulated outcomes are revealed, and the model updates over time.
+
+A sound demonstration sequence is:
+
+1. Generate an initial block of synthetic observations.
+2. Train an initial model on those observations.
+3. Predict consumption or remaining mass for the next interval.
+4. Let the simulator advance and reveal the actual outcome for that interval.
+5. Compare the prediction with the known simulated truth.
+6. Add the newly labelled observation to the training history.
+7. Retrain or update the model at a defined cadence.
+8. Generate the next prediction.
+9. Display the actual-versus-predicted trace, error history, and model version.
+
+This demonstrates a feedback loop between new data and model updates.
+
+Do not imply that the model has become intelligent merely because the chart moves. Show:
+- Which observations were used for training.
+- Which interval was predicted before its outcome was known.
+- The actual simulated outcome.
+- The error for that prediction.
+- When the model was updated.
+- The validation data and metric.
+
+Do not artificially force error to decrease. Some new observations should make the prediction worse, especially when a demand regime changes. That is an honest and useful demonstration of model limitations.
+
+Retraining a complex model from scratch after every single sensor reading is not necessary. A periodic batch update or a simple online-learning method can be explored later. The initial demonstration should favour transparency over sophistication.
+
+
+======================================================================
+12. REAL-WORLD DATA AND EXTERNAL DATASETS
+======================================================================
+
+12.1 The LPG-specific data gap
+
+Public restaurant datasets may contain transactions, sales, menu items, customer counts, or business operations. They generally should not be assumed to contain actual LPG cylinder mass or appliance-level LPG consumption.
+
+Consequently, external restaurant datasets can help model demand patterns, but they are not a substitute for real LPG measurements.
+
+12.2 Previously discussed candidate resources
+
+The following resources were mentioned as possible starting points. Their current availability, licence, schema, completeness, and relevance should be checked before use. They should not be described as verified sources of LPG measurements:
+
+- KitchenSim synthetic restaurant operations dataset:
+  https://huggingface.co/datasets/Vita-Mojo/kitchensim-v1
+
+- Restaurant sales demand forecasting repository:
+  https://github.com/arrjunn/Restaurant-Sales-Demand-Forecasting-Using-Apache-Spark-MLlib
+
+- Restaurant transaction analysis repository:
+  https://github.com/thejtrainey/restaurant-transaction-analysis
+
+- Restaurant sales forecasting paper:
+  https://www.mdpi.com/2504-4990/4/1/6
+
+- SimPy discrete-event simulation documentation:
+  https://simpy.readthedocs.io/en/stable/
+
+These are candidate resources, not endorsements and not verified project dependencies. Inspect the original source and licence before incorporating code or data.
+
+12.3 Best source of real LPG data
+
+The eventual best source is a carefully instrumented pilot in which actual cylinder mass is recorded over time alongside relevant context, subject to operational permission and safety review.
+
+Useful pilot records might include:
+- Station and cylinder identity.
+- Verified tare mass.
+- Time-stamped gross mass.
+- Calibration information.
+- Cylinder replacement and refill times.
+- Restaurant operating hours.
+- Optional POS transaction or customer-volume summaries.
+- Appliance schedules or operating observations.
+- Delivery lead time.
+- Environmental and sensor-quality metadata.
+
+Data collection should be designed from the beginning so future model evaluation is possible. Record timestamps consistently and preserve event labels.
+
+
+======================================================================
+13. TIMEKEEPING, OFFLINE OPERATION, AND DEVICE RELIABILITY
+======================================================================
+
+13.1 Timekeeping on ESP32
+
+The ESP32 can keep time while powered and can use network time synchronisation, commonly NTP, to obtain wall-clock time when connected to the network.
+
+However, the device should not assume it can preserve a trustworthy wall-clock timestamp through every full power-loss scenario without an appropriate time-retention strategy.
+
+Possible approach:
+- Synchronise with NTP when Wi-Fi is available.
+- Track monotonic elapsed time for intervals during a powered session.
+- Consider an external battery-backed RTC such as a DS3231 if wall-clock retention through power loss is needed.
+- Record a time-synchronisation status or uncertainty indicator.
+
+An external RTC is a possible option, not a confirmed required component.
+
+13.2 Measured time versus received time
+
+Store two timestamps:
+- measured_at: when the device says the measurement was taken.
+- received_at: when the backend received it.
+
+These can differ when the device is offline and uploads buffered measurements later.
+
+The backend should not rewrite old measurements as though they happened at upload time.
+
+13.3 Offline buffering
+
+If the network becomes unavailable, the station should ideally retain unsent measurements locally and transmit them after reconnecting.
+
+The implementation needs:
+- A bounded buffer.
+- Stable sequence numbers or unique IDs.
+- Retry logic.
+- Duplicate detection at the backend.
+- A defined policy when storage fills.
+- A way to identify gaps or dropped measurements.
+
+ESP32 flash may be used cautiously for a small buffer, but write frequency, wear, available space, and power-loss behaviour should be considered. The right buffering strategy depends on sampling and upload frequency.
+
+13.4 Device health indicators
+
+Useful diagnostics include:
+- Last successful measurement time.
+- Last successful upload time.
+- Wi-Fi connection state.
+- Backend response state.
+- Firmware version.
+- Sensor read success/failure.
+- Measurement stability.
+- Local buffer depth.
+- Device uptime and reset reason, where available.
+
+A dashboard should distinguish low LPG from a device that has stopped reporting. A stale reading must not look like a current live reading.
+
+
+======================================================================
+14. POWER AND ELECTRICAL DESIGN CONSIDERATIONS
+======================================================================
+
+The ESP32's Wi-Fi radio can consume considerably more power than a simple low-power sensor circuit. The power supply and enclosure must be selected for the complete system, not only the microcontroller.
+
+The discussions mentioned a controller enclosure model containing an ESP32, HX711 and an LM2596 buck converter. This should be treated as a conceptual electronics arrangement unless the actual wiring, ratings, thermal behaviour, protection, enclosure and power path have been verified.
+
+A proposed development path is:
+- Use a stable, appropriately rated low-voltage supply for bench testing.
+- Verify voltage and current requirements of every module.
+- Check regulator input range, output setting, current capability, heat dissipation and wiring.
+- Protect against shorts, reverse polarity and accidental disconnection as appropriate.
+- Keep strain relief and wiring secure.
+- Measure actual current draw in active and idle modes.
+- Consider a battery only after a reliable power budget is established.
+
+Deep sleep is not automatically beneficial. The HX711 and platform may need to settle, and continuous monitoring may be important. Test the effect of sleep/wake cycles on sensor settling time, missed readings and energy use before adopting it.
+
+
+======================================================================
+15. LPG SAFETY AND SCOPE BOUNDARIES
+======================================================================
+
+This section is a core project constraint, not a peripheral disclaimer.
+
+15.1 Non-invasive weighing concept
+
+The intended sensing method is external weighing. The project should not modify the cylinder, valve, regulator, or gas line as part of the current prototype.
+
+Do not drill, puncture, tap, open, modify, or add improvised pressure fittings to an LPG cylinder or its valve/regulator.
+
+15.2 Electrical equipment and hazardous environments
+
+Ordinary ESP32 boards, battery packs, connectors, relays, switches, buck converters and exposed wiring should not be assumed safe for use in an area where LPG may accumulate. Electrical equipment can present ignition risks through sparks, arcs, hot surfaces, static discharge, or faults.
+
+The final placement of electronics, power supplies, wiring and connectors requires competent review against the applicable LPG installation rules, hazardous-area requirements and relevant standards for the intended location.
+
+A non-invasive weighing design does not automatically make the entire installation safe.
+
+15.3 No current gas detection or automatic shutoff
+
+The present concept is not a gas-leak detector. It does not currently include a validated LPG gas sensor, valve-actuation system, automatic shutoff, whistle detector, or pressure sensor.
+
+A sudden consumption anomaly is not proof of a leak. The system may alert a user to investigate unusual mass loss, but it must not make a safety-critical diagnosis.
+
+15.4 No safety certification claim
+
+Do not claim the design is certified, explosion-proof, intrinsically safe, compliant with every relevant regulation, or fit for installation in a hazardous area unless the finished design has been assessed and the necessary evidence and approvals have been obtained.
+
+15.5 Safer project positioning
+
+For a student prototype, keep initial electronic testing in a controlled bench environment and keep electrical equipment away from potential gas-release zones. Any real-world deployment near LPG cylinders must be reviewed by competent people familiar with LPG systems and applicable local requirements.
+
+
+======================================================================
+16. PRODUCT FEATURES: CURRENT CONCEPT, FUTURE POSSIBILITIES, AND NON-GOALS
+======================================================================
+
+16.1 Core intended features
+
+The central product scope includes:
+- Non-invasive cylinder weighing.
+- Estimated remaining LPG calculation using known cylinder tare.
+- Persistent station identity.
+- Cylinder identity and assignment history.
+- Current inventory view.
+- Historical mass and usage charts.
+- Basic consumption rate estimation.
+- Simple depletion baseline.
+- Multi-station data ingestion.
+- Multi-restaurant organisation structure as the platform matures.
+- Device status and stale-data detection.
+- User-visible alerts and refill reminders.
+
+16.2 Later features that may be useful
+
+Potential extensions include:
+- Restaurant-level demand forecasting.
+- Supplier and delivery lead-time tracking.
+- Procurement planning.
+- LPG price tracking and cost analytics.
+- POS integration.
+- Sales/transaction volume context.
+- Calendar and public holiday features.
+- Menu and appliance schedule context.
+- More robust anomaly detection.
+- Mobile or messaging notifications.
+- More sophisticated stock planning across locations.
+
+These are future possibilities, not current implemented features.
+
+16.3 POS and restaurant software integration
+
+AeroDose should not try to become a complete POS or restaurant-management product. It can integrate with existing systems later if the required APIs, exports, permissions and data structures are available.
+
+The first priority is to make weighing, inventory records, station identity and basic forecasting work independently. Integrations should be added when they provide clear value and the data can be accessed reliably.
+
+16.4 Home automation and Matter
+
+Matter, Apple Home, Google Home, and Home Assistant were considered as possible integration directions. They are not core priorities for the current project.
+
+A weight/inventory device does not necessarily map naturally to a standard smart-home device category. A Home Assistant integration or bridge might be possible, but it would not replace the main backend and restaurant dashboard. Focus first on reliable sensing and data handling.
+
+
+======================================================================
+17. API DESIGN: A POSSIBLE FIRST CONTRACT
+======================================================================
+
+The following API paths were proposed as a starting point. They are not evidence of implemented endpoints.
+
+POST /api/v1/measurements
+    Receive a station measurement.
+
+POST /api/v1/cylinders
+    Register a cylinder and its known properties.
+
+POST /api/v1/cylinders/{id}/assign
+    Assign a cylinder to a station or create an assignment record.
+
+POST /api/v1/inventory/events
+    Record cylinder replacement, removal, refill, stock adjustment, etc.
+
+GET /api/v1/cylinders/{id}/status
+    Retrieve latest known status and estimated remaining LPG.
+
+GET /api/v1/cylinders/{id}/history
+    Retrieve historical measurements and derived consumption.
+
+GET /api/v1/cylinders/{id}/forecast
+    Retrieve depletion forecast and its uncertainty/metadata.
+
+GET /api/v1/restaurants/{id}/inventory
+    Retrieve inventory for a restaurant.
+
+GET /api/v1/restaurants/{id}/demand-forecast
+    Retrieve restaurant-level demand forecast.
+
+GET /api/v1/restaurants/{id}/alerts
+    Retrieve current and historical alerts.
+
+17.1 Example measurement payload (illustrative)
+
+A possible JSON message could contain:
+
+{
+  "schema_version": 1,
+  "station_id": "station-001",
+  "cylinder_id": "cylinder-014",
+  "measured_at": "2026-12-30T10:15:00+05:30",
+  "gross_mass_kg": 24.82,
+  "measurement_quality": "stable",
+  "firmware_version": "0.1.0",
+  "sequence_number": 1824,
+  "environment": "simulation"
+}
+
+This is an example contract only. The actual schema should use a proper authentication mechanism and may need device signatures/tokens, sensor temperature fields, calibration version, time-synchronisation status, and other metadata.
+
+17.2 API design principles
+
+- Version the API.
+- Validate types and units.
+- Use explicit units in field names where practical.
+- Distinguish measured data from derived data.
+- Distinguish real devices from virtual devices.
+- Make requests idempotent where possible.
+- Store measured_at and received_at separately.
+- Reject or flag invalid station/cylinder references.
+- Keep errors clear and actionable.
+- Avoid trusting an arbitrary device-supplied cylinder ID without checking the active assignment.
+
+
+======================================================================
+18. DEVELOPMENT ENVIRONMENT AND TOOLING
+======================================================================
+
+18.1 Embedded development
+
+Potential options include:
+- Arduino IDE or Arduino framework.
+- PlatformIO.
+- ESP-IDF.
+
+Arduino-style C++ may be the easiest route for a first HX711 prototype because of its accessible libraries and examples. ESP-IDF may offer more control and a more structured embedded development environment. The project should choose one for the first implementation rather than switching repeatedly.
+
+18.2 Python development
+
+Python can handle:
+- Restaurant simulation.
+- Sensor data generation.
+- Backend API using FastAPI.
+- Data cleaning and analysis.
+- Forecasting.
+- Evaluation and visualisation.
+
+Useful libraries may include pandas, NumPy, scikit-learn, and a plotting library. Install packages that are actually needed; do not try to install Python standard-library modules such as copy through pip.
+
+18.3 Database and local development
+
+A local PostgreSQL instance is suitable for early backend development. Docker may make repeatable local setup easier, but it is optional. A local database should have migrations and seed data so the system can be reproduced by another developer.
+
+18.4 Version control
+
+Use Git from the beginning. Keep firmware, backend, simulator and dashboard in a coherent repository or clearly linked repositories. Record the tested board, module versions, wiring, calibration data and API schema in documentation.
+
+18.5 Separate configurations
+
+Keep simulation and physical-device configurations distinct. For example:
+- SIMULATION mode uses a generated sensor source.
+- HARDWARE mode reads the actual HX711.
+
+Do not let a simulation default silently run on the physical station in a way that could make fake readings appear genuine.
+
+
+======================================================================
+19. DEVELOPMENT ROADMAP: RECOMMENDED SEQUENCE
+======================================================================
+
+The order matters. Building sophisticated ML before obtaining trustworthy measurements would create a polished prediction layer on top of uncertain inputs.
+
+PHASE 0 - Freeze the first prototype scope
+
+Goals:
+- Confirm exact ESP32 DevKit V1 board variant.
+- Identify exact load-cell and HX711 modules.
+- Confirm rated load capacity and mechanical arrangement.
+- Confirm the intended cylinder and platform mass range.
+- Decide whether the first prototype measures one cylinder at a time.
+- Document the wiring and power plan.
+
+Deliverables:
+- Bill of materials.
+- Wiring diagram.
+- Pin assignment checked against the board.
+- Basic mechanical sketch.
+- Initial test plan.
+
+PHASE 1 - Make one physical weighing station work
+
+Goals:
+- Read HX711 data from the actual load cells.
+- Confirm correct wiring and stable readings.
+- Implement raw readout and serial diagnostics.
+- Calibrate with known masses.
+- Test repeatability, linearity, off-centre loading, hysteresis and drift.
+- Establish a reliable gross-mass reading.
+
+Deliverables:
+- Working bench prototype.
+- Calibration parameters with test evidence.
+- Measured error characteristics.
+- Known limitations and operating range.
+
+Exit criterion:
+The station produces repeatable, calibrated gross-mass readings within a stated and measured error range under documented test conditions.
+
+PHASE 2 - Build robust firmware
+
+Goals:
+- Separate physical and simulated sensor sources.
+- Add filtering and measurement-quality flags.
+- Add station identity and firmware version.
+- Add network connectivity.
+- Add timestamping and NTP sync.
+- Add retry and offline buffering.
+- Add diagnostics.
+
+Deliverables:
+- Firmware that sends timestamped measurement messages.
+- A written payload schema.
+- Basic device-health reporting.
+
+PHASE 3 - Build the backend and database
+
+Goals:
+- Implement FastAPI.
+- Implement PostgreSQL schema and migrations.
+- Register restaurants, stations and cylinders.
+- Implement station/cylinder assignment history.
+- Ingest and validate measurement messages.
+- Store measurement time and receive time.
+- Handle duplicate messages and event boundaries.
+
+Deliverables:
+- Local running API.
+- Database with reproducible seed data.
+- API documentation.
+- Integration test that ingests a measurement and retrieves it.
+
+PHASE 4 - Build the dashboard
+
+Goals:
+- Show restaurant inventory.
+- Show station list and status.
+- Show cylinder assignments.
+- Show latest measured gross mass and estimated LPG where tare is known.
+- Show trends and events.
+- Distinguish real, manual and simulated values.
+- Show stale data and sensor faults.
+
+Deliverables:
+- Usable dashboard for one restaurant.
+- Basic history view.
+- Clear inventory and station status.
+
+PHASE 5 - Build the virtual restaurant and sensor simulator
+
+Goals:
+- Generate customer/activity patterns.
+- Generate appliance utilisation.
+- Convert appliance use into synthetic LPG consumption.
+- Simulate cylinders and replacement events.
+- Add sensor noise, drift and missing data.
+- Run multiple virtual stations.
+- Send simulated readings to the same backend.
+
+Deliverables:
+- Reproducible synthetic datasets.
+- Multiple virtual stations in the dashboard.
+- Demonstration scenarios.
+
+PHASE 6 - Add baseline analytics
+
+Goals:
+- Calculate consumption over valid intervals.
+- Add rolling-average rates.
+- Add a simple depletion estimate.
+- Implement plausibility and discontinuity checks.
+- Add low-stock and stale-data alerts.
+
+Deliverables:
+- Transparent baseline calculations.
+- Tests for replacement and missing-data cases.
+- Forecast display that communicates uncertainty.
+
+PHASE 7 - Develop and evaluate predictive models
+
+Goals:
+- Create chronological train/validation/test splits.
+- Establish baseline metrics.
+- Add time/calendar features.
+- Add restaurant activity features when available.
+- Compare linear and tree-based models.
+- Experiment with temperature only if useful data exists.
+- Track versions and prediction intervals.
+
+Deliverables:
+- Reproducible model training pipeline.
+- Evaluation report.
+- Comparison against baseline.
+- Honest limitations statement.
+
+PHASE 8 - Multi-station physical pilot
+
+Goals:
+- Deploy more than one physically validated station.
+- Test station/cylinder movement and assignment workflows.
+- Test network interruption and recovery.
+- Observe real kitchen operation and measurement conditions.
+- Check maintenance, installation and safety requirements.
+
+Deliverables:
+- Pilot data.
+- Reliability report.
+- User feedback.
+- Updated product and technical requirements.
+
+PHASE 9 - Integrations and commercial refinement
+
+Possible work:
+- POS and restaurant-management integrations.
+- Procurement and supplier workflow.
+- Delivery lead-time modelling.
+- Price/cost analytics.
+- Notification channels.
+- Access control and multi-tenant hardening.
+- Deployment, support and maintenance model.
+
+These should follow evidence from the core pilot, not precede it.
+
+
+======================================================================
+20. TEST PLAN AND ACCEPTANCE CHECKLIST
+======================================================================
+
+20.1 Mechanical and sensor tests
+
+[ ] The platform supports the intended load without unsafe deformation.
+[ ] The mechanical load path is understood and documented.
+[ ] Load cells are mounted according to their requirements.
+[ ] Cables do not mechanically pull on the platform.
+[ ] The platform does not touch unintended support surfaces.
+[ ] Known masses are used for calibration.
+[ ] Multiple mass points are tested.
+[ ] Off-centre loading is tested.
+[ ] Repeatability is measured.
+[ ] Hysteresis is measured.
+[ ] Drift is observed over time.
+[ ] Temperature effects are considered.
+[ ] Overload and unstable readings are detected or safely handled.
+
+20.2 Firmware tests
+
+[ ] HX711 read failures are handled.
+[ ] Filtering is tested against recorded raw data.
+[ ] Unstable values are flagged.
+[ ] Calibration parameters are versioned.
+[ ] Station ID is persistent.
+[ ] Firmware version is reported.
+[ ] Timestamps are synchronised and quality is known.
+[ ] Reconnection works after network loss.
+[ ] Unsent data is buffered within a defined limit.
+[ ] Duplicate uploads are handled by the backend.
+
+20.3 Backend and data tests
+
+[ ] Unknown station IDs are rejected or quarantined.
+[ ] Invalid cylinder assignments are rejected or flagged.
+[ ] Measured and received timestamps are separate.
+[ ] Duplicate messages do not corrupt history.
+[ ] Cylinder replacement creates an event boundary.
+[ ] Consumption is not calculated across a replacement event.
+[ ] Impossible mass values are flagged.
+[ ] Real and simulated streams are distinguishable.
+[ ] Restaurant totals exclude unavailable stock according to a documented rule.
+
+20.4 Analytics tests
+
+[ ] Consumption uses valid time intervals.
+[ ] Zero/negative/insufficient consumption rates do not create misleading forecasts.
+[ ] Forecasts are compared against simple baselines.
+[ ] Train/test split is chronological.
+[ ] Future information is not leaked into training features.
+[ ] Prediction uncertainty is represented where possible.
+[ ] Anomaly alerts are not described as leak detection.
+[ ] Model performance is reported on held-out data.
+
+20.5 User-interface tests
+
+[ ] Latest measurement time is visible.
+[ ] Stale and offline states are obvious.
+[ ] Measured, manual and simulated values are distinct.
+[ ] The active cylinder assignment is visible.
+[ ] Inventory totals explain what they include.
+[ ] Forecasts do not imply false precision.
+[ ] Alerts can be acknowledged and traced to an event or rule.
+
+
+======================================================================
+21. KEY RISKS, LIMITATIONS, AND MITIGATIONS
+======================================================================
+
+Risk: Load-cell readings are unstable or inaccurate.
+Mitigation: Validate the mechanical structure, wiring and calibration with known masses; quantify error; do not proceed to forecasting until the input is trustworthy.
+
+Risk: The wrong tare mass is associated with a cylinder.
+Mitigation: Give each cylinder a separate record; capture assignment events; require tare verification; flag impossible values.
+
+Risk: Cylinder replacement looks like consumption or refill.
+Mitigation: Detect discontinuities; record assignment events; segment consumption intervals.
+
+Risk: A station label is mistaken for appliance-level measurement.
+Mitigation: Explain that a shared cylinder produces aggregate consumption; require separate instrumentation for appliance attribution.
+
+Risk: Synthetic data looks realistic but does not reflect actual restaurant behaviour.
+Mitigation: Keep true simulated values explicit; document assumptions; use synthetic data only for development until real pilot data is available.
+
+Risk: Forecasts are overconfident with little data.
+Mitigation: Use baselines, minimum-history rules, prediction intervals and an explicit insufficient-data state.
+
+Risk: The system mistakes high usage for a gas leak.
+Mitigation: Describe anomalies as investigation prompts; do not market the scale as a leak detector.
+
+Risk: Network loss causes missing or misordered readings.
+Mitigation: Buffer locally, store measured_at and received_at, use sequence numbers and idempotency, and expose data gaps.
+
+Risk: Device time is wrong after power loss.
+Mitigation: NTP sync, optional RTC, monotonic timing and a time-quality indicator.
+
+Risk: Electrical components are installed too close to a possible LPG release area.
+Mitigation: Keep bench testing controlled; obtain competent review of placement and applicable hazardous-area/LPG requirements before any live deployment.
+
+Risk: Scope becomes too broad.
+Mitigation: Prioritise a reliable weighing station, data pipeline and baseline inventory view before POS integrations, home automation, advanced ML or procurement automation.
+
+
+======================================================================
+22. DECISIONS AND WORKING PRINCIPLES ESTABLISHED IN DISCUSSION
+======================================================================
+
+The following principles represent the direction the project discussions have taken:
+
+1. The primary measurement should be non-invasive external weighing.
+2. The initial sensor arrangement is four load cells, one HX711 and one ESP32 DevKit V1.
+3. Station identity and cylinder identity must be separate.
+4. The backend should support multiple stations even while only one physical station exists.
+5. Virtual stations can be used to demonstrate the multi-station platform before multiple physical units are built.
+6. A shared cloud/backend system is the intended way to connect stations into a network; the ESP32 devices do not need to form a direct peer-to-peer mesh.
+7. A station label such as "Tandoor" is an organisational label, not proof of appliance-specific consumption measurement.
+8. The system should grow from a simple baseline to more sophisticated forecasting only when the data supports it.
+9. Synthetic restaurant activity and synthetic sensor noise can be generated for development and demonstration.
+10. Simulation results must be labelled as simulation and must not be presented as physical validation.
+11. Weight is the primary remaining-LPG measurement. Temperature is only an optional experimental feature.
+12. A simple moving-average or rate-based depletion baseline should precede advanced ML.
+13. The project should use time-aware train/test splits and should not force model error to decrease for visual effect.
+14. The first priority is reliable hardware, measurement and data handling, not a large feature list.
+15. POS, calendar, procurement, smart-home and other integrations are possible later extensions.
+16. No current claim should be made for gas sensing, automatic valve actuation, leak detection or shutoff.
+17. LPG-related safety and installation requirements must be treated seriously.
+
+
+======================================================================
+23. OPEN QUESTIONS THAT STILL NEED CONCRETE ANSWERS
+======================================================================
+
+Hardware and mechanics:
+- What exact load-cell model and individual capacity are being used?
+- Are the four cells wired as a four-cell bridge arrangement, or is there another summing arrangement?
+- What exact HX711 breakout/module is being used?
+- What is the actual supply and logic-voltage compatibility of the HX711 board?
+- Is the ESP32 DevKit V1 board a 30-pin or 38-pin variant?
+- What are the final verified GPIO assignments?
+- What is the mechanical platform material, size, load rating and mounting method?
+- What is the expected maximum gross mass and safety margin?
+- Will the platform include overload protection or mechanical stops?
+
+Cylinder and calibration:
+- Which cylinder types and sizes are in the intended first pilot?
+- How will the exact tare mass be obtained and verified for each cylinder?
+- Is the tare marking readable and dependable for the selected cylinders?
+- What measurement error is acceptable for the intended product use?
+- What calibration masses and reference scale will be used?
+- How will calibration results and revisions be stored?
+
+Firmware and connectivity:
+- Will the first firmware be built with Arduino framework, PlatformIO or ESP-IDF?
+- How often should the ESP32 sample locally?
+- What summary interval best balances responsiveness and power?
+- How much offline data should be retained?
+- How will station identity be provisioned and protected?
+- Will the first communication protocol be HTTPS or MQTT?
+
+Backend and product:
+- Where will the first backend run: local laptop, local network server, or cloud host?
+- What authentication method will be used for devices?
+- What user roles and permissions are needed for the first demo?
+- What exactly counts as usable inventory?
+- How will manual, measured and simulated stock be shown?
+- Which alert thresholds should be configurable?
+
+Simulation and analytics:
+- Which operating patterns should the first virtual restaurant represent?
+- Which appliance types and assumed consumption parameters will be included?
+- What sources will justify those parameters?
+- What sampling interval and simulation time scale will be used?
+- What is the first forecast target: next-hour usage, next-day demand, or cylinder depletion time?
+- How will the simulator produce ground truth separately from noisy observations?
+- What baseline metric will the ML model need to beat?
+
+Pilot and safety:
+- Who can provide access to a real kitchen for observation and eventual testing?
+- What are the applicable local requirements for the intended installation environment?
+- Who will review physical placement, wiring and electrical safety?
+- What maintenance and inspection procedure will be required?
+
+These questions should be answered in order of dependency. The immediate blockers are the exact hardware, verified wiring, mechanical build, calibration method and the first real gross-mass reading.
+
+
+======================================================================
+24. HOW TO DESCRIBE THE PROJECT HONESTLY IN A PRESENTATION OR RESUME
+======================================================================
+
+A concise and accurate description at the present stage could be:
+
+"AeroDose is a proposed IoT-based LPG inventory-monitoring and predictive-analytics platform for commercial kitchens. The design uses a four-load-cell weighing platform with an HX711 and ESP32 to estimate cylinder mass, transmit time-stamped readings to a backend, and support multi-station inventory tracking and consumption forecasting. The current work focuses on the weighing-station prototype, device/data architecture and virtual restaurant simulation; physical calibration and real-world validation remain to be completed."
+
+As implementation progresses, update the description according to evidence. For example:
+- Once a physical reading is obtained, say that the sensor has been interfaced.
+- Once calibration tests are completed, describe the tested measurement range and error.
+- Once data is stored in the backend, say that telemetry ingestion is implemented.
+- Once multiple physical stations are tested, describe the real multi-station pilot.
+- Once an ML model is tested on held-out real data, report the dataset period and actual measured metrics.
+
+Avoid unsupported phrases such as:
+- "AI-powered leak detection".
+- "Real-time gas leak prevention".
+- "Fully automated LPG management".
+- "Predicts exact cylinder empty time".
+- "Production-ready IoT network".
+- "Calibrated high-accuracy weighing" before measurement evidence exists.
+
+A strong engineering project description is not made stronger by exaggeration. It is made stronger by stating the engineering problem, the architecture, the work actually completed, the tests performed, and the limitations understood.
+
+
+======================================================================
+25. GLOSSARY
+======================================================================
+
+ADC: Analogue-to-digital converter. Converts an analogue electrical signal into a digital representation.
+
+API: Application programming interface. A defined way for software components to exchange requests and responses.
+
+Backend: Server-side software that receives data, enforces rules, stores information and provides application services.
+
+Cylinder tare mass: Mass of the empty cylinder itself, without its LPG contents, according to the relevant verified cylinder record.
+
+Depletion forecast: Estimate of when a cylinder may reach a defined low or empty threshold, based on current contents and predicted future use.
+
+ESP32: A family of microcontrollers with wireless connectivity; the project concept uses an ESP32 DevKit V1 development board.
+
+FastAPI: Python web framework proposed for the backend API.
+
+Firmware: Software running directly on the ESP32.
+
+Gross mass: Combined mass of the cylinder and its contents, as measured by the weighing arrangement after the platform calibration/tare procedure.
+
+HX711: A load-cell amplifier and 24-bit ADC commonly used to read strain-gauge load cells.
+
+Idempotency: A property that allows repeating a request without creating unintended duplicate effects.
+
+LPG: Liquefied petroleum gas, the fuel stored in the cylinder.
+
+Load cell: A transducer that converts applied mechanical load into an electrical signal, commonly using strain gauges.
+
+MQTT: A lightweight publish/subscribe messaging protocol often used for telemetry and IoT communication.
+
+NTP: Network Time Protocol, used to synchronise clocks over a network.
+
+PostgreSQL: Relational database proposed for the initial backend.
+
+Station: Persistent physical weighing unit consisting of the platform, sensors, electronics and its device identity.
+
+Tare: The empty-cylinder mass used to calculate estimated LPG contents from gross mass.
+
+TimescaleDB: A time-series extension for PostgreSQL that may be considered if the data workload justifies it.
+
+Wokwi: An online electronics simulator that can be used to test supported microcontroller projects and selected peripheral behaviour.
+
+
+======================================================================
+26. FINAL PROJECT NORTH STAR
+======================================================================
+
+The strongest version of AeroDose is not simply a load cell connected to an ESP32, nor is it an ML model that predicts a number from synthetic data.
+
+It is a coherent chain of engineering:
+
+1. A mechanically sound weighing platform measures a cylinder's gross mass.
+2. Calibration and a verified cylinder tare convert that measurement into an estimated LPG quantity.
+3. A persistent station identity and cylinder assignment history ensure the reading belongs to the correct physical assets.
+4. Firmware timestamps, filters, validates and transmits the readings.
+5. A backend stores the data and handles events, offline gaps and multiple stations.
+6. A dashboard explains current stock and historical usage without hiding uncertainty.
+7. A simulator enables repeatable development and demonstrations while preserving a distinction between synthetic and real data.
+8. Baseline analytics estimate consumption and depletion.
+9. Predictive models are evaluated on chronological held-out data and eventually on real pilot measurements.
+10. A carefully reviewed deployment process addresses the safety requirements of the LPG environment.
+
+The recommended priority is therefore:
+
+TRUSTWORTHY MEASUREMENT
+    before
+TRUSTWORTHY DATA PIPELINE
+    before
+USEFUL INVENTORY DASHBOARD
+    before
+DEFENSIBLE BASELINE FORECASTS
+    before
+MORE ADVANCED ML AND INTEGRATIONS.
+
+That order gives the project a sound technical foundation and makes every later feature easier to defend in front of a project evaluator, engineering mentor, restaurant operator, or potential user.
+
+
+END OF DOSSIER

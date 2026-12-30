@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroDose — Non-Invasive LPG Inventory Monitoring &amp; Analytics</title>
+  <link rel="icon" type="image/jpeg" href="brand/aerodose-icon.jpg" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f8fb;
+      --ink: #181c23;
+      --muted: #5a6475;
+      --border: #e3e8f0;
+      --cyan: #00a8f3;
+      --cyan-dark: #0082c8;
+      --orange: #ff7a2f;
+      --grad: linear-gradient(90deg, var(--cyan), #22c5d4 45%, var(--orange));
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Accent Stripe */
+    .accent-bar {
+      height: 4px;
+      background: var(--grad);
+    }
+
+    /* Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.4px;
+    }
+
+    .nav-brand img {
+      height: 36px;
+      width: auto;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 60px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-logo {
+      max-width: 440px;
+      width: 85%;
+      height: auto;
+      display: block;
+      margin: 0 auto 22px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--grad);
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4.2vw, 44px);
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      margin: 0 auto 16px;
+      max-width: 780px;
+    }
+
+    .hero p {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 660px;
+      margin: 0 auto 30px;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-dark {
+      background: var(--ink);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(24, 28, 35, 0.16);
+    }
+
+    .btn-light {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .btn-light:hover { border-color: var(--ink); }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    section.soft { background: var(--bg-soft); }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      background: var(--grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: clamp(24px, 3vw, 32px);
+      letter-spacing: -0.6px;
+      margin: 0 0 12px;
+    }
+
+    .lead {
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 0 32px;
+      font-size: 16px;
+    }
+
+    /* Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      letter-spacing: -0.2px;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .formula-box {
+      font-family: var(--mono);
+      background: var(--ink);
+      color: #f1f5f9;
+      padding: 16px 20px;
+      border-radius: 10px;
+      font-size: 15px;
+      margin-top: 20px;
+      display: inline-block;
+    }
+
+    /* Architecture pipeline */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .pipe-step {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .pipe-step.accent-c { border-top-color: var(--cyan); }
+    .pipe-step.accent-o { border-top-color: var(--orange); }
+
+    .pipe-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .pipe-step strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .pipe-step span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 10-byte map */
+    .byte-map {
+      display: grid;
+      grid-template-columns: 4fr 3fr 2fr 1fr;
+      gap: 6px;
+      margin: 20px 0 26px;
+    }
+    @media (max-width: 720px) {
+      .byte-map { grid-template-columns: 1fr 1fr; }
+    }
+
+    .byte-block {
+      border-radius: 10px;
+      padding: 14px 12px;
+      color: #fff;
+      font-family: var(--mono);
+    }
+    .b-ts { background: #181c23; }
+    .b-mass { background: linear-gradient(135deg, #0082c8, var(--cyan)); }
+    .b-seq { background: linear-gradient(135deg, #e25d1d, var(--orange)); }
+    .b-crc { background: #334155; }
+
+    .byte-block .b-range {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-bottom: 4px;
+    }
+    .byte-block .b-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .byte-block .b-detail {
+      font-size: 11px;
+      opacity: 0.88;
+      line-height: 1.4;
+    }
+
+    .bar-row { margin-bottom: 14px; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+    .bar-track {
+      height: 12px;
+      background: #e9eef5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Status lists */
+    .check-list {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 0;
+    }
+    .check-list li {
+      font-size: 14px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .check-list li:last-child { border-bottom: none; }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .tag-done { background: #e0f6ff; color: #006da6; }
+    .tag-plan { background: #fff0e6; color: #b84a0c; }
+
+    /* Roadmap */
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .phase {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .phase-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan-dark);
+      margin-bottom: 6px;
+    }
+    .phase.future .phase-tag { color: var(--orange); }
+    .phase h3 { margin: 0 0 6px; font-size: 16px; }
+    .phase p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    /* Footer */
+    footer {
+      padding: 36px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .footer-brand img {
+      height: 26px;
+      width: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="accent-bar"></div>
+
+  <nav>
+    <div class="container nav-inner">
+      <a class="nav-brand" href="#">
+        <img src="brand/aerodose-icon.jpg" alt="AeroDose icon" />
+        <span>AeroDose</span>
+      </a>
+      <div class="nav-links">
+        <a href="#concept">Concept</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#storage">10-Byte Engine</a>
+        <a href="#status">Status &amp; Safety</a>
+        <a href="#roadmap">Roadmap</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <img class="hero-logo" src="brand/aerodose-lockup.jpg" alt="AeroDose logo" />
+      <div class="status-pill"><span class="status-dot"></span>Prototype Under Active Development</div>
+      <h1>Non-invasive LPG inventory monitoring &amp; telemetry for commercial kitchens.</h1>
+      <p>
+        AeroDose turns LPG cylinder weight into a resilient, timestamped data stream—combining an ESP32
+        <strong>AeroChip</strong> weighing node, a 10-byte bit-packed offline ring buffer, and an
+        ML-ready ingestion pipeline.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-dark" href="#architecture">Explore Architecture</a>
+        <a class="btn btn-light" href="#storage">See 10-Byte Storage</a>
+        <a class="btn btn-light" href="AeroDose_Project_Dossier.txt">Read Full Dossier</a>
+      </div>
+    </div>
+  </header>
+
+  <section id="concept">
+    <div class="container">
+      <span class="eyebrow">Core Measurement Idea</span>
+      <h2>Weigh externally. Never modify the cylinder.</h2>
+      <p class="lead">
+        Instead of drilling, tapping, or splicing into gas lines, each cylinder rests on a four-load-cell platform.
+        Estimated remaining LPG is computed only when a verified cylinder tare mass is known.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Persistent Stations</h3>
+          <p>
+            Every weighing platform has a unique <code>station_id</code> that stays fixed even as cylinders are
+            swapped, moved, or reassigned across kitchen zones.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Replaceable Cylinders</h3>
+          <p>
+            Cylinders are tracked as separate assets with time-bounded assignments and verified tare mass,
+            preventing swap events from looking like consumption.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Honest Attribution</h3>
+          <p>
+            A shared cylinder measures aggregate mass loss—station labels like “Tandoor” or “Fryer” organize
+            inventory without falsely claiming appliance-level flow metering.
+          </p>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        L(t) = G(t) &minus; T &nbsp;&nbsp;|&nbsp;&nbsp; estimated LPG = measured gross mass &minus; verified tare mass
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture" class="soft">
+    <div class="container">
+      <span class="eyebrow">End-to-End Pipeline</span>
+      <h2>Built for outages, noisy sensors, and clean ML data.</h2>
+      <p class="lead">
+        AeroChip runs a strict fallback chain on every reading—<strong>Wi-Fi → BLE Bridge (planned) → Flash Ring Buffer</strong>—so
+        temporary connectivity drops never punch holes in historical consumption data.
+      </p>
+
+      <div class="pipeline">
+        <div class="pipe-step">
+          <div class="pipe-num">01 / SENSING</div>
+          <strong>HX711 + Load Cells</strong>
+          <span>5-sample median filter, burst spread, range, stuck &amp; step-change quality flags.</span>
+        </div>
+        <div class="pipe-step accent-c">
+          <div class="pipe-num">02 / EDGE</div>
+          <strong>AeroChip (ESP32)</strong>
+          <span>UTC NTP sync (honest <code>UNSYNCED</code> fallback), boot counter &amp; monotonic sequence IDs.</span>
+        </div>
+        <div class="pipe-step accent-o">
+          <div class="pipe-num">03 / STORAGE</div>
+          <strong>10-Byte Ring Buffer</strong>
+          <span>LittleFS binary queue with CRC-8/SMBUS per record &amp; atomic metadata header updates.</span>
+        </div>
+        <div class="pipe-step accent-c">
+          <div class="pipe-num">04 / INGEST</div>
+          <strong>Python Server</strong>
+          <span>Idempotent live + batch replay API, duplicate protection, and 22-column ML-ready CSV export.</span>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">05 / MONITOR</div>
+          <strong>Live Dashboard</strong>
+          <span>Offline-capable canvas charts marking live, replayed &amp; anomaly points distinctly.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="storage">
+    <div class="container">
+      <span class="eyebrow">Embedded Engineering Highlight</span>
+      <h2>10 bytes per reading. Weeks of offline autonomy.</h2>
+      <p class="lead">
+        Plaintext JSON and CSV waste flash space quickly. AeroChip packs every measurement with explicit
+        little-endian bit shifts and masks—never compiler-dependent C++ bitfields—plus a CRC-8 integrity check.
+      </p>
+
+      <div class="byte-map">
+        <div class="byte-block b-ts">
+          <div class="b-range">BYTES 0–3 &bull; 32 bits</div>
+          <div class="b-name">Time &amp; Flags</div>
+          <div class="b-detail">30b epoch offset (~34 yrs) or uptime &bull; 1b synced &bull; 1b simulated</div>
+        </div>
+        <div class="byte-block b-mass">
+          <div class="b-range">BYTES 4–6 &bull; 24 bits</div>
+          <div class="b-name">Mass, Quality &amp; RSSI</div>
+          <div class="b-detail">14b fixed-point (&minus;5.00 to +158.83 kg) &bull; 3b quality &bull; 7b RSSI</div>
+        </div>
+        <div class="byte-block b-seq">
+          <div class="b-range">BYTES 7–8 &bull; 16 bits</div>
+          <div class="b-name">Sequence</div>
+          <div class="b-detail">Low 16 bits of monotonic <code>seq</code> (safe while queue &lt; 65,536)</div>
+        </div>
+        <div class="byte-block b-crc">
+          <div class="b-range">BYTE 9 &bull; 8 bits</div>
+          <div class="b-name">CRC-8</div>
+          <div class="b-detail">SMBUS poly <code>0x07</code></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="bar-row">
+          <div class="bar-label"><span>Rich JSON telemetry payload</span><strong>~310 B / reading (~16.5 hrs offline @ 30 s)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%; background:#94a3b8;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label"><span>Minimal plaintext CSV</span><strong>32 B / reading (~6.7 days offline @ 30 s)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:10.3%; background:var(--orange);"></div></div>
+        </div>
+        <div class="bar-row" style="margin-bottom:0;">
+          <div class="bar-label"><span>AeroChip PackedRecord (LittleFS ring)</span><strong>10 B / reading (20.8 days offline @ 30 s)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:3.2%; background:var(--cyan);"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="status" class="soft">
+    <div class="container">
+      <span class="eyebrow">Engineering Honesty</span>
+      <h2>Current status &amp; explicit safety boundaries.</h2>
+      <p class="lead">
+        AeroDose separates implemented simulation features from physical validation not yet completed.
+        Simulated readings are never presented as calibrated hardware measurements.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Implemented in Prototype (PlatformIO + Wokwi)</h3>
+          <ul class="check-list">
+            <li><span class="tag tag-done">DONE</span>Modular ESP32 firmware (<code>include/</code> &amp; <code>src/</code>) building cleanly in PlatformIO.</li>
+            <li><span class="tag tag-done">DONE</span>10-byte bit-packed LittleFS ring buffer (60,000 cap, CRC-8, atomic header, NVS boot counter).</li>
+            <li><span class="tag tag-done">DONE</span>Wi-Fi live POST + batch replay uploader with exponential backoff &amp; idempotent deduplication.</li>
+            <li><span class="tag tag-done">DONE</span>Flask ingestion server producing a 22-column ML-ready CSV + live offline monitoring dashboard.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Not Yet Claimed / Safety Scope</h3>
+          <ul class="check-list">
+            <li><span class="tag tag-plan">PENDING</span>Physical load-cell calibration, repeatability, hysteresis, and drift testing with known weights.</li>
+            <li><span class="tag tag-plan">PENDING</span>BLE phone bridge (<code>NimBLE-Arduino</code> stub ready; Wokwi cannot simulate BLE) &amp; Matter bridge.</li>
+            <li><span class="tag tag-plan">SCOPE</span>Not a gas-leak detector, valve controller, or automatic shutoff system; no hazardous-area certification.</li>
+            <li><span class="tag tag-plan">SAFETY</span>Any real deployment near LPG cylinders requires competent review of local regulations &amp; electrical safety.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="roadmap">
+    <div class="container">
+      <span class="eyebrow">Development Sequence</span>
+      <h2>Trustworthy measurement before advanced ML.</h2>
+      <p class="lead">
+        Each stage validates the layer beneath it before adding complexity or integrations.
+      </p>
+
+      <div class="roadmap">
+        <div class="phase">
+          <div class="phase-tag">STAGE 1 &bull; CURRENT</div>
+          <h3>Simulated Networking</h3>
+          <p>AeroChip in Wokwi, 10-byte ring buffer, outage/batch-replay demo, and local live dashboard.</p>
+        </div>
+        <div class="phase">
+          <div class="phase-tag">STAGE 2 &bull; NEXT</div>
+          <h3>Physical Bench Scale</h3>
+          <p>Four load cells, HX711 &amp; ESP32 calibrated with known reference weights; quantify real error &amp; drift.</p>
+        </div>
+        <div class="phase future">
+          <div class="phase-tag">STAGE 3</div>
+          <h3>Multi-Station &amp; BLE</h3>
+          <p>FastAPI + PostgreSQL backend, virtual restaurant simulator, and NimBLE phone-bridge fallback on real ESP32.</p>
+        </div>
+        <div class="phase future">
+          <div class="phase-tag">STAGE 4</div>
+          <h3>Chronological ML</h3>
+          <p>Moving-average baselines compared against regression/tree models on time-ordered data with honest intervals.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="brand/aerodose-icon.jpg" alt="AeroDose" />
+        <span>AeroDose</span>
+      </div>
+      <div>Non-invasive LPG inventory prototype &bull; Simulated telemetry clearly labeled.</div>
+    </div>
+  </footer>
+</body>
+</html>

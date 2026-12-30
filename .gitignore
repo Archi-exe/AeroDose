@@ -1,0 +1,17 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# PlatformIO build artifacts
+.pio/
+
+# OS / editor artifacts
+.DS_Store
+*.swp
+.vscode/
+
+# Telemetry CSV logs (keep runtime measurement data out of public Git)
+data/*.csv
+data/**/*.csv
