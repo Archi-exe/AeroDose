@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=4" />
-  <script src="/static/aerodose-theme.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=5" />
+  <script src="/static/aerodose-theme.js?v=5" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -32,12 +32,8 @@
     [data-tip] { cursor: help; }
     button[data-tip], a[data-tip], select[data-tip], .nav-btn[data-tip], tr[data-tip] { cursor: pointer; }
 
-    /* Shell */
-    .app-shell { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
-    @media (max-width: 920px) {
-      .app-shell { grid-template-columns: 1fr; }
-      .sidebar { position: relative !important; height: auto !important; }
-    }
+    /* Shell — controlled by shared fixed emerging drawer in aerodose-theme.css */
+    .app-shell { display: block; min-height: 100vh; }
 
     .sidebar {
       background: var(--rail);
@@ -219,12 +215,15 @@
     .conn-dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .conn-dot.offline { background: var(--danger); }
 
-    /* Cards — tailored architectural corners & subtle ambient shadows */
+    /* Apple Frosted Glass Cards (dual-border specular, zero colored dots/stripes) */
     .panel {
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      border: 1px solid var(--border);
+      background: var(--card-bg);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--card-border);
+      border-top-color: var(--card-border-top);
       border-radius: var(--card-radius);
-      padding: 21px 23px;
+      padding: 22px 24px;
       box-shadow: var(--shadow-md), var(--card-highlight);
       margin-bottom: 18px;
     }
@@ -235,21 +234,24 @@
     .panel-title { font-family: var(--font-serif); font-size: 15px; font-weight: 700; margin: 0; }
     .panel-sub { font-size: 12.5px; color: var(--muted); margin: 3px 0 0; }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 16px; margin-bottom: 20px; }
     .kpi {
-      background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--border);
-      border-radius: var(--card-radius); padding: 18px 20px; box-shadow: var(--shadow-md), var(--card-highlight);
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--card-border);
+      border-top-color: var(--card-border-top);
+      border-radius: var(--card-radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-md), var(--card-highlight);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
     }
     .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
-    .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
-    .kpi-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
-    .kpi.cyan .kpi-label::before { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-    .kpi.orange .kpi-label::before { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
-    .kpi.ok .kpi-label::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .kpi-value { font-family: var(--font-mono); font-size: 27px; font-weight: 700; line-height: 1.1; color: var(--ink); }
-    .kpi-value small { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-left: 3px; }
-    .kpi-foot { margin-top: 7px; font-size: 12px; color: var(--muted); }
+    .kpi-label { font-size: 12.5px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .kpi-value { font-family: var(--font-ui); font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .kpi-value small { font-size: 13.5px; color: var(--muted); font-weight: 500; margin-left: 4px; letter-spacing: 0; }
+    .kpi-foot { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--card-border); font-size: 12px; color: var(--muted); }
 
     .split-2 { display: grid; grid-template-columns: 1.75fr 1fr; gap: 18px; margin-bottom: 18px; }
     .even-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
@@ -287,7 +289,12 @@
     /* User Linkage Cards */
     .user-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 18px; }
     .user-card {
-      background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--border); border-radius: var(--card-radius);
+      background: var(--card-bg);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--card-border);
+      border-top-color: var(--card-border-top);
+      border-radius: var(--card-radius);
       padding: 20px 22px; box-shadow: var(--shadow-md), var(--card-highlight); display: flex; flex-direction: column; gap: 12px;
     }
     .user-head { display: flex; align-items: center; gap: 12px; }

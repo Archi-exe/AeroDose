@@ -4,6 +4,25 @@
 
 ---
 
+## [2026-12-30] — Fixed sidebar collapse gap, removed login flame, dark Dose gradient & Apple frosted glass cards
+
+### Changed
+- `server/static/aerodose-theme.css`:
+  - Replaced CSS grid sidebar collapse with a **fixed emerging drawer** (`position: fixed; transform: translateX(-100%)` when collapsed) + matching weaker left-to-right gradient and deep elevation shadow; `.main-area` smoothly adjusts `padding-left: 252px → 0` and `.content` centers (`margin: 0 auto; max-width: 1380px`) with zero empty gap when closed.
+  - Replaced mismatched per-card/blue/orange backgrounds with a **single unified left-to-right gradient** (`--dash-bg`: obsidian → deep slate → muted dark teal/ember).
+  - Converted `.hero-banner` to melt directly into the unified page gradient (zero rectangle/image seam).
+  - Styled `.panel`, `.kpi`, `.insight-card`, and `.user-card` as **Apple frosted glass** (`border-radius: 16px`, translucent `--card-bg`, `backdrop-filter: blur(14px) saturate(140%)`, dual specular border with brighter top edge, soft drop shadow).
+  - Removed all colored dots on KPIs and all blue/yellow/orange left trim stripes on Insight cards.
+- `server/static/portal.html`:
+  - **Removed `cutout-flame.webp` floating flame** and its CSS animation completely from the login screen.
+  - Enlarged `AeroDose` wordmark (`clamp(56px, 5.4vw, 78px)`) and changed `Dose` gradient to **begin from dark black** (`#06070a → #161d28 → #0e3a52 → #10556e → #6a3216`).
+  - Redesigned KPI cards with quiet labels, subtle monochrome micro-icons, prominent `tabular-nums` figures, and hairline dividers.
+  - Updated `.app-shell.show` to `display: block` so the fixed emerging drawer never causes a left-shift gap.
+- `server/static/dashboard.html` & `registry.html`: aligned `.app-shell`, Apple frosted glass cards, and `?v=5` cache-busted theme URLs.
+
+### Why
+- User reported dead empty space when collapsing the sidebar, persistent flame glitch on login images, clashing hero/orange-under-Home backgrounds, AI-looking KPI boxes/dots/colored trims, and requested a darker black-origin `Dose` gradient plus Apple-style frosted glass cards emerging from a unified left-to-right gradient.
+
 ## [2026-12-30] — Login AeroDose gradient wordmark, owner-only Font Themes, richer dark portal gradients & GitHub Pages dark toggle
 
 ### Added

@@ -10,12 +10,16 @@
   --font-type: "Courier Prime", "Courier New", Courier, monospace;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --shadow-sm: 0 2px 6px -2px rgba(15, 20, 30, 0.06);
-  --shadow-md: 0 14px 34px -12px rgba(15, 20, 30, 0.14);
-  --shadow-lg: 0 26px 60px -16px rgba(15, 20, 30, 0.24);
-  --card-radius: 3px;
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  --dash-bg: linear-gradient(180deg, rgba(0, 168, 243, 0.045) 0%, rgba(255, 122, 47, 0.02) 220px, var(--canvas) 540px);
+  --shadow-sm: 0 4px 14px -4px rgba(15, 20, 30, 0.08);
+  --shadow-md: 0 14px 36px -12px rgba(15, 20, 30, 0.14);
+  --shadow-lg: 0 26px 60px -16px rgba(15, 20, 30, 0.22);
+  --card-radius: 16px;
+  --card-bg: rgba(255, 255, 255, 0.72);
+  --card-border: rgba(24, 28, 35, 0.10);
+  --card-border-top: rgba(255, 255, 255, 0.90);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --dash-bg: linear-gradient(125deg, #f3f5f8 0%, #eef2f6 48%, #e9eef4 78%, #f2eee9 100%);
+  --rail-grad: linear-gradient(125deg, #13161c 0%, #181d26 65%, #1e2530 100%);
 
   --hero-banner: url("/brand/media/banner-hero-light.webp");
   --cyl-banner: url("/brand/media/banner-cylinders-dark.webp");
@@ -208,16 +212,29 @@
 }
 
 [data-mode="dark"] {
-  --shadow-sm: 0 10px 26px -10px rgba(0, 0, 0, 0.72);
-  --shadow-md: 0 20px 48px -14px rgba(0, 0, 0, 0.84);
-  --shadow-lg: 0 32px 74px -18px rgba(0, 0, 0, 0.92);
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --dash-bg:
-    radial-gradient(ellipse 85% 520px at 88% -80px, color-mix(in srgb, var(--accent) 22%, transparent), transparent 68%),
-    radial-gradient(ellipse 70% 480px at 10% 18%, color-mix(in srgb, var(--accent-2) 15%, transparent), transparent 66%),
-    radial-gradient(ellipse 65% 420px at 78% 72%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
-    radial-gradient(ellipse 60% 380px at 22% 96%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 72%),
-    linear-gradient(160deg, color-mix(in srgb, var(--surface) 88%, #020408) 0%, var(--canvas) 44%, #020306 100%);
+  --shadow-sm: 0 10px 24px -8px rgba(0, 0, 0, 0.62);
+  --shadow-md: 0 18px 42px -12px rgba(0, 0, 0, 0.76);
+  --shadow-lg: 0 28px 66px -16px rgba(0, 0, 0, 0.86);
+  --card-bg: rgba(20, 23, 30, 0.56);
+  --card-border: rgba(255, 255, 255, 0.09);
+  --card-border-top: rgba(255, 255, 255, 0.17);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* Unified left-to-right gradient: dark obsidian -> deep slate -> subtle muted teal/ember */
+  --dash-bg: linear-gradient(
+    118deg,
+    #030406 0%,
+    #070a10 34%,
+    #0c121a 62%,
+    color-mix(in srgb, var(--accent) 11%, #091018) 84%,
+    color-mix(in srgb, var(--accent-2) 9%, #0c0d10) 100%
+  );
+  /* Matching weaker left-to-right gradient on the emerging navigation drawer */
+  --rail-grad: linear-gradient(
+    135deg,
+    #020305 0%,
+    #06090e 58%,
+    color-mix(in srgb, var(--accent) 6%, #0b0f16) 100%
+  );
 }
 
 /* ---------- Owner-controlled Global Font Themes (5 researched pairings) ---------- */
@@ -300,13 +317,56 @@
 }
 #floatTip.show { opacity: 1; transform: translateY(0); }
 
-/* ---------- Logged-in atmospheric canvas & fast GPU-friendly topbar ---------- */
-.app-shell .main-area {
+/* ---------- Unified Atmospheric Background, Apple Glass & Emerging Sidebar ---------- */
+.app-shell {
+  display: block;
+  min-height: 100vh;
   background: var(--dash-bg);
+  position: relative;
+}
+.app-shell .sidebar {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  height: 100vh !important;
+  width: 252px;
+  z-index: 80;
+  background: var(--rail-grad) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 20px 0 54px -12px rgba(0, 0, 0, 0.62);
+  transform: translateX(0);
+  opacity: 1;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, box-shadow 0.28s ease;
+}
+.app-shell .main-area {
+  width: 100% !important;
+  min-height: 100vh;
+  padding-left: 252px;
+  background: transparent;
+  transition: padding-left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-shell .content {
+  margin: 0 auto !important;
+  max-width: 1380px !important;
+  width: 100% !important;
 }
 .app-shell .topbar {
-  background: color-mix(in srgb, var(--surface) 90%, transparent) !important;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 78%, transparent) !important;
+  background: color-mix(in srgb, var(--canvas) 55%, transparent) !important;
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  border-bottom: 1px solid var(--card-border) !important;
+}
+.app-shell.sb-collapsed .sidebar {
+  transform: translateX(-100%) !important;
+  opacity: 0;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+.app-shell.sb-collapsed .main-area {
+  padding-left: 0 !important;
+}
+@media (max-width: 920px) {
+  .app-shell .main-area { padding-left: 0 !important; }
 }
 
 /* ---------- Shared Theme Controls ---------- */
@@ -381,9 +441,9 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  border-radius: 8px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
+  border-radius: 9px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
   color: var(--ink);
   cursor: pointer;
   display: inline-grid;
@@ -391,125 +451,90 @@
   flex-shrink: 0;
   transition: border-color 0.14s, background 0.14s, color 0.14s;
 }
-.sb-toggle:hover { border-color: var(--accent); background: var(--surface-alt); color: var(--accent); }
+.sb-toggle:hover { border-color: var(--border-strong); color: var(--accent); }
 .sb-toggle svg { width: 17px; height: 17px; display: block; }
 
-.app-shell {
-  transition: grid-template-columns 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.app-shell.sb-collapsed {
-  grid-template-columns: 0px 1fr !important;
-}
-.app-shell.sb-collapsed .sidebar {
-  width: 0 !important;
-  min-width: 0 !important;
-  opacity: 0;
-  overflow: hidden !important;
-  border-right-width: 0 !important;
-  pointer-events: none;
-}
-@media (max-width: 920px) {
-  .app-shell.sb-collapsed .sidebar {
-    display: none !important;
-  }
-}
-
-/* ---------- Seamless Gradient Banner Header (fades cleanly into page) ---------- */
-.hero-banner {
+/* ---------- Seamless Hero Header (melts right into the unified page gradient) ---------- */
+.hero-banner,
+.hero-banner.cyl-style {
   position: relative;
-  border-radius: var(--card-radius);
-  padding: 28px 28px 34px;
-  margin: 0 -4px 22px;
-  overflow: hidden;
-  border: none;
-  background-color: transparent;
-  background-image: var(--hero-banner);
-  background-size: cover;
-  background-position: right center;
+  border-radius: 0;
+  padding: 12px 2px 18px;
+  margin: 0 0 18px;
+  overflow: visible;
+  border: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 14px;
-  min-height: 124px;
+  min-height: 0;
+  border-bottom: 1px solid var(--card-border) !important;
 }
-.hero-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, transparent 42%, var(--canvas) 100%),
-    linear-gradient(90deg, var(--canvas) 0%, color-mix(in srgb, var(--canvas) 45%, transparent) 30%, transparent 62%);
+.hero-banner::after,
+.hero-banner.cyl-style::after {
+  display: none !important;
 }
 .hero-banner > * { position: relative; z-index: 2; }
-.hero-banner.cyl-style {
-  background-image: var(--cyl-banner);
-  background-position: right center;
-  color: #f4f7fb;
-  border: none;
-}
-.hero-banner.cyl-style::after {
-  background:
-    linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--canvas) 92%, transparent) 100%),
-    linear-gradient(90deg, color-mix(in srgb, var(--canvas) 90%, transparent) 0%, color-mix(in srgb, var(--canvas) 35%, transparent) 35%, transparent 68%);
-}
 .hero-banner .hb-title {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
   margin: 0 0 5px;
-  color: var(--hero-ink);
-  letter-spacing: -0.3px;
+  color: var(--ink) !important;
+  letter-spacing: -0.35px;
 }
-.hero-banner.cyl-style .hb-title { color: #f4f7fb; }
 .hero-banner .hb-desc {
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 13.5px;
   margin: 0;
-  color: var(--hero-sub);
-  max-width: 560px;
+  color: var(--muted) !important;
+  max-width: 600px;
   line-height: 1.5;
 }
-.hero-banner.cyl-style .hb-desc { color: #c4cfde; }
 .hero-banner .hb-eyebrow {
   font-family: var(--font-ui);
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 1.1px;
-  color: var(--accent);
-  margin-bottom: 6px;
+  letter-spacing: 1px;
+  color: var(--muted) !important;
+  margin-bottom: 5px;
 }
 
-/* ---------- Subtle Insight Strip (architectural sharp editorial cards) ---------- */
+/* ---------- Apple Frosted Glass Insight Strip (zero colored trim/dots) ---------- */
 .insights-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 14px;
+  margin-bottom: 22px;
 }
-.insight-card {
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--accent);
-  border-radius: var(--card-radius);
-  padding: 13px 16px;
+.insight-card,
+.insight-card.warn,
+.insight-card.orange,
+.insight-card.ok {
+  background: var(--card-bg);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  border: 1px solid var(--card-border);
+  border-top-color: var(--card-border-top);
+  border-radius: 14px;
+  padding: 15px 18px;
   box-shadow: var(--shadow-sm), var(--card-highlight);
 }
-.insight-card.warn { border-left-color: var(--warn); }
-.insight-card.orange { border-left-color: var(--accent-2); }
-.insight-card.ok { border-left-color: var(--ok); }
 .insight-title {
   font-family: var(--font-ui);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
-  margin: 0 0 3px;
+  margin: 0 0 4px;
 }
 .insight-detail {
-  font-size: 12px;
+  font-size: 12.2px;
   color: var(--muted);
   margin: 0;
-  line-height: 1.45;
+  line-height: 1.48;
 }
