@@ -2,9 +2,102 @@
 (function () {
   const THEME_KEY = "ad_theme";
   const MODE_KEY = "ad_mode";
+  const FONT_KEY = "ad_font_theme";
   const LOGIN_BG_KEY = "ad_login_bg_idx";
   const SB_KEY = "ad_sb_collapsed";
   const VALID_THEMES = ["signature", "nord", "tokyonight", "gruvbox", "catppuccin"];
+  const FONT_THEMES = [
+    {
+      id: "editorial", name: "Editorial Classic", pair: "Libre Baskerville + Helvetica Neue",
+      sampleFont: "'Libre Baskerville', Georgia, serif", href: "",
+    },
+    {
+      id: "newsroom", name: "Digital Newsroom", pair: "Newsreader + Inter",
+      sampleFont: "'Newsreader', Georgia, serif",
+      href: "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,400&family=Inter:wght@400;500;600;700&display=swap",
+    },
+    {
+      id: "studio", name: "Design Studio", pair: "Instrument Serif + Instrument Sans",
+      sampleFont: "'Instrument Serif', Georgia, serif",
+      href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&display=swap",
+    },
+    {
+      id: "atelier", name: "Warm Atelier", pair: "Fraunces + DM Sans",
+      sampleFont: "'Fraunces', Georgia, serif",
+      href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;600;700&display=swap",
+    },
+    {
+      id: "classic", name: "Modern Classic", pair: "Playfair Display + Source Sans 3",
+      sampleFont: "'Playfair Display', Georgia, serif",
+      href: "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap",
+    },
+  ];
+  const VALID_FONTS = FONT_THEMES.map((f) => f.id);
+
+  function loadFontHref(href, id) {
+    if (!href) return;
+    const elId = "ad-font-link-" + id;
+    if (document.getElementById(elId)) return;
+    const link = document.createElement("link");
+    link.id = elId;
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+
+  function applyFontTheme(fontId, saveLocal) {
+    const id = VALID_FONTS.includes(fontId) ? fontId : "editorial";
+    const meta = FONT_THEMES.find((f) => f.id === id);
+    if (meta && meta.href) loadFontHref(meta.href, id);
+    document.documentElement.setAttribute("data-font-theme", id);
+    if (saveLocal) localStorage.setItem(FONT_KEY, id);
+    document.querySelectorAll(".font-swatch-card[data-font-id]").forEach((c) => {
+      c.classList.toggle("active", c.dataset.fontId === id);
+    });
+  }
+
+  async function syncFontThemeFromServer() {
+    const cached = localStorage.getItem(FONT_KEY) || "editorial";
+    applyFontTheme(cached, false);
+    try {
+      const r = await fetch("/api/v1/settings/font-theme", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.font_theme) applyFontTheme(d.font_theme, true);
+    } catch (_) {}
+  }
+
+  function renderFontSwatches(container) {
+    if (!container) return;
+    // Preload preview fonts lazily inside Owner Profile so every card previews itself!
+    FONT_THEMES.forEach((f) => { if (f.href) loadFontHref(f.href, f.id); });
+    const current = document.documentElement.getAttribute("data-font-theme") || localStorage.getItem(FONT_KEY) || "editorial";
+    container.classList.add("font-swatches");
+    container.innerHTML = FONT_THEMES.map((f) => `
+      <button type="button" class="font-swatch-card ${f.id === current ? "active" : ""}" data-font-id="${f.id}" data-tip="Set site-wide font pairing to ${f.pair} (Owner only)">
+        <span class="fs-sample" style="font-family:${f.sampleFont};">AeroDose</span>
+        <span class="fs-name">${f.name}</span>
+        <span class="fs-pair">${f.pair}</span>
+      </button>`).join("");
+    container.querySelectorAll(".font-swatch-card").forEach((card) => {
+      card.addEventListener("click", async () => {
+        const fid = card.dataset.fontId;
+        applyFontTheme(fid, true);
+        try {
+          const r = await fetch("/api/v1/settings/font-theme", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ font_theme: fid }),
+          });
+          const msg = document.getElementById("fontThemeMsg");
+          if (msg) {
+            if (r.ok) { msg.className = "form-msg ok"; msg.textContent = `Global font set to ${FONT_THEMES.find((x) => x.id === fid).name} for all AeroDose portals.`; }
+            else { msg.className = "form-msg err"; msg.textContent = "Only the AeroOwner can change global font themes."; }
+          }
+        } catch (_) {}
+      });
+    });
+  }
   const LOGIN_BGS = [
     "/brand/media/banner-login.webp",
     "/brand/media/banner-login-2.webp",
@@ -124,6 +217,8 @@
       });
     });
     document.querySelectorAll("[data-ad-theme-swatches]").forEach((el) => renderThemeSwatches(el));
+    document.querySelectorAll("[data-ad-font-swatches]").forEach((el) => renderFontSwatches(el));
+    syncFontThemeFromServer();
     initSidebar();
   }
 
@@ -160,12 +255,15 @@
 
   document.documentElement.setAttribute("data-theme", getSavedTheme());
   document.documentElement.setAttribute("data-mode", getSavedMode("light"));
+  document.documentElement.setAttribute("data-font-theme", localStorage.getItem(FONT_KEY) || "editorial");
 
   window.AeroDoseTheme = {
     initControls,
     applyTheme,
+    applyFontTheme,
     lockSignature,
     renderThemeSwatches,
+    renderFontSwatches,
     nextLoginBanner,
     getTheme: getSavedTheme,
     getMode: () => getSavedMode("light"),

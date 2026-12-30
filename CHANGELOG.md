@@ -4,6 +4,21 @@
 
 ---
 
+## [2026-12-30] — Login AeroDose gradient wordmark, owner-only Font Themes, richer dark portal gradients & GitHub Pages dark toggle
+
+### Added
+- `server/registry.py` & `server/server.py`: `app_settings` table + `GET/POST /api/v1/settings/font-theme` (site-wide font pairing readable by all pages, writable **strictly by `role="owner"`** via `require_owner()`).
+- `server/static/aerodose-theme.css` & `aerodose-theme.js`: **5 researched font pairings** (`Editorial Classic` *Libre Baskerville + Helvetica Neue*, `Digital Newsroom` *Newsreader + Inter*, `Design Studio` *Instrument Serif + Instrument Sans*, `Warm Atelier` *Fraunces + DM Sans*, `Modern Classic` *Playfair Display + Source Sans 3*) loaded lazily on demand, with live preview swatch cards rendered exclusively in Owner **Profile & Themes**.
+
+### Changed
+- `server/static/portal.html`: login hero now renders **`Aero`** (white) + **`Dose`** (darker left-to-right AeroDose gradient `#006da8 → #0d8294 → #c95214`), grey divider bar beneath `AeroDose`, larger (`19px`) shaded subtitle underneath, and deeper left-to-right dark gradient blend across the image seam.
+- `server/static/aerodose-theme.css`: deepened & enriched dark-mode `--dash-bg` across Customer & Owner portals with layered ocean-cyan & burnt-amber radial gradients fading down into `#020306` obsidian.
+- `server/static/dashboard.html`: added **Typography / Font Themes (Owner Only)** swatch panel inside **Profile & Themes**.
+- `docs/index.html`: added Sun/Moon **Light / Dark mode toggle** button to the GitHub Pages navbar persisted in `localStorage` (`ad_pages_mode`).
+
+### Why
+- User requested the refined `Aero`/`Dose` login wordmark with grey bar below and larger shaded subtitle, owner-only researched font theme pairings, Light/Dark toggle on GitHub Pages, and richer dark color gradients throughout the Customer Portal.
+
 ## [2026-12-30] — Full performance pass: WebP (-82%), gzip (-76%), HTTP caching/ETag, non-blocking fonts & API TTL cache
 
 ### Added

@@ -28,6 +28,55 @@
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
       --sans: var(--font-sans);
     }
+    [data-pages-mode="dark"] {
+      --bg: #070a0f;
+      --bg-soft: #0e131b;
+      --ink: #edf2f8;
+      --muted: #93a1b5;
+      --border: #1e2633;
+      --cyan: #29b8f5;
+      --cyan-dark: #58cbff;
+      --orange: #ff8a4c;
+      --link: #58c7fa;
+      --link-hover: #ff9c66;
+      --link-visited: #9cb8e8;
+    }
+    [data-pages-mode="dark"] nav {
+      background: rgba(7, 10, 15, 0.92);
+    }
+    [data-pages-mode="dark"] .hero-logo {
+      background: #ffffff;
+      padding: 10px 18px;
+      border-radius: 6px;
+    }
+    [data-pages-mode="dark"] .card,
+    [data-pages-mode="dark"] .pipe-step,
+    [data-pages-mode="dark"] .byte-block,
+    [data-pages-mode="dark"] .phase {
+      background: #101620;
+      border-color: #1e2633;
+    }
+    [data-pages-mode="dark"] .formula-box {
+      background: #0d131c;
+      border-color: #212c3c;
+      color: #dbe6f4;
+    }
+    [data-pages-mode="dark"] .btn-light {
+      background: #101620;
+      color: #edf2f8;
+      border-color: #2a3446;
+    }
+    [data-pages-mode="dark"] .btn-dark {
+      background: #00a8f3;
+      color: #041019;
+    }
+    .pages-mode-btn {
+      width: 34px; height: 34px; padding: 0; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-soft); color: var(--ink);
+      cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0;
+    }
+    .pages-mode-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .pages-mode-btn svg { width: 17px; height: 17px; display: block; }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -470,6 +519,7 @@
         <a href="#storage">10-Byte Engine</a>
         <a href="#status">Status &amp; Safety</a>
         <a href="#roadmap">Roadmap</a>
+        <button class="pages-mode-btn" id="pagesModeBtn" type="button" title="Toggle Light / Dark mode" aria-label="Toggle Light or Dark mode"></button>
         <a class="btn btn-dark" href="#login" style="padding:8px 16px;font-size:13px;">Sign In</a>
       </div>
     </div>
@@ -728,6 +778,23 @@
       localStorage.setItem("aerodose_server_url", target);
       window.open(target + "/", "_blank", "noopener");
     }
+
+    (function initPagesMode() {
+      const KEY = "ad_pages_mode";
+      const btn = document.getElementById("pagesModeBtn");
+      const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
+      const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      function apply(mode) {
+        document.documentElement.setAttribute("data-pages-mode", mode);
+        localStorage.setItem(KEY, mode);
+        btn.innerHTML = mode === "dark" ? SUN : MOON;
+        btn.title = mode === "dark" ? "Switch to Light mode" : "Switch to Dark mode";
+      }
+      apply(localStorage.getItem(KEY) === "dark" ? "dark" : "light");
+      btn.addEventListener("click", () => {
+        apply(document.documentElement.getAttribute("data-pages-mode") === "dark" ? "light" : "dark");
+      });
+    })();
   </script>
 
   <footer>

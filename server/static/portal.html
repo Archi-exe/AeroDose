@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=3" />
-  <script src="/static/aerodose-theme.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=4" />
+  <script src="/static/aerodose-theme.js?v=4" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -152,7 +152,7 @@
       color: #f4f7fb;
       will-change: auto;
     }
-    /* Seamless horizontal gradient merge dissolving the photo straight into --canvas */
+    /* Left-to-right seamless dark gradient merge dissolving into AeroDose theme tones */
     .login-art-side::before {
       content: "";
       position: absolute;
@@ -162,10 +162,10 @@
       background: linear-gradient(
         90deg,
         var(--canvas) 0%,
-        color-mix(in srgb, var(--canvas) 82%, transparent) 16%,
-        color-mix(in srgb, var(--canvas) 40%, transparent) 34%,
-        color-mix(in srgb, var(--canvas) 8%, transparent) 54%,
-        transparent 72%
+        color-mix(in srgb, var(--canvas) 88%, #020408) 14%,
+        color-mix(in srgb, var(--canvas) 48%, #03070e) 32%,
+        color-mix(in srgb, #04101c 38%, transparent) 58%,
+        color-mix(in srgb, #140804 28%, transparent) 100%
       );
     }
     .login-form-side {
@@ -291,9 +291,37 @@
       50%      { transform: translateY(-10px) scale(1.03); opacity: 0.80; }
     }
     .art-copy { position: relative; z-index: 2; max-width: 440px; }
-    .art-copy h1 { font-size: 46px; line-height: 1.08; margin: 0 0 14px; letter-spacing: -0.9px; color: #fff; text-shadow: 0 6px 26px rgba(0,0,0,0.45); }
-    .art-copy p { font-size: 16.5px; color: rgba(235, 243, 252, 0.92); line-height: 1.55; margin: 0; font-family: var(--font-ui); }
-    .brand-rule { height: 2px; width: 52px; background: rgba(255,255,255,0.5); margin-bottom: 18px; }
+    .art-copy h1 {
+      font-size: 54px; line-height: 1.05; margin: 0; letter-spacing: -1.1px;
+      color: #ffffff;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.58);
+    }
+    .art-copy h1 .dose-grad {
+      background: linear-gradient(95deg, #006da8 0%, #0d8294 48%, #c95214 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.52));
+    }
+    .brand-rule {
+      height: 2px;
+      width: 112px;
+      background: linear-gradient(90deg, rgba(160, 170, 184, 0.85), rgba(112, 122, 138, 0.42) 70%, transparent);
+      margin: 14px 0 18px;
+    }
+    .art-copy p {
+      font-size: 19px;
+      line-height: 1.48;
+      margin: 0;
+      font-family: var(--font-ui);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      background: linear-gradient(180deg, #f3f7fc 0%, #bcc9db 62%, #8e9eb4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.65));
+    }
 
 
     /* =====================================================================
@@ -593,8 +621,8 @@
       <img class="art-flame-float" src="/brand/media/cutout-flame.webp" alt="" decoding="async" />
       <div></div>
       <div class="art-copy">
+        <h1>Aero<span class="dose-grad">Dose</span></h1>
         <div class="brand-rule"></div>
-        <h1>AeroDose</h1>
         <p>Know what’s left in every cylinder, before service slows down.</p>
       </div>
       <div></div>

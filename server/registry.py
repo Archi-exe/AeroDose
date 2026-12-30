@@ -139,6 +139,11 @@ class Registry:
                     expires_at TEXT NOT NULL,
                     used INTEGER NOT NULL DEFAULT 0
                 );
+
+                CREATE TABLE IF NOT EXISTS app_settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
                 """
             )
             # Safe migration for existing DBs created before initials existed
@@ -480,6 +485,21 @@ class Registry:
             )
             conn.execute("UPDATE password_reset_tokens SET used = 1 WHERE id = ?", (tok["id"],))
             return {"email": user["email"], "name": user["name"], "initials": user["initials"]}
+
+    def get_setting(self, key: str, default: str = "") -> str:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT value FROM app_settings WHERE key = ?", (key,)).fetchone()
+            return row["value"] if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO app_settings (key, value) VALUES (?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (key, str(value)),
+            )
 
     def get_chip_measurement_counts(self) -> dict[str, int]:
         with self._lock, self._connect() as conn:

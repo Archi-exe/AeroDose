@@ -1445,6 +1445,29 @@ def dashboard_data():
         return jsonify(payload), 200
 
 
+@app.route("/api/v1/settings/font-theme", methods=["GET"])
+def get_font_theme():
+    allowed = ("editorial", "newsroom", "studio", "atelier", "classic")
+    val = REGISTRY.get_setting("font_theme", "editorial")
+    if val not in allowed:
+        val = "editorial"
+    return jsonify({"font_theme": val}), 200
+
+
+@app.route("/api/v1/settings/font-theme", methods=["POST"])
+def set_font_theme():
+    err = require_owner()
+    if err:
+        return err
+    allowed = ("editorial", "newsroom", "studio", "atelier", "classic")
+    p = request.get_json(silent=True) or {}
+    val = str(p.get("font_theme", "")).strip().lower()
+    if val not in allowed:
+        return jsonify({"error": f"font_theme must be one of {', '.join(allowed)}"}), 400
+    REGISTRY.set_setting("font_theme", val)
+    return jsonify({"ok": True, "font_theme": val}), 200
+
+
 @app.route("/api/v1/status", methods=["GET"])
 def status():
     return jsonify({

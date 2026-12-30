@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="/brand/aerodose-icon.webp" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="/static/aerodose-theme.css?v=3" />
-  <script src="/static/aerodose-theme.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/aerodose-theme.css?v=4" />
+  <script src="/static/aerodose-theme.js?v=4" defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -754,6 +754,18 @@
               <button class="mode-toggle" type="button" data-ad-mode-toggle data-tip="Switch between Light and Dark mode"></button>
             </div>
             <div data-ad-theme-swatches></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Typography / Font Themes (Owner Only)</h2>
+                <p class="panel-sub">Choose a curated editorial font pairing applied globally across Owner and Customer portals</p>
+              </div>
+              <span class="badge b-cyan b-plain" data-tip="Only the AeroOwner role can modify global font themes">Owner Control</span>
+            </div>
+            <div data-ad-font-swatches></div>
+            <div class="form-msg" id="fontThemeMsg"></div>
           </div>
 
           <div class="panel">
