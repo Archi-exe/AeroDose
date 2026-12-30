@@ -445,6 +445,7 @@
         <a href="#storage">10-Byte Engine</a>
         <a href="#status">Status &amp; Safety</a>
         <a href="#roadmap">Roadmap</a>
+        <a class="btn btn-dark" href="#login" style="padding:8px 16px;font-size:13px;">Sign In</a>
       </div>
     </div>
   </nav>
@@ -460,7 +461,8 @@
         ML-ready ingestion pipeline.
       </p>
       <div class="cta-row">
-        <a class="btn btn-dark" href="#architecture">Explore Architecture</a>
+        <a class="btn btn-dark" href="#login">Sign In to Portal</a>
+        <a class="btn btn-light" href="#architecture">Explore Architecture</a>
         <a class="btn btn-light" href="#storage">See 10-Byte Storage</a>
         <a class="btn btn-light" href="AeroDose_Project_Dossier.txt">Read Full Dossier</a>
       </div>
@@ -658,6 +660,50 @@
       </div>
     </div>
   </section>
+
+  <section id="login" class="soft">
+    <div class="container">
+      <span class="eyebrow">Live Portal Access</span>
+      <h2>Sign in to your AeroDose Portal.</h2>
+      <p class="lead">
+        This GitHub Pages site is static documentation. Sign in below by pointing to your running AeroDose
+        server (local demo or ngrok/cloud URL) to open the Owner Console or Customer Kitchen Portal.
+      </p>
+
+      <div class="card" style="max-width:560px;">
+        <h3 style="margin-bottom:6px;">Connect to AeroDose Server</h3>
+        <p style="margin-bottom:14px;">
+          Choose local demo mode or paste your active ngrok / hosted server URL:
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" class="btn btn-light" style="padding:7px 12px;font-size:12px;" onclick="setPortalUrl('http://127.0.0.1:5000')">Local Demo (127.0.0.1:5000)</button>
+          <button type="button" class="btn btn-light" style="padding:7px 12px;font-size:12px;" onclick="setPortalUrl('https://factsheet-suction-afar.ngrok-free.dev')">Use ngrok Tunnel</button>
+        </div>
+        <input id="portalServerUrl" type="url" placeholder="https://your-server-url" style="width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-family:var(--mono);font-size:13px;margin-bottom:14px;" />
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-dark" onclick="openAeroDosePortal()">Open Login Portal &rarr;</button>
+          <span style="font-size:12px;color:var(--muted);">Supports Owner initials, Customer initials &amp; AeroChip QR login.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const urlInput = document.getElementById("portalServerUrl");
+    urlInput.value = localStorage.getItem("aerodose_server_url") || "http://127.0.0.1:5000";
+
+    function setPortalUrl(u) {
+      urlInput.value = u;
+      localStorage.setItem("aerodose_server_url", u);
+    }
+
+    function openAeroDosePortal() {
+      const target = (urlInput.value || "").trim().replace(/\/+$/, "");
+      if (!target) return;
+      localStorage.setItem("aerodose_server_url", target);
+      window.open(target + "/", "_blank", "noopener");
+    }
+  </script>
 
   <footer>
     <div class="container footer-inner">

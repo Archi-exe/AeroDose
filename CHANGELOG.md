@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-30] — Added Portal Login launcher to GitHub Pages site
+
+### Changed
+- `docs/index.html`: added **Sign In** navbar button, hero **Sign In to Portal** CTA, and `#login` section with local/ngrok URL presets (`localStorage`-saved) launching the running AeroDose login portal.
+
+### Why
+- Lets anyone visiting `https://archi-exe.github.io/AeroDose/` jump straight into the live Owner/Customer login portal when `server.py` (local or ngrok/cloud) is running.
+
 ## [2026-12-30] — Synced firmware, server & dashboards to IST (+05:30) + added timezone selector
 
 ### Changed
