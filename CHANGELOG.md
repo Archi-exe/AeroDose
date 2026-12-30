@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — GitHub Pages fixed brooding orb background, transparent hero lockup & frosted glass scrolling
+
+### Changed
+- `docs/index.html`:
+  - Implemented a **fixed, non-scrolling animated orb gradient background** (`position: fixed; inset: 0; z-index: -1; transform: translate3d(...)`, `prefers-reduced-motion` safe) using 5–6 shades darker brooding AeroDose tones (`#020305`, deep cyan `rgba(3,52,77,0.68)`, smoked ember `rgba(84,33,10,0.56)`), so text and sections scroll smoothly overhead while the background stays locked.
+  - Defaulted GitHub Pages to Dark mode (Light/Dark toggle persisted via `localStorage` `ad_pages_mode`).
+  - Replaced the white-background JPEG lockup (`aerodose-lockup.jpg`) with the transparent RGBA `aerodose-icon.png` + live HTML `AeroDose` wordmark (matching dark black-to-muted gradient on `Dose`).
+  - Upgraded cards, pipeline steps, roadmap phases, and navbar to Apple frosted glass (`backdrop-filter: blur(14px) saturate(140%)`, dual specular border, layered shadow) with transparent scrolling sections.
+  - Removed the colored top accent bar, `"Prototype Under Active Development"` pill, and verbose footer tagline while preserving technical sections such as the 10-byte storage engine.
+
+### Why
+- User requested a static non-scrolling dark brooding animated orb background with frosted glass scrolling content, elimination of the white JPEG hero box, and cleanup of unnecessary filler badges/taglines on GitHub Pages.
+
 ## [2026-12-30] — Fixed sidebar collapse gap, removed login flame, dark Dose gradient & Apple frosted glass cards
 
 ### Changed

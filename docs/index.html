@@ -29,50 +29,166 @@
       --sans: var(--font-sans);
     }
     [data-pages-mode="dark"] {
-      --bg: #070a0f;
-      --bg-soft: #0e131b;
-      --ink: #edf2f8;
-      --muted: #93a1b5;
-      --border: #1e2633;
-      --cyan: #29b8f5;
-      --cyan-dark: #58cbff;
-      --orange: #ff8a4c;
-      --link: #58c7fa;
-      --link-hover: #ff9c66;
-      --link-visited: #9cb8e8;
+      --bg: #020305;
+      --bg-soft: transparent;
+      --ink: #eef3f9;
+      --muted: #8b99ad;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-top: rgba(255, 255, 255, 0.16);
+      --glass-bg: rgba(14, 17, 24, 0.48);
+      --glass-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --cyan: #1e9fd6;
+      --cyan-dark: #48bdf0;
+      --orange: #d96b30;
+      --link: #56b9e8;
+      --link-hover: #f28c55;
+      --link-visited: #93b0db;
+    }
+    [data-pages-mode="light"] {
+      --bg: #f4f6f9;
+      --bg-soft: transparent;
+      --ink: #181c23;
+      --muted: #5a6475;
+      --border: rgba(24, 28, 35, 0.10);
+      --border-top: rgba(255, 255, 255, 0.90);
+      --glass-bg: rgba(255, 255, 255, 0.68);
+      --glass-shadow: 0 14px 36px -14px rgba(24, 28, 35, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    /* Fixed Static Brooding Animated Orb Gradient (content scrolls smoothly over it) */
+    .pages-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      transform: translateZ(0);
+      background: linear-gradient(135deg, #020305 0%, #05080d 46%, #070b12 100%);
+    }
+    [data-pages-mode="light"] .pages-bg {
+      background: linear-gradient(135deg, #f3f5f9 0%, #edf1f7 52%, #f4efe9 100%);
+    }
+    .p-orb {
+      position: absolute;
+      border-radius: 50%;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+    /* Very dark, brooding 5-6 shades darker AeroDose orb tones */
+    .p-orb-1 {
+      width: 62vmax; height: 62vmax;
+      top: -22vmax; left: -16vmax;
+      background: radial-gradient(circle, rgba(3, 52, 77, 0.68) 0%, rgba(4, 24, 38, 0.28) 45%, transparent 70%);
+      animation: pDrift1 22s ease-in-out infinite alternate;
+    }
+    .p-orb-2 {
+      width: 58vmax; height: 58vmax;
+      bottom: -24vmax; right: -14vmax;
+      background: radial-gradient(circle, rgba(84, 33, 10, 0.56) 0%, rgba(36, 15, 6, 0.24) 46%, transparent 70%);
+      animation: pDrift2 26s ease-in-out infinite alternate;
+    }
+    .p-orb-3 {
+      width: 48vmax; height: 48vmax;
+      top: 28%; left: 32%;
+      background: radial-gradient(circle, rgba(8, 36, 56, 0.44) 0%, rgba(5, 16, 26, 0.16) 50%, transparent 72%);
+      animation: pDrift3 30s ease-in-out infinite alternate;
+    }
+    [data-pages-mode="light"] .p-orb-1 {
+      background: radial-gradient(circle, rgba(0, 168, 243, 0.16) 0%, transparent 68%);
+    }
+    [data-pages-mode="light"] .p-orb-2 {
+      background: radial-gradient(circle, rgba(255, 122, 47, 0.14) 0%, transparent 68%);
+    }
+    [data-pages-mode="light"] .p-orb-3 {
+      background: radial-gradient(circle, rgba(41, 193, 204, 0.10) 0%, transparent 70%);
+    }
+    @keyframes pDrift1 {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      50%  { transform: translate3d(10vw, 8vh, 0) scale(1.12); }
+      100% { transform: translate3d(4vw, 18vh, 0) scale(0.96); }
+    }
+    @keyframes pDrift2 {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      50%  { transform: translate3d(-11vw, -9vh, 0) scale(1.09); }
+      100% { transform: translate3d(-5vw, -16vh, 0) scale(0.94); }
+    }
+    @keyframes pDrift3 {
+      0%   { transform: translate3d(0, 0, 0) scale(0.95); }
+      50%  { transform: translate3d(-8vw, 10vh, 0) scale(1.14); }
+      100% { transform: translate3d(9vw, -8vh, 0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p-orb { animation: none !important; }
+    }
+
+    /* Transparent hero lockup — zero white JPEG box in dark or light mode */
+    .hero-lockup {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin: 0 auto 24px;
+    }
+    .hero-lockup img {
+      width: 62px;
+      height: 62px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.45));
+    }
+    .hero-wordmark {
+      font-family: var(--font-serif);
+      font-size: clamp(42px, 6vw, 64px);
+      font-weight: 700;
+      letter-spacing: -1.4px;
+      line-height: 1;
+      color: var(--ink);
+    }
+    [data-pages-mode="dark"] .hero-wordmark .w-dose {
+      background: linear-gradient(95deg, #0b1118 0%, #0e3e57 42%, #136078 68%, #7d3c19 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6));
     }
     [data-pages-mode="dark"] nav {
-      background: rgba(7, 10, 15, 0.92);
-    }
-    [data-pages-mode="dark"] .hero-logo {
-      background: #ffffff;
-      padding: 10px 18px;
-      border-radius: 6px;
+      background: rgba(5, 8, 13, 0.62);
+      border-bottom-color: var(--border);
     }
     [data-pages-mode="dark"] .card,
     [data-pages-mode="dark"] .pipe-step,
-    [data-pages-mode="dark"] .byte-block,
     [data-pages-mode="dark"] .phase {
-      background: #101620;
-      border-color: #1e2633;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-top);
+      box-shadow: var(--glass-shadow);
     }
     [data-pages-mode="dark"] .formula-box {
-      background: #0d131c;
-      border-color: #212c3c;
+      background: rgba(10, 14, 21, 0.62);
+      border: 1px solid var(--border);
       color: #dbe6f4;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     [data-pages-mode="dark"] .btn-light {
-      background: #101620;
+      background: var(--glass-bg);
       color: #edf2f8;
-      border-color: #2a3446;
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
     }
     [data-pages-mode="dark"] .btn-dark {
-      background: #00a8f3;
-      color: #041019;
+      background: rgba(255, 255, 255, 0.92);
+      color: #06090e;
     }
+    [data-pages-mode="dark"] .bar-track {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    [data-pages-mode="dark"] .tag-done { background: rgba(30, 159, 214, 0.16); color: #7cd4fa; }
+    [data-pages-mode="dark"] .tag-plan { background: rgba(217, 107, 48, 0.16); color: #f5ad82; }
     .pages-mode-btn {
-      width: 34px; height: 34px; padding: 0; border-radius: 6px;
-      border: 1px solid var(--border); background: var(--bg-soft); color: var(--ink);
+      width: 34px; height: 34px; padding: 0; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--glass-bg); color: var(--ink);
       cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0;
     }
     .pages-mode-btn:hover { border-color: var(--cyan); color: var(--cyan); }
@@ -85,7 +201,7 @@
       margin: 0;
       font-family: var(--font-sans);
       color: var(--ink);
-      background: var(--bg);
+      background: transparent;
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
@@ -108,11 +224,7 @@
       padding: 0 24px;
     }
 
-    /* Top Accent Stripe */
-    .accent-bar {
-      height: 4px;
-      background: var(--grad);
-    }
+    /* Removed colored top accent stripe for clean frosted dark canvas */
 
     /* Navbar */
     nav {
@@ -263,7 +375,7 @@
       padding: 64px 0;
       border-bottom: 1px solid var(--border);
     }
-    section.soft { background: var(--bg-soft); }
+    section.soft { background: transparent; }
 
     .eyebrow {
       font-size: 12px;
@@ -305,10 +417,14 @@
     }
 
     .card {
-      background: #fff;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-top-color: var(--border-top);
+      border-radius: 16px;
       padding: 24px;
+      box-shadow: var(--glass-shadow);
     }
 
     .card h3 {
@@ -343,14 +459,16 @@
     }
 
     .pipe-step {
-      background: #fff;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
       border: 1px solid var(--border);
-      border-top: 3px solid var(--ink);
-      border-radius: 12px;
+      border-top-color: var(--border-top);
+      border-radius: 14px;
       padding: 16px;
+      box-shadow: var(--glass-shadow);
     }
-    .pipe-step.accent-c { border-top-color: var(--cyan); }
-    .pipe-step.accent-o { border-top-color: var(--orange); }
+    .pipe-step.accent-c, .pipe-step.accent-o { border-top-color: var(--border-top); }
 
     .pipe-num {
       font-family: var(--mono);
@@ -462,10 +580,14 @@
     }
 
     .phase {
-      background: #fff;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-top-color: var(--border-top);
+      border-radius: 14px;
       padding: 20px;
+      box-shadow: var(--glass-shadow);
     }
     .phase-tag {
       font-family: var(--mono);
@@ -505,7 +627,12 @@
   </style>
 </head>
 <body>
-  <div class="accent-bar"></div>
+  <!-- Fixed Static Animated Brooding Orb Background (stays locked while content scrolls) -->
+  <div class="pages-bg" aria-hidden="true">
+    <div class="p-orb p-orb-1"></div>
+    <div class="p-orb p-orb-2"></div>
+    <div class="p-orb p-orb-3"></div>
+  </div>
 
   <nav>
     <div class="container nav-inner">
@@ -527,8 +654,10 @@
 
   <header class="hero">
     <div class="container">
-      <img class="hero-logo" src="brand/aerodose-lockup.jpg" alt="AeroDose logo" />
-      <div class="status-pill"><span class="status-dot"></span>Prototype Under Active Development</div>
+      <div class="hero-lockup">
+        <img src="brand/aerodose-icon.png" alt="AeroDose" />
+        <span class="hero-wordmark">Aero<span class="w-dose">Dose</span></span>
+      </div>
       <h1>Non-invasive LPG inventory monitoring &amp; telemetry for commercial kitchens.</h1>
       <p>
         AeroDose turns LPG cylinder weight into a resilient, timestamped data stream—combining an ESP32
@@ -790,7 +919,7 @@
         btn.innerHTML = mode === "dark" ? SUN : MOON;
         btn.title = mode === "dark" ? "Switch to Light mode" : "Switch to Dark mode";
       }
-      apply(localStorage.getItem(KEY) === "dark" ? "dark" : "light");
+      apply(localStorage.getItem(KEY) === "light" ? "light" : "dark");
       btn.addEventListener("click", () => {
         apply(document.documentElement.getAttribute("data-pages-mode") === "dark" ? "light" : "dark");
       });
@@ -803,7 +932,7 @@
         <img src="brand/aerodose-icon.png" alt="AeroDose" />
         <span>AeroDose</span>
       </div>
-      <div>Non-invasive LPG inventory prototype with simulated telemetry clearly labeled.</div>
+      <div>&copy; AeroDose</div>
     </div>
   </footer>
 </body>
