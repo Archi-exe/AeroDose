@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="brand/aerodose-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #ffffff;
@@ -137,19 +137,47 @@
       filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.45));
     }
     .hero-wordmark {
-      font-family: var(--font-serif);
-      font-size: clamp(42px, 6vw, 64px);
+      font-family: "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: clamp(46px, 6.2vw, 68px);
       font-weight: 700;
-      letter-spacing: -1.4px;
+      letter-spacing: -0.025em;
       line-height: 1;
       color: var(--ink);
+      text-rendering: geometricPrecision;
+      -webkit-font-smoothing: antialiased;
     }
-    [data-pages-mode="dark"] .hero-wordmark .w-dose {
-      background: linear-gradient(95deg, #020305 0%, #07293c 44%, #0e4f66 72%, #8a3d14 100%);
+    .hero-wordmark .w-dose {
+      display: inline-block;
+      background: linear-gradient(
+        90deg,
+        #010101 0%,
+        #010102 15%,
+        #020922 21%,
+        #032260 27%,
+        #0360a3 33%,
+        #05caeb 39%,
+        #03a3d4 44%,
+        #035fb0 50%,
+        #042baa 56%,
+        #131b4d 62%,
+        #341c34 67%,
+        #762b1f 72%,
+        #c04611 76%,
+        #da6929 81%,
+        #cc4e04 86%,
+        #6e2905 91%,
+        #220d02 95%,
+        #030302 100%
+      );
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.65));
+      -webkit-text-stroke: 0.35px rgba(255, 255, 255, 0.14);
+      filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.85));
+    }
+    [data-pages-mode="light"] .hero-wordmark .w-dose {
+      -webkit-text-stroke: 0px transparent;
+      filter: none;
     }
     [data-pages-mode="dark"] nav {
       background: rgba(5, 8, 13, 0.62);

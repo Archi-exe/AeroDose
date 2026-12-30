@@ -4,6 +4,27 @@
 
 ---
 
+## [2026-12-30] — Matched GitHub Pages AeroDose wordmark & Dose gradient to login screen
+
+### Changed
+- `docs/index.html`:
+  - Added `Plus Jakarta Sans:wght@600;700` to the Google Fonts stylesheet.
+  - Updated `.hero-wordmark` and `.hero-wordmark .w-dose` to match `.login-wordmark-vec` from `server/static/portal.html` 1:1 (exact 18-stop pixel-sampled `Dose` gradient, `Plus Jakarta Sans` font, subtle white rim `-webkit-text-stroke` in dark mode, clean shadowless version in light mode).
+
+### Why
+- User asked to replace the overly dark `Dose` gradient on the GitHub Pages hero wordmark so it matches the crisp vector `AeroDose` wordmark on the login screen.
+
+## [2026-12-30] — Restored split login position, floated standalone AeroDose logo above card & centered heading
+
+### Changed
+- `server/static/portal.html`:
+  - Restored `.login-shell` (`minmax(360px, 0.96fr) 1.04fr`) and `.login-form-side` padding (`68px 18px 36px 28px`) to their original positions.
+  - Moved `.login-brand-mini` (AeroDose icon + wordmark) outside `.login-panel` inside a new `.login-stack` column so it floats cleanly above the login box with no background fill (`38px` icon, `24px` serif text, `margin-bottom: 22px`).
+  - Centered `.login-panel h2` and `.login-panel .sub`.
+
+### Why
+- User clarified they wanted the login box back in its original spot, the `Login` heading centered inside the card, and the AeroDose icon + text floating standalone centered above the card.
+
 ## [2026-12-30] — Larger balanced KPI & Analysis box typography in Customer Portal
 
 ### Changed
