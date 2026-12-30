@@ -15,6 +15,7 @@ Entry point:
 
 import gzip
 import hashlib
+import hmac
 import os
 import time
 
@@ -23,6 +24,7 @@ from flask import Flask, jsonify, make_response, redirect, request, send_file, s
 import auth
 import config
 from dashboard_service import build_dashboard_payload
+from matter_bridge import build_matter_state, get_matter_token
 from prediction import compute_probabilistic_prediction  # re-exported for callers/tests
 from registry import Registry
 from telemetry import TelemetryStore
@@ -776,6 +778,44 @@ def _register_owner_routes(app: Flask, registry: Registry, store: TelemetryStore
         if not os.path.exists(store.csv_file):
             return jsonify({"error": "CSV not created yet"}), 404
         return send_file(store.csv_file, mimetype="text/csv", as_attachment=True)
+
+    def _require_owner_or_matter_token():
+        """Allow either an authenticated owner session OR a valid X-Matter-Token header."""
+        expected = get_matter_token()
+        presented = (request.headers.get("X-Matter-Token") or "").strip()
+        if expected and presented and hmac.compare_digest(presented, expected):
+            return None
+        return auth.require_owner()
+
+    @app.route("/api/v1/matter/state", methods=["GET"])
+    def matter_state():
+        """Expose AeroChips mapped to Matter 1.4/1.5 bridged endpoints & vendor cluster 0xFFF1FC01."""
+        err = _require_owner_or_matter_token()
+        if err:
+            return err
+        return jsonify(build_matter_state(store, store.csv_file, registry.db_path)), 200
+
+    @app.route("/api/v1/matter/endpoints/<aerochip_id>/logging", methods=["POST"])
+    def matter_set_logging(aerochip_id: str):
+        """Handle two-way Matter OnOff (0x0006) toggles mapped strictly to logging_enabled."""
+        err = _require_owner_or_matter_token()
+        if err:
+            return err
+        chip = registry.get_chip(aerochip_id)
+        if not chip:
+            return jsonify({"error": f"Unknown AeroChip '{aerochip_id}'"}), 404
+        p = request.get_json(silent=True) or {}
+        if "logging_enabled" not in p:
+            return jsonify({"error": "logging_enabled boolean required"}), 400
+        enabled = bool(p["logging_enabled"])
+        updated = registry.update_chip(aerochip_id, {"logging_enabled": enabled})
+        store.invalidate_dash_cache()
+        logger.info("MATTER OnOff -> %s logging_enabled=%s", aerochip_id, enabled)
+        return jsonify({
+            "ok": True,
+            "aerochip_id": aerochip_id,
+            "logging_enabled": updated["logging_enabled"],
+        }), 200
 
 
 def create_app(registry: Registry | None = None, store: TelemetryStore | None = None) -> Flask:

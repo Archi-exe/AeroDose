@@ -667,6 +667,35 @@
               </table>
             </div>
           </div>
+
+          <div class="panel" style="margin-top:18px;">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Matter Bridge Endpoints</h2>
+                <p class="panel-sub">CSA test VID 0xFFF1 &middot; Vendor cluster 0xFFF1FC01 (uncertified prototype; OnOff toggles logging only)</p>
+              </div>
+              <button class="btn btn-sm" type="button" onclick="loadMatterState()" data-tip="Refresh mapped Matter endpoints from /api/v1/matter/state">Refresh Matter</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-tip="Deterministic Matter endpoint ID (>= 2)">Endpoint</th>
+                    <th data-tip="Bridged AeroChip serial ID">AeroChip ID</th>
+                    <th data-tip="Cluster 0x0006 semantic state (logging_enabled)">OnOff (Logging)</th>
+                    <th data-tip="Vendor cluster 0xFFF1FC01 grossMassGrams">Gross Mass</th>
+                    <th data-tip="Vendor cluster 0xFFF1FC01 estLpgGrams (blank if tare unknown)">Est. LPG</th>
+                    <th data-tip="Cluster 0x0039 reachable flag">Reachable</th>
+                    <th data-tip="Simulated flag kept honest">Simulated</th>
+                  </tr>
+                </thead>
+                <tbody id="matterBody"><tr><td colspan="7" style="text-align:center;color:var(--muted);">Click Refresh Matter to load mapped endpoints.</td></tr></tbody>
+              </table>
+            </div>
+            <div style="margin-top:12px;font-size:11.5px;color:var(--muted);" class="mono">
+              Dry-run: cd matter &amp;&amp; node bridge.mjs --dry-run
+            </div>
+          </div>
         </div>
 
         <!-- =================== TAB 4: REGISTRY & QR =================== -->
@@ -1259,6 +1288,33 @@
             </div>
           </td>
         </tr>`).join("");
+      loadMatterState();
+    }
+
+    async function loadMatterState() {
+      const body = $("matterBody");
+      if (!body) return;
+      try {
+        const resp = await fetch("/api/v1/matter/state", { cache: "no-store" });
+        if (!resp.ok) return;
+        const m = await resp.json();
+        body.innerHTML = (m.endpoints || []).map((ep) => {
+          const basic = ep.clusters["0x0039"] || {};
+          const onoff = ep.clusters["0x0006"] || {};
+          const lpg = ep.clusters["0xFFF1FC01"] || {};
+          const gross = lpg.grossMassGrams != null ? `${(lpg.grossMassGrams / 1000).toFixed(2)} kg` : "—";
+          const rem = lpg.estLpgGrams != null ? `${(lpg.estLpgGrams / 1000).toFixed(2)} kg${lpg.estLpgPercent != null ? ` (${lpg.estLpgPercent}%)` : ""}` : "Set tare";
+          return `<tr>
+            <td class="mono"><strong>EP ${esc(ep.endpoint_id)}</strong></td>
+            <td class="mono">${esc(ep.aerochip_id)}</td>
+            <td><span class="badge ${onoff.onOff ? "b-online" : "b-paused"}">${onoff.onOff ? "ON (Logging)" : "OFF (Paused)"}</span></td>
+            <td class="mono">${esc(gross)}</td>
+            <td class="mono">${esc(rem)}</td>
+            <td>${basic.reachable ? "Yes" : "No"}</td>
+            <td>${lpg.isSimulated ? "Simulated" : "Hardware"}</td>
+          </tr>`;
+        }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No Matter endpoints mapped yet.</td></tr>`;
+      } catch (_) {}
     }
 
     async function poll() {

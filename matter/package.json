@@ -1,0 +1,17 @@
+{
+  "name": "aerodose-matter-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Matter 1.4+ Bridge exposing AeroDose AeroChips to Apple Home, Google Home, and Home Assistant.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bridge.mjs",
+    "dry-run": "node bridge.mjs --dry-run"
+  },
+  "dependencies": {
+    "@matter/main": "^0.12.0"
+  }
+}

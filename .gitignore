@@ -19,3 +19,7 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 firmware/aerochip/include/secrets.h
+
+# Matter Bridge Node dependencies & commissioning storage
+matter/node_modules/
+matter/.matter-storage/

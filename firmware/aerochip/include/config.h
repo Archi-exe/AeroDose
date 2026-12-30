@@ -16,6 +16,7 @@ static const bool  IS_SIMULATED    = true;             // Set false ONLY on real
 // ---- Simulation / Hardware Mode Flags --------------------------------------
 #define WOKWI_SIM             1   // 1 = Wokwi defaults, 0 = physical hardware notes
 #define ENABLE_BLE_FALLBACK   0   // 0 in Wokwi (Wokwi does NOT simulate BLE radio!)
+#define ENABLE_MATTER         0   // 0 in Arduino/Wokwi (needs ESP-IDF + esp-matter on real ESP32)
 #define AUTO_TARE_ON_BOOT     1   // 1 = okay for Wokwi; SET TO 0 on real hardware so a
                                   // reboot with a cylinder seated won't zero it out!
 

@@ -4,6 +4,25 @@
 
 ---
 
+## [2026-12-30] — Implemented Matter Bridge layer, vendor cluster 0xFFF1FC01, API & ESP32 scaffold
+
+### Added
+- `server/matter_bridge.py`: maps AeroChips to Matter 1.4/1.5 bridged endpoints (`BridgedDeviceBasicInformation 0x0039`, `OnOff 0x0006` mapped strictly to `logging_enabled`, vendor cluster `0xFFF1FC01` with CSA test VID `0xFFF1`). Never fabricates `tareWeightGrams` / `estLpgGrams` when tare is unknown.
+- `matter/bridge.mjs` & `matter/package.json`: runnable Node.js Matter Bridge using `@matter/main` (`AggregatorEndpoint` + `BridgedDeviceBasicInformationServer` + `OnOffPlugInUnitDevice`), plus zero-dependency `--dry-run` mode and two-way `OnOff` → `logging_enabled` sync.
+- `firmware/aerochip/include/matter_adapter.h` & `src/matter_adapter.cpp`: compile-time-gated (`ENABLE_MATTER=0`) native ESP32 Matter-over-Wi-Fi scaffold for future ESP-IDF + `esp-matter` hardware builds.
+- `docs/MATTER.md`: cluster mapping, `fish` quickstart, and honest ESP32-WROOM vs ESP32-C6 notes.
+- `tests/test_matter.py`: unit & API tests for deterministic endpoints, missing-tare honesty, RBAC / `X-Matter-Token` auth, and two-way logging toggles.
+
+### Changed
+- `server/server.py`: added `GET /api/v1/matter/state` and `POST /api/v1/matter/endpoints/<id>/logging` (owner session or `X-Matter-Token`).
+- `server/static/dashboard.html`: added **Matter Bridge Endpoints** panel inside the **Telemetry & Storage** tab.
+- `firmware/aerochip/include/config.h`: added `#define ENABLE_MATTER 0`.
+- `.gitignore`: excluded `matter/node_modules/` and `matter/.matter-storage/`.
+- `.env.example` & `README.md`: documented `AERODOSE_MATTER_*` vars and linked `docs/MATTER.md`.
+
+### Why
+- User requested implementing Matter integration; delivered an immediately runnable laptop Matter Bridge (works today with Wokwi + Virtual Kitchen) plus an honest native ESP32 scaffold.
+
 ## [2026-12-30] — Fixed infinite login redirect loop caused by 7-day HTML caching
 
 ### Fixed
