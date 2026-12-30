@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-30] — Deepened Dark Mode surfaces across all 5 palettes
+
+### Changed
+- `server/static/aerodose-theme.css`: darkened `--rail`, `--canvas`, `--surface`, `--surface-alt`, `--border`, `--border-strong`, `--chart-grid`, and `--track-bg` across all 5 dark themes (`AeroDose Signature` `#06080c`/`#0c1016`, `Nord` `#12161d`/`#1a2029`, `Tokyo Night` `#0c0e15`/`#131622`, `Gruvbox` `#121110`/`#1b1918`, `Catppuccin` `#0b0b12`/`#12121e`) while preserving accent hues and readable text contrast.
+
+### Why
+- User requested a deeper, darker dark mode across both Owner and Customer portals.
+
 ## [2026-12-30] — Remade Owner Console, 5×2 Theme System, Forgot-Password Flow & Blended Flame/Cylinder Media
 
 ### Added
