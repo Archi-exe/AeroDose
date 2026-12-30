@@ -23,18 +23,26 @@ Registry endpoints (all easy to inspect/edit):
 
 from collections import deque
 from datetime import datetime, timezone
+import base64
 import csv
+import hashlib
+import hmac
+import json
 import os
+import secrets
 import threading
 import time
-from flask import Flask, jsonify, request, send_file, send_from_directory
+from flask import Flask, jsonify, make_response, request, send_file, send_from_directory
 from registry import Registry
 
 app = Flask(__name__)
+SESSION_SECRET = os.environ.get("AERODOSE_SESSION_SECRET", secrets.token_hex(32)).encode("utf-8")
+SESSION_COOKIE = "aerodose_session"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_FILE = os.path.join(BASE_DIR, "static", "dashboard.html")
 REGISTRY_FILE = os.path.join(BASE_DIR, "static", "registry.html")
+PORTAL_FILE = os.path.join(BASE_DIR, "static", "portal.html")
 BRAND_DIR = os.path.normpath(os.path.join(BASE_DIR, "..", "docs", "brand"))
 CSV_FILE = os.path.abspath(
     os.environ.get(
@@ -353,6 +361,190 @@ def registry_page():
     return send_file(REGISTRY_FILE)
 
 
+@app.route("/portal", methods=["GET"])
+def portal_page():
+    return send_file(PORTAL_FILE)
+
+
+# ============================================================ User Portal Auth
+def sign_session(payload: dict) -> str:
+    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    b64 = base64.urlsafe_b64encode(raw).decode("ascii")
+    sig = hmac.new(SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{b64}.{sig}"
+
+
+def read_session() -> dict | None:
+    token = request.cookies.get(SESSION_COOKIE, "")
+    if "." not in token:
+        return None
+    b64, sig = token.rsplit(".", 1)
+    expected = hmac.new(SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        return None
+    try:
+        return json.loads(base64.urlsafe_b64decode(b64.encode("ascii")).decode("utf-8"))
+    except Exception:
+        return None
+
+
+def portal_authorized_chips(sess: dict) -> list[dict]:
+    if sess.get("mode") == "user":
+        return REGISTRY.list_chips_for_owner(sess.get("email", ""))
+    if sess.get("mode") == "chip":
+        chip = REGISTRY.get_chip(sess.get("aerochip_id", ""))
+        return [chip] if chip else []
+    return []
+
+
+def compute_burn_rate_and_eta(rows: list[dict], tare: float | None) -> tuple[float | None, str]:
+    """Honest baseline consumption rate (kg/hr) & range estimate from valid rows."""
+    valid = [
+        r for r in rows
+        if r.get("time_synced") and r.get("unix_ts") and r.get("quality") in ("OK_STABLE", "OK_NOISY")
+    ]
+    if len(valid) < 2:
+        return None, "Not enough usage history yet"
+
+    first, last = valid[0], valid[-1]
+    dt_hr = (int(last["unix_ts"]) - int(first["unix_ts"])) / 3600.0
+    if dt_hr < (1.0 / 60.0):  # Need at least 1 minute of span
+        return None, "Collecting baseline…"
+
+    consumed = float(first["gross_mass_kg"]) - float(last["gross_mass_kg"])
+    rate = consumed / dt_hr
+    if rate <= 0.01:
+        return 0.0, "Idle / minimal recent burn"
+
+    if tare is None:
+        return round(rate, 2), f"~{rate:.2f} kg/hr (set tare for time left)"
+
+    rem = max(0.0, float(last["gross_mass_kg"]) - tare)
+    hrs = rem / rate
+    low_h = max(0.1, hrs * 0.8)
+    high_h = hrs * 1.25
+    if high_h >= 48:
+        return round(rate, 2), f"~{low_h/24:.1f}–{high_h/24:.1f} days left"
+    return round(rate, 2), f"~{low_h:.1f}–{high_h:.1f} hrs left"
+
+
+@app.route("/api/v1/portal/login", methods=["POST"])
+def portal_login():
+    p = request.get_json(silent=True) or {}
+    mode = p.get("mode", "auto")
+    sess = None
+    display = {}
+
+    # Option A: User initials / email + password
+    if mode in ("user", "auto") and (p.get("identifier") or p.get("email") or p.get("initials")):
+        ident = p.get("identifier") or p.get("email") or p.get("initials") or ""
+        user = REGISTRY.verify_user_login(ident, p.get("password", ""))
+        if user:
+            sess = {"mode": "user", "email": user["email"], "name": user["name"], "initials": user["initials"]}
+            display = {"mode": "user", "name": user["name"], "initials": user["initials"], "email": user["email"]}
+
+    # Option B: Direct AeroChip ID + Key (also used by QR code link!)
+    if sess is None and mode in ("chip", "auto") and p.get("aerochip_id") and p.get("chip_key"):
+        chip = REGISTRY.verify_chip_login(p.get("aerochip_id", ""), p.get("chip_key", ""))
+        if chip:
+            sess = {"mode": "chip", "aerochip_id": chip["aerochip_id"]}
+            display = {"mode": "chip", "aerochip_id": chip["aerochip_id"], "name": chip["chip_name"]}
+
+    if not sess:
+        return jsonify({"ok": False, "error": "Invalid credentials. Check your initials/password or QR link."}), 401
+
+    resp = make_response(jsonify({"ok": True, "session": display}), 200)
+    resp.set_cookie(SESSION_COOKIE, sign_session(sess), httponly=True, samesite="Lax", max_age=86400 * 7)
+    return resp
+
+
+@app.route("/api/v1/portal/logout", methods=["POST"])
+def portal_logout():
+    resp = make_response(jsonify({"ok": True}), 200)
+    resp.delete_cookie(SESSION_COOKIE)
+    return resp
+
+
+@app.route("/api/v1/portal/data", methods=["GET"])
+def portal_data():
+    sess = read_session()
+    if not sess:
+        return jsonify({"authenticated": False}), 401
+
+    chips = portal_authorized_chips(sess)
+    now_epoch = time.time()
+    out_chips = []
+    for c in chips:
+        cid = c["aerochip_id"]
+        rows = REGISTRY.get_recent_measurements(cid, limit=80)
+        info = CHIP_LAST_SEEN.get(cid)
+        age = max(0, int(now_epoch - info["last_seen_epoch"])) if info else None
+
+        if not c["logging_enabled"]:
+            status = "PAUSED"
+        elif age is not None and age <= 15:
+            status = "ONLINE"
+        elif age is not None and age <= 45:
+            status = "STALE"
+        else:
+            status = "OFFLINE"
+
+        latest_gross = float(rows[-1]["gross_mass_kg"]) if rows else None
+        tare = c["tare_weight_kg"]
+        est_lpg = round(max(0.0, latest_gross - tare), 2) if (latest_gross is not None and tare is not None) else None
+        rate_kg_hr, eta_text = compute_burn_rate_and_eta(rows, tare)
+
+        out_chips.append({
+            "aerochip_id": cid,
+            "chip_name": c["chip_name"],
+            "cylinder_name": c["cylinder_name"],
+            "tare_weight_kg": tare,
+            "logging_enabled": c["logging_enabled"],
+            "status": status,
+            "seconds_since_seen": age,
+            "latest_gross_kg": latest_gross,
+            "est_lpg_kg": est_lpg,
+            "burn_rate_kg_hr": rate_kg_hr,
+            "eta_text": eta_text,
+            "history": rows,
+        })
+
+    return jsonify({"authenticated": True, "session": sess, "chips": out_chips}), 200
+
+
+@app.route("/api/v1/portal/chips/<aerochip_id>/toggle-logging", methods=["POST"])
+def portal_toggle_logging(aerochip_id: str):
+    sess = read_session()
+    if not sess:
+        return jsonify({"error": "Not logged in"}), 401
+    allowed = {c["aerochip_id"]: c for c in portal_authorized_chips(sess)}
+    if aerochip_id not in allowed:
+        return jsonify({"error": "Not authorized for this AeroChip"}), 403
+    chip = allowed[aerochip_id]
+    updated = REGISTRY.update_chip(aerochip_id, {"logging_enabled": not chip["logging_enabled"]})
+    return jsonify({"aerochip_id": aerochip_id, "logging_enabled": updated["logging_enabled"]}), 200
+
+
+@app.route("/api/v1/portal/chips/<aerochip_id>/swap-cylinder", methods=["POST"])
+def portal_swap_cylinder(aerochip_id: str):
+    sess = read_session()
+    if not sess:
+        return jsonify({"error": "Not logged in"}), 401
+    allowed = {c["aerochip_id"]: c for c in portal_authorized_chips(sess)}
+    if aerochip_id not in allowed:
+        return jsonify({"error": "Not authorized for this AeroChip"}), 403
+    p = request.get_json(silent=True) or {}
+    updated = REGISTRY.update_chip(aerochip_id, {
+        "cylinder_name": p.get("cylinder_name", "New Cylinder"),
+        "tare_weight_kg": p.get("tare_weight_kg"),
+    })
+    return jsonify({
+        "aerochip_id": aerochip_id,
+        "cylinder_name": updated["cylinder_name"],
+        "tare_weight_kg": updated["tare_weight_kg"],
+    }), 200
+
+
 @app.route("/brand/<path:filename>", methods=["GET"])
 def brand_asset(filename: str):
     return send_from_directory(BRAND_DIR, filename)
@@ -431,7 +623,12 @@ def list_users():
 def create_user():
     p = request.get_json(silent=True) or {}
     try:
-        return jsonify(REGISTRY.create_user(p.get("name", ""), p.get("email", ""), p.get("password", ""))), 201
+        return jsonify(REGISTRY.create_user(
+            p.get("name", ""),
+            p.get("email", ""),
+            p.get("password", ""),
+            p.get("initials", ""),
+        )), 201
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 

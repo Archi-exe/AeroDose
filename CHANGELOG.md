@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-30] — Added customer User Portal (`/portal`) with initials/QR login & Maker/User separation
+
+### Added
+- `server/static/portal.html`: light, customer-facing AeroDose web portal at `/portal`:
+  - **Login gate** validated by backend (`POST /api/v1/portal/login`, signed `HttpOnly` cookie session) supporting **User Initials / Email + Password** or **AeroChip ID + Key**, plus a bottom QR notice supporting phone QR scanner links (`?id=...&key=...` or `aerodose://pair?...`).
+  - **Customer dashboard:** shows remaining LPG gauge (or gross weight honestly if tare isn't set), active/paused/stale/offline status, honest burn-rate & depletion range, 1-click **Stop/Start Logging**, **I Replaced Cylinder** swap modal, and clean usage chart.
+- `server/server.py`: added `/portal`, `/api/v1/portal/login`, `/api/v1/portal/logout`, `/api/v1/portal/data`, `/api/v1/portal/chips/<id>/toggle-logging`, `/api/v1/portal/chips/<id>/swap-cylinder`, and `compute_burn_rate_and_eta()`.
+- `server/registry.py`: added `initials` column to `users` (with auto-migration), `verify_user_login()` matching email/initials/name, `list_chips_for_owner()`, and `get_recent_measurements()`.
+- `server/static/dashboard.html`: added `User Portal →` link in the Maker/Owner dashboard header.
+
+### Why
+- Separates the **Owner/Maker Console** (`/` and `/registry`) from the **Customer/User Website** (`/portal`), where users log in via initials or QR code and see only their own cylinders in plain language.
+
 ## [2026-12-30] — Simplified identity to readable 3-table model, QR/key login & auto-logging toggle
 
 ### Changed

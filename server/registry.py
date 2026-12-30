@@ -77,6 +77,7 @@ class Registry:
                 CREATE TABLE IF NOT EXISTS users (
                     user_id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
+                    initials TEXT NOT NULL DEFAULT '',
                     email TEXT UNIQUE NOT NULL,
                     password_hash TEXT NOT NULL,
                     created_at TEXT NOT NULL
@@ -119,11 +120,19 @@ class Registry:
                 );
                 """
             )
+            # Safe migration for existing DBs created before initials existed
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "initials" not in cols:
+                conn.execute("ALTER TABLE users ADD COLUMN initials TEXT NOT NULL DEFAULT ''")
 
     # ------------------------------------------------------------------ Users
-    def create_user(self, name: str, email: str, password: str) -> dict:
+    def create_user(self, name: str, email: str, password: str, initials: str = "") -> dict:
         name = (name or "").strip()
         email = (email or "").strip().lower()
+        initials = (initials or "").strip().upper()
+        if not initials and name:
+            parts = [p for p in name.split() if p]
+            initials = "".join(p[0] for p in parts[:3]).upper() if len(parts) > 1 else name[:2].upper()
         if len(name) < 2:
             raise ValueError("name must be at least 2 characters")
         if not EMAIL_RE.match(email):
@@ -136,27 +145,43 @@ class Registry:
         with self._lock, self._connect() as conn:
             try:
                 conn.execute(
-                    "INSERT INTO users (user_id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (user_id, name, email, hash_password(password), now),
+                    "INSERT INTO users (user_id, name, initials, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (user_id, name, initials, email, hash_password(password), now),
                 )
             except sqlite3.IntegrityError:
                 raise ValueError(f"Email '{email}' is already registered")
-        return {"user_id": user_id, "name": name, "email": email, "created_at": now}
+        return {"user_id": user_id, "name": name, "initials": initials, "email": email, "created_at": now}
 
     def list_users(self) -> list[dict]:
         with self._lock, self._connect() as conn:
             rows = conn.execute(
-                "SELECT user_id, name, email, created_at FROM users ORDER BY created_at DESC"
+                "SELECT user_id, name, initials, email, created_at FROM users ORDER BY created_at DESC"
             ).fetchall()
             return [dict(r) for r in rows]
 
-    def verify_user_login(self, email: str, password: str) -> dict | None:
-        email = (email or "").strip().lower()
+    def verify_user_login(self, identifier: str, password: str) -> dict | None:
+        ident = (identifier or "").strip()
+        if not ident or not password:
+            return None
         with self._lock, self._connect() as conn:
-            row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-            if not row or not verify_password(password or "", row["password_hash"]):
-                return None
-            return {"user_id": row["user_id"], "name": row["name"], "email": row["email"]}
+            rows = conn.execute(
+                """
+                SELECT * FROM users
+                WHERE lower(email) = lower(?)
+                   OR upper(initials) = upper(?)
+                   OR lower(name) = lower(?)
+                """,
+                (ident, ident, ident),
+            ).fetchall()
+            for row in rows:
+                if verify_password(password, row["password_hash"]):
+                    return {
+                        "user_id": row["user_id"],
+                        "name": row["name"],
+                        "initials": row["initials"],
+                        "email": row["email"],
+                    }
+            return None
 
     # -------------------------------------------------------------- AeroChips
     def _decorate_chip(self, row: sqlite3.Row) -> dict:
@@ -254,6 +279,32 @@ class Registry:
         with self._lock, self._connect() as conn:
             rows = conn.execute("SELECT * FROM aerochips ORDER BY created_at ASC").fetchall()
             return [self._decorate_chip(r) for r in rows]
+
+    def list_chips_for_owner(self, owner_email: str) -> list[dict]:
+        owner_email = (owner_email or "").strip().lower()
+        if not owner_email:
+            return []
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM aerochips WHERE lower(owner_email) = ? ORDER BY created_at ASC",
+                (owner_email,),
+            ).fetchall()
+            return [self._decorate_chip(r) for r in rows]
+
+    def get_recent_measurements(self, aerochip_id: str, limit: int = 80) -> list[dict]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT measured_at, unix_ts, time_synced, aerochip_id, cylinder_name,
+                       gross_mass_kg, tare_weight_kg, est_lpg_kg, quality, source
+                FROM measurements
+                WHERE aerochip_id = ?
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (aerochip_id, limit),
+            ).fetchall()
+            return [dict(r) for r in reversed(rows)]
 
     def update_chip(self, aerochip_id: str, fields: dict) -> dict:
         allowed = {}
